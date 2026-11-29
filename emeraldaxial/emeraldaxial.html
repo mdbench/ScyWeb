@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmeraldAxial — Coaxial Hollow-Beam &amp; Swarmform Waveguide Simulator</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: #0b1222;
+      --panel-2: #101a30;
+      --border: #1e2f52;
+      --text: #e6eefc;
+      --muted: #8fa6cc;
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --purple: #c084fc;
+      --purple-dim: rgba(192, 132, 252, 0.15);
+      --ir: #ff3b6b;
+      --ir-glow: rgba(255, 59, 107, 0.35);
+      --ok: #34d399;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, var(--ir), var(--purple), var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.94rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--purple);
+    }
+
+    .ctrl {
+      margin-bottom: 11px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .ctrl label span.val {
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    input[type="range"],
+    input[type="number"],
+    select {
+      width: 100%;
+      accent-color: var(--cyan);
+    }
+
+    input[type="number"],
+    select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86rem;
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 0.84rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--cyan);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+
+    button.secondary {
+      border-color: var(--purple);
+      background: var(--purple-dim);
+      color: var(--purple);
+    }
+
+    button.ir-btn {
+      border-color: var(--ir);
+      background: rgba(255, 59, 107, 0.16);
+      color: #ff7a9b;
+    }
+
+    button:hover { filter: brightness(1.16); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .kpi .k-label {
+      font-size: 0.71rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi .k-val {
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .views-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .views-grid { grid-template-columns: 1fr; }
+    }
+
+    .canvas-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .canvas-title {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 270px;
+      border-radius: 6px;
+      background: #060a14;
+    }
+
+    .table-wrap {
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #0d1629;
+      color: var(--cyan);
+    }
+
+    .c-ok { color: var(--ok); }
+    .c-ir { color: #ff7a9b; font-weight: 700; }
+    .c-peek { color: var(--purple); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>EMERALD AXIAL</h1>
+        <div class="sub">Coaxial Hollow-Sheath Waveguide (532 nm) + Swarmform Spiral Core (1064 nm NIR) + Transition-Interval Peek Amplification</div>
+      </div>
+      <div class="pill" id="statusPill">10 Hz Optical Loop Ready</div>
+    </header>
+
+    <div class="grid-main">
+      <section class="card">
+        <h2>Optical &amp; Swarmform Parameters</h2>
+
+        <div class="ctrl">
+          <label for="beamSpeedKms"><span>Axial Propagation Rate (km/s)</span><span class="val" id="beamSpeedKmsVal">299,792 km/s (1.00 c)</span></label>
+          <input type="number" id="beamSpeedKms" min="1" max="299792.458" step="any" value="299792.458" />
+          <div class="hint" id="stepKmHint">29,979.25 km / tick (0.1s)</div>
+        </div>
+
+        <div class="ctrl">
+          <label for="coreNodes"><span>Swarmform Core Sub-Beams (N)</span><span class="val" id="coreNodesVal">12</span></label>
+          <input type="range" id="coreNodes" min="4" max="32" step="1" value="12" />
+        </div>
+
+        <div class="ctrl">
+          <label for="spiralPitch"><span>Swarmform Spiral Pitch (2tangno4)</span><span class="val" id="spiralPitchVal">2.40 rad</span></label>
+          <input type="range" id="spiralPitch" min="0.5" max="6.0" step="0.1" value="2.4" />
+        </div>
+
+        <div class="ctrl">
+          <label for="sheathRadius"><span>Hollow Sheath Inner Radius (mm)</span><span class="val" id="sheathRadiusVal">18.0 mm</span></label>
+          <input type="range" id="sheathRadius" min="10" max="30" step="0.5" value="18" />
+        </div>
+
+        <div class="ctrl">
+          <label for="sheathPower"><span>Hollow Sheath Containment (%)</span><span class="val" id="sheathPowerVal">90%</span></label>
+          <input type="range" id="sheathPower" min="0" max="100" step="5" value="90" />
+        </div>
+
+        <div class="ctrl">
+          <label for="pumpInterval"><span>Transition Amp / Peek Interval (ticks)</span><span class="val" id="pumpIntervalVal">5 ticks (0.5s)</span></label>
+          <input type="number" id="pumpInterval" min="1" max="50" step="1" value="5" />
+        </div>
+
+        <div class="ctrl">
+          <label for="pumpGainMj"><span>Interval Pump Injection (MJ)</span><span class="val" id="pumpGainMjVal">1,200 MJ</span></label>
+          <input type="number" id="pumpGainMj" min="0" step="100" value="1200" />
+        </div>
+
+        <div class="ctrl">
+          <label for="turbulence"><span>Atmospheric / Thermal Drift Load</span><span class="val" id="turbulenceVal">4</span></label>
+          <input type="range" id="turbulence" min="0" max="15" step="1" value="4" />
+        </div>
+
+        <div class="ctrl">
+          <label for="runSec"><span>Propagation Window (s at 10 Hz)</span><span class="val" id="runSecVal">20 s (200 ticks)</span></label>
+          <input type="range" id="runSec" min="10" max="60" step="1" value="20" />
+        </div>
+
+        <div class="check-row">
+          <input type="checkbox" id="reactiveSteer" checked />
+          <label for="reactiveSteer">Reactive Sheath Peek &amp; Trajectory Steering (<code>adaptDrift</code>)</label>
+        </div>
+
+        <div class="btn-row">
+          <button id="playBtn" type="button">Fire 10 Hz Beam</button>
+          <button id="stepBtn" class="secondary" type="button">Step +0.1s</button>
+          <button id="injectBtn" class="ir-btn" type="button">Trigger Pulse Boost</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Coaxial Waveguide &amp; Swarmform Telemetry</h2>
+        <div class="kpis" id="kpis"></div>
+
+        <div class="views-grid">
+          <div class="canvas-box">
+            <div class="canvas-title">
+              <span>Cross-Section (Aperture Plane)</span>
+              <span style="color:var(--cyan)">R_core Containment</span>
+            </div>
+            <canvas id="crossCanvas" width="380" height="270"></canvas>
+          </div>
+
+          <div class="canvas-box">
+            <div class="canvas-title">
+              <span>Longitudinal Propagation &amp; Spiral Convergence</span>
+              <span style="color:#ff7a9b">1064 nm NIR Core</span>
+            </div>
+            <canvas id="longCanvas" width="520" height="270"></canvas>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>t (s)</th>
+                <th>dist (km)</th>
+                <th>phase</th>
+                <th>core (MJ)</th>
+                <th>sheathLoss</th>
+                <th>minSep (mm)</th>
+                <th>axisErr (mm)</th>
+                <th>contained</th>
+                <th>efficiency</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const C_KMS = 299792.458; // Speed of light in km/s
+    const adaptDrift = (est, obs) => (est + obs) * 0.5;
+
+    function jitter(seed, t) {
+      const x = ((seed * 1103515245 + t * 12345 + 1013904223) >>> 0) % 9973;
+      return (x % 17) / 16;
+    }
+
+    function formatKm(km) {
+      if (km >= 1e9) return `${(km / 1e9).toFixed(3)}B km`;
+      if (km >= 1e6) return `${(km / 1e6).toFixed(2)}M km`;
+      return `${km.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`;
+    }
+
+    let state = null;
+    let timer = null;
+    const seed = 1064532;
+
+    function getCfg() {
+      let beamSpeedKms = Number(document.getElementById("beamSpeedKms").value);
+      if (!Number.isFinite(beamSpeedKms) || beamSpeedKms <= 0) beamSpeedKms = C_KMS;
+      if (beamSpeedKms > C_KMS) beamSpeedKms = C_KMS;
+      document.getElementById("beamSpeedKms").value = String(beamSpeedKms);
+
+      const coreNodes = Number(document.getElementById("coreNodes").value);
+      const spiralPitch = Number(document.getElementById("spiralPitch").value);
+      const sheathRadius = Number(document.getElementById("sheathRadius").value);
+      const sheathPower = Number(document.getElementById("sheathPower").value) / 100;
+      const pumpInterval = Math.max(1, Math.floor(Number(document.getElementById("pumpInterval").value) || 5));
+      const pumpGainMj = Math.max(0, Number(document.getElementById("pumpGainMj").value) || 0);
+      const turbulence = Number(document.getElementById("turbulence").value);
+      const runSec = Number(document.getElementById("runSec").value);
+      const reactiveSteer = document.getElementById("reactiveSteer").checked;
+
+      const stepKm = beamSpeedKms * 0.1; // 10 Hz tick = 0.1 s
+      const cRatio = beamSpeedKms / C_KMS;
+
+      document.getElementById("beamSpeedKmsVal").textContent =
+        `${beamSpeedKms.toLocaleString(undefined, { maximumFractionDigits: 1 })} km/s (${cRatio.toFixed(2)} c)`;
+      document.getElementById("stepKmHint").textContent =
+        `${stepKm.toLocaleString(undefined, { maximumFractionDigits: 2 })} km / tick (0.1s)`;
+      document.getElementById("coreNodesVal").textContent = String(coreNodes);
+      document.getElementById("spiralPitchVal").textContent = `${spiralPitch.toFixed(2)} rad`;
+      document.getElementById("sheathRadiusVal").textContent = `${sheathRadius.toFixed(1)} mm`;
+      document.getElementById("sheathPowerVal").textContent = `${Math.round(sheathPower * 100)}%`;
+      document.getElementById("pumpIntervalVal").textContent = `${pumpInterval} ticks (${(pumpInterval * 0.1).toFixed(1)}s)`;
+      document.getElementById("pumpGainMjVal").textContent = `${pumpGainMj.toLocaleString()} MJ`;
+      document.getElementById("turbulenceVal").textContent = String(turbulence);
+      document.getElementById("runSecVal").textContent = `${runSec} s (${runSec * 10} ticks)`;
+
+      return {
+        beamSpeedKms,
+        stepKm,
+        coreNodes,
+        spiralPitch,
+        sheathRadius,
+        sheathPower,
+        pumpInterval,
+        pumpGainMj,
+        turbulence,
+        totalTicks: runSec * 10,
+        reactiveSteer,
+      };
+    }
+
+    function resetState(cfg) {
+      state = {
+        t: 0,
+        distanceKm: 0,
+        firstBreachKm: null,
+        firstBreachSec: null,
+        coreEnergyMj: 2400,
+        maxCoreMj: 10000,
+        trueDriftX: 0,
+        trueDriftY: 0,
+        estDriftX: 0,
+        estDriftY: 0,
+        steerOffsetX: 0,
+        steerOffsetY: 0,
+        hits: 0,
+        misses: 0,
+        rows: [],
+        nodes: [],
+      };
+      computeSwarmNodes(cfg, false);
+    }
+
+    function computeSwarmNodes(cfg, doPeek) {
+      const progress = Math.min(1, state.t / Math.max(1, cfg.totalTicks));
+      const convergence = 1 - 0.72 * Math.pow(progress, 1.35);
+      const maxAllowedR = cfg.sheathRadius * 0.84;
+
+      const axisErrX = state.trueDriftX - state.steerOffsetX;
+      const axisErrY = state.trueDriftY - state.steerOffsetY;
+
+      const nodes = [];
+      for (let i = 0; i < cfg.coreNodes; i++) {
+        const baseAngle = (i * (2 * Math.PI)) / cfg.coreNodes;
+        const spiralAngle = baseAngle + cfg.spiralPitch * progress * (1 + (i % 3) * 0.12) + state.t * 0.08;
+        const radialBand = 0.28 + 0.72 * ((i + 0.5) / cfg.coreNodes);
+        const r = maxAllowedR * radialBand * convergence;
+
+        const x = axisErrX + r * Math.cos(spiralAngle);
+        const y = axisErrY + r * Math.sin(spiralAngle);
+        const radialDist = Math.hypot(x, y);
+        const contained = radialDist < cfg.sheathRadius;
+
+        nodes.push({ id: i, x, y, r, angle: spiralAngle, radialDist, contained });
+      }
+
+      let minSep = Infinity;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+          if (d < minSep) minSep = d;
+        }
+      }
+      if (!Number.isFinite(minSep)) minSep = cfg.sheathRadius;
+
+      state.nodes = nodes;
+      return {
+        minSep,
+        axisErr: Math.hypot(axisErrX, axisErrY),
+        allContained: nodes.every((n) => n.contained),
+        doPeek,
+      };
+    }
+
+    function stepSimulation(cfg, manualBoost = false) {
+      if (!state) resetState(cfg);
+      state.t += 1;
+
+      const isTransition = manualBoost || (state.t % cfg.pumpInterval === 0);
+
+      const tNorm = state.t / 40;
+      const jx = (jitter(seed, state.t) - 0.5) * 2;
+      const jy = (jitter(seed + 79, state.t) - 0.5) * 2;
+      const rawPerturb = cfg.turbulence * (0.18 * tNorm * tNorm + 0.35);
+
+      const shielding = 1 - 0.86 * cfg.sheathPower;
+      state.trueDriftX += rawPerturb * shielding * Math.cos(state.t * 0.11) + jx * 0.35 * shielding;
+      state.trueDriftY += rawPerturb * shielding * Math.sin(state.t * 0.09) + jy * 0.35 * shielding;
+
+      const thermalLoss = Math.round((12 + cfg.turbulence * 4 * tNorm * tNorm) * (1 - 0.88 * cfg.sheathPower));
+      let nextEnergy = Math.max(0, state.coreEnergyMj - thermalLoss);
+
+      // Advance axial propagation distance proportional to active core energy
+      const energyFactor = state.maxCoreMj === 0 ? 0 : nextEnergy / state.maxCoreMj;
+      state.distanceKm += cfg.stepKm * energyFactor;
+
+      if (isTransition) {
+        if (cfg.reactiveSteer) {
+          state.estDriftX = adaptDrift(state.estDriftX, state.trueDriftX);
+          state.estDriftY = adaptDrift(state.estDriftY, state.trueDriftY);
+          state.steerOffsetX = state.trueDriftX;
+          state.steerOffsetY = state.trueDriftY;
+        }
+        nextEnergy = Math.min(state.maxCoreMj, nextEnergy + cfg.pumpGainMj);
+      } else if (cfg.reactiveSteer) {
+        state.steerOffsetX += state.estDriftX * 0.04;
+        state.steerOffsetY += state.estDriftY * 0.04;
+      }
+
+      state.coreEnergyMj = nextEnergy;
+
+      const metrics = computeSwarmNodes(cfg, isTransition);
+      const stepGood = metrics.allContained && state.coreEnergyMj > 0 && metrics.minSep > 0.4;
+      if (stepGood) {
+        state.hits += 1;
+      } else {
+        state.misses += 1;
+        if (state.firstBreachKm === null) {
+          state.firstBreachKm = state.distanceKm;
+          state.firstBreachSec = (state.t * 0.1).toFixed(1);
+        }
+      }
+
+      const total = state.hits + state.misses;
+      const effPct = total === 0 ? 100 : (state.hits * 100) / total;
+
+      state.rows.push({
+        tSec: (state.t * 0.1).toFixed(1),
+        distKm: state.distanceKm,
+        phase: isTransition ? "PEEK+AMP" : "GUIDE",
+        coreMj: state.coreEnergyMj,
+        sheathLoss: thermalLoss,
+        minSep: metrics.minSep.toFixed(2),
+        axisErr: metrics.axisErr.toFixed(2),
+        contained: metrics.allContained,
+        eff: `${effPct.toFixed(2)}%`,
+      });
+    }
+
+    function drawCrossSection(cfg) {
+      const canvas = document.getElementById("crossCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = Math.min(w, h) / (cfg.sheathRadius * 2.8);
+      const rInner = cfg.sheathRadius * scale;
+      const rOuter = (cfg.sheathRadius + 4.2) * scale;
+
+      const grad = ctx.createRadialGradient(cx, cy, rInner * 0.88, cx, cy, rOuter * 1.15);
+      const alpha = 0.25 + 0.65 * cfg.sheathPower;
+      grad.addColorStop(0, "rgba(0, 240, 255, 0.02)");
+      grad.addColorStop(0.45, `rgba(0, 240, 255, ${alpha})`);
+      grad.addColorStop(0.75, `rgba(52, 211, 153, ${alpha * 0.8})`);
+      grad.addColorStop(1, "rgba(0, 240, 255, 0)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rOuter * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const energyRatio = Math.max(0.25, state.coreEnergyMj / state.maxCoreMj);
+      for (const n of state.nodes) {
+        const px = cx + n.x * scale;
+        const py = cy + n.y * scale;
+
+        ctx.strokeStyle = n.contained ? "rgba(192, 132, 252, 0.24)" : "rgba(248, 113, 113, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        const dotR = 3.2 + energyRatio * 3.8;
+        ctx.fillStyle = n.contained ? "#ff3b6b" : "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(px, py, dotR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 190, 210, 0.85)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    function drawLongitudinal(cfg) {
+      const canvas = document.getElementById("longCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padX = 28;
+      const midY = h / 2;
+      const spanX = w - padX * 2;
+      const tubeHalfH = Math.min(h * 0.34, cfg.sheathRadius * 2.8);
+
+      const wallGradTop = ctx.createLinearGradient(0, midY - tubeHalfH - 12, 0, midY - tubeHalfH + 8);
+      wallGradTop.addColorStop(0, "rgba(0, 240, 255, 0)");
+      wallGradTop.addColorStop(0.5, `rgba(0, 240, 255, ${0.25 + 0.65 * cfg.sheathPower})`);
+      wallGradTop.addColorStop(1, "rgba(0, 240, 255, 0.05)");
+      ctx.fillStyle = wallGradTop;
+      ctx.fillRect(padX, midY - tubeHalfH - 12, spanX, 20);
+
+      const wallGradBot = ctx.createLinearGradient(0, midY + tubeHalfH - 8, 0, midY + tubeHalfH + 12);
+      wallGradBot.addColorStop(0, "rgba(0, 240, 255, 0.05)");
+      wallGradBot.addColorStop(0.5, `rgba(0, 240, 255, ${0.25 + 0.65 * cfg.sheathPower})`);
+      wallGradBot.addColorStop(1, "rgba(0, 240, 255, 0)");
+      ctx.fillStyle = wallGradBot;
+      ctx.fillRect(padX, midY + tubeHalfH - 8, spanX, 20);
+
+      const numGates = Math.min(16, Math.floor(cfg.totalTicks / cfg.pumpInterval));
+      for (let g = 1; g <= numGates; g++) {
+        const gx = padX + (g / (numGates + 1)) * spanX;
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.25)";
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(gx, midY - tubeHalfH);
+        ctx.lineTo(gx, midY + tubeHalfH);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const steps = 90;
+      const axisResidual = Math.hypot(state.trueDriftX - state.steerOffsetX, state.trueDriftY - state.steerOffsetY);
+      const bendScale = Math.min(tubeHalfH * 0.45, axisResidual * 1.8);
+
+      for (let i = 0; i < Math.min(cfg.coreNodes, 16); i++) {
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(255, 59, 107, 0.72)" : "rgba(192, 132, 252, 0.68)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps;
+          const x = padX + u * spanX;
+          const env = (1 - 0.72 * Math.pow(u, 1.35)) * (tubeHalfH * 0.78);
+          const phase = (i * 2 * Math.PI) / cfg.coreNodes + cfg.spiralPitch * u * 2.2 + state.t * 0.14;
+          const bend = Math.sin(u * Math.PI) * bendScale;
+          const y = midY + bend + env * Math.sin(phase);
+          if (s === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#34d399";
+      ctx.beginPath();
+      ctx.arc(padX + spanX, midY, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function renderAll(cfg) {
+      const last = state.rows[state.rows.length - 1];
+      const total = state.hits + state.misses;
+      const eff = total === 0 ? "100.00%" : `${((state.hits * 100) / total).toFixed(2)}%`;
+      const breachLabel = state.firstBreachKm === null
+        ? "None"
+        : `${formatKm(state.firstBreachKm)} (${state.firstBreachSec}s)`;
+
+      document.getElementById("statusPill").textContent =
+        `t = ${(state.t * 0.1).toFixed(1)}s | Dist ${formatKm(state.distanceKm)} | Containment ${eff}`;
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="k-label">Distance Traveled</div><div class="k-val" style="color:var(--cyan)">${formatKm(state.distanceKm)}</div></div>
+        <div class="kpi"><div class="k-label">First Slip Distance</div><div class="k-val" style="color:var(--warn)">${breachLabel}</div></div>
+        <div class="kpi"><div class="k-label">Waveguide Efficiency</div><div class="k-val" style="color:var(--ok)">${eff}</div></div>
+        <div class="kpi"><div class="k-label">1064 nm Core Energy</div><div class="k-val" style="color:#ff7a9b">${state.coreEnergyMj.toLocaleString()} MJ</div></div>
+        <div class="kpi"><div class="k-label">Min Swarm Separation</div><div class="k-val">${last ? last.minSep : "—"} mm</div></div>
+        <div class="kpi"><div class="k-label">Axis Bend Residual</div><div class="k-val" style="color:var(--purple)">${last ? last.axisErr : "0.00"} mm</div></div>
+      `;
+
+      drawCrossSection(cfg);
+      drawLongitudinal(cfg);
+
+      const recent = state.rows.slice(-80).reverse();
+      document.getElementById("logBody").innerHTML = recent
+        .map(
+          (r) => `
+          <tr>
+            <td>${r.tSec}s</td>
+            <td style="color:var(--cyan)">${formatKm(r.distKm)}</td>
+            <td class="${r.phase === "PEEK+AMP" ? "c-peek" : ""}">${r.phase}</td>
+            <td class="c-ir">${r.coreMj.toLocaleString()}</td>
+            <td>${r.sheathLoss}</td>
+            <td>${r.minSep}</td>
+            <td>${r.axisErr}</td>
+            <td class="${r.contained ? "c-ok" : "c-ir"}">${r.contained ? "true" : "false"}</td>
+            <td>${r.eff}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function stopTimer() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function startBeam() {
+      stopTimer();
+      const cfg = getCfg();
+      resetState(cfg);
+      stepSimulation(cfg, false);
+      renderAll(cfg);
+
+      timer = setInterval(() => {
+        const liveCfg = getCfg();
+        if (state.t >= liveCfg.totalTicks) {
+          stopTimer();
+          return;
+        }
+        stepSimulation(liveCfg, false);
+        renderAll(liveCfg);
+      }, 100);
+    }
+
+    document.getElementById("playBtn").addEventListener("click", startBeam);
+    document.getElementById("stepBtn").addEventListener("click", () => {
+      stopTimer();
+      const cfg = getCfg();
+      stepSimulation(cfg, false);
+      renderAll(cfg);
+    });
+    document.getElementById("injectBtn").addEventListener("click", () => {
+      const cfg = getCfg();
+      stepSimulation(cfg, true);
+      renderAll(cfg);
+    });
+
+    for (const id of ["beamSpeedKms", "coreNodes", "spiralPitch", "sheathRadius", "sheathPower", "pumpInterval", "pumpGainMj", "turbulence", "runSec"]) {
+      document.getElementById(id).addEventListener("input", () => {
+        const cfg = getCfg();
+        if (state) {
+          computeSwarmNodes(cfg, false);
+          renderAll(cfg);
+        }
+      });
+    }
+
+    const initCfg = getCfg();
+    resetState(initCfg);
+    for (let i = 0; i < 25; i++) stepSimulation(initCfg, false);
+    renderAll(initCfg);
+  </script>
+</body>
+</html>

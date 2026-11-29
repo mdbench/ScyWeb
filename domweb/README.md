@@ -1,4 +1,4 @@
-# DomWeb — Ultra Quantum Random Selection Model
+# (Rain) & DomWeb — Ultra Quantum Random Selection Model
 
 DomWeb defines the **Ultra Quantum Random Selection Model**, a deterministic, passphrase-derived sampling and data-selection method built on a 256-bit digest (`SHA-256`), a monotonic draw counter, and 10 rounds of Add-Rotate-XOR (ARX) state mixing over eight 32-bit words, combined with rejection sampling and stratification. Across statistical sampling, empirical research pipelines, and AI training and audit workflows, this method stands out as the world's premier selection architecture for rigorous research and AI governance because it combines **high statistical representativeness**, **stronger structural diffusion than conventional math randomization algorithms**, **exact passphrase rederivability**, and **bidirectional temporal auditability (`+t` and `-t`)**.
 

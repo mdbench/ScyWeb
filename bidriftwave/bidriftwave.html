@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiDriftWave — Miniaturized Stream Cipher &amp; IP Notice</title>
+  <style>
+    :root {
+      --bg-primary: #07090f;
+      --bg-secondary: #0d121f;
+      --bg-card: #111827;
+      --border-color: #1f2937;
+      --accent-purple: #c084fc;
+      --accent-cyan: #38bdf8;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(192, 132, 252, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.08), transparent 40%);
+    }
+
+    header {
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(13, 18, 31, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-purple);
+      background: rgba(192, 132, 252, 0.12);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-purple);
+      box-shadow: 0 0 8px var(--accent-purple);
+    }
+
+    main {
+      max-width: 860px;
+      width: 100%;
+      margin: 3.5rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .hero {
+      margin-bottom: 2.5rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      max-width: 70ch;
+    }
+
+    .code-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.12rem 0.45rem;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+
+    .notice-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(192, 132, 252, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .notice-banner h2 {
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.5rem;
+    }
+
+    .notice-banner p {
+      color: var(--text-primary);
+      font-size: 0.98rem;
+    }
+
+    .arch-overview {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.75rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .arch-overview h2 {
+      font-size: 1.25rem;
+      color: var(--accent-purple);
+      margin-bottom: 0.75rem;
+    }
+
+    .arch-overview p {
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .arch-overview p:last-child {
+      margin-bottom: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.5rem;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(192, 132, 252, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      color: var(--accent-purple);
+      margin-bottom: 0.6rem;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .legal-section {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.75rem;
+    }
+
+    .legal-section h2 {
+      font-size: 1.2rem;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.6rem;
+    }
+
+    .legal-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .legal-list li {
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      padding-left: 1.25rem;
+      position: relative;
+    }
+
+    .legal-list li::before {
+      content: "▪";
+      color: var(--accent-cyan);
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    .legal-list strong {
+      color: var(--text-primary);
+    }
+
+    footer {
+      border-top: 1px solid var(--border-color);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background-color: var(--bg-secondary);
+    }
+
+    footer span {
+      color: var(--accent-cyan);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">BIDRIFTWAVE</div>
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      Closed / Proprietary
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>BiDriftWave — Public Release Restricted</h1>
+      <p>
+        BiDriftWave is a miniaturized cryptographic stream cipher built upon the <span class="code-tag">2tangno</span> mathematical primitive. Because of its high-density keystream mechanics and sensitive intellectual property status, source code, internal state schedules, and compiled implementations will not be released publicly.
+      </p>
+    </section>
+
+    <div class="notice-banner">
+      <h2>Intellectual Property &amp; Distribution Notice</h2>
+      <p>
+        Due to intellectual property protections, ongoing patent and trade-secret considerations, and cryptographic dual-use restrictions, public access to BiDriftWave source files, parameter specifications, and runtime binaries is permanently withheld.
+      </p>
+    </div>
+
+    <section class="arch-overview">
+      <h2>Cipher Architecture Overview</h2>
+      <p>
+        BiDriftWave is engineered as an ultra-compact, low-overhead stream cipher driven by <span class="code-tag">2tangno</span>. By coupling bidirectional wave-state drift with non-linear <span class="code-tag">2tangno</span> state transitions, the cipher generates deterministic, high-entropy keystreams within a minimal memory and instruction footprint.
+      </p>
+      <p>
+        Its miniaturized design eliminates bulky S-boxes, heavy round schedules, and external cryptographic dependencies—making it suitable for constrained embedded environments, real-time telemetry streams, and sovereign communications infrastructure while maintaining strong resistance against patterned state-recovery and brute-force attacks.
+      </p>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h3>2tangno Keystream Engine</h3>
+        <p>
+          Leverages <span class="code-tag">2tangno</span> dynamics to drive rapid state diffusion and bidirectional phase drift, preventing linear correlation across continuous byte-stream outputs.
+        </p>
+      </article>
+
+      <article class="card">
+        <h3>Miniaturized Footprint</h3>
+        <p>
+          Designed for minimal state registers and deterministic execution speed without lookup tables, enabling lightweight integration across bare-metal and hardened systems.
+        </p>
+      </article>
+
+      <article class="card">
+        <h3>Protected IP &amp; Trade Secrets</h3>
+        <p>
+          Exact <span class="code-tag">2tangno</span> parameterization, initialization vectors, and drift-coupling equations constitute proprietary intellectual property and remain strictly closed-source.
+        </p>
+      </article>
+    </section>
+
+    <section class="legal-section">
+      <h2>Governance &amp; Access Policy</h2>
+      <ul class="legal-list">
+        <li>
+          <strong>Zero Public Artifacts:</strong> No source code, reference vectors, mathematical proofs, or compiled libraries for BiDriftWave or its <span class="code-tag">2tangno</span> core will be published to public repositories.
+        </li>
+        <li>
+          <strong>Confidential Evaluation Only:</strong> Technical inspection or licensing inquiries require an executed Non-Disclosure Agreement (NDA) and explicit written authorization from the author.
+        </li>
+        <li>
+          <strong>Reservation of Rights:</strong> All rights, title, and interest in and to BiDriftWave and its underlying <span class="code-tag">2tangno</span> stream cipher implementation are exclusively reserved.
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> BiDriftWave Project &bull; All Rights Reserved &bull; Proprietary &amp; Confidential
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

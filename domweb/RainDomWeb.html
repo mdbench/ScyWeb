@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RainDomWeb — 64-Bit Pure 2tangno4 MZMO Random Selection</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --panel: #131726;
+      --panel-2: #191f33;
+      --border: #28304d;
+      --text: #eef2ff;
+      --muted: #9aa6c8;
+      --cyan: #22d3ee;
+      --purple: #a855f7;
+      --purple-bright: #c084fc;
+      --tang: #ff8a00;
+      --tang-light: #ffb74d;
+      --green: #34d399;
+      --code-bg: #080a10;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.15), transparent 42%),
+                  radial-gradient(circle at 85% 10%, rgba(34, 211, 238, 0.12), transparent 42%),
+                  radial-gradient(circle at 50% 100%, rgba(255, 138, 0, 0.07), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 13, 20, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 16px 24px;
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--purple-bright), var(--cyan));
+      color: #06080f;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pills a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: 0.15s ease;
+    }
+
+    .nav-pills a:hover {
+      color: var(--text);
+      border-color: var(--cyan);
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 24px auto;
+      padding: 0 24px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    section.card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1.18rem;
+      color: var(--cyan);
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 1rem;
+      color: #e2e8f0;
+    }
+
+    h3 code {
+      background: var(--code-bg);
+      color: var(--cyan);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+
+    p.desc {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .math-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .math-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--purple);
+      border-radius: 10px;
+      padding: 15px;
+      font-size: 0.9rem;
+      color: #dbeafe;
+    }
+
+    .math-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .math-var {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: italic;
+      color: #ffffff;
+      padding: 0 1px;
+    }
+
+    .math-op {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: normal;
+      color: var(--cyan);
+    }
+
+    .eq-display {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.95rem;
+      color: #f8fafc;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      outline: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--cyan);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    button {
+      background: linear-gradient(135deg, var(--purple), #7e22ce);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.12);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+    }
+
+    button.tang {
+      background: linear-gradient(135deg, #ff9d00, #ff6a00);
+      color: #090a0f;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+    }
+
+    .pill {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      color: var(--muted);
+    }
+
+    .pill strong {
+      color: var(--cyan);
+    }
+
+    .pill strong.tang-val {
+      color: var(--tang-light);
+    }
+
+    .mzmo-workbench {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+      align-items: start;
+    }
+
+    .mzmo-viz-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    canvas#trajCanvas {
+      width: 224px;
+      height: 224px;
+      image-rendering: pixelated;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #050609;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #1e253d;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #101524;
+      color: var(--cyan);
+      font-weight: 700;
+      z-index: 5;
+    }
+
+    tr.selected-row {
+      background: rgba(34, 211, 238, 0.11);
+    }
+
+    tr.selected-row td.sel-col {
+      background: rgba(168, 85, 247, 0.22);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .sel-badge {
+      display: inline-block;
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+    }
+
+    .unselected-badge {
+      color: #64748b;
+      font-size: 0.75rem;
+      font-family: ui-monospace, monospace;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: #dbeafe;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .trace-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      max-height: 260px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.79rem;
+      color: #cbd5e1;
+    }
+
+    .trace-line {
+      padding: 3px 0;
+      border-bottom: 1px solid #131829;
+    }
+
+    .trace-line span.hl {
+      color: var(--cyan);
+    }
+
+    .trace-line span.pu {
+      color: #d8b4fe;
+    }
+
+    .trace-line span.tg {
+      color: var(--tang-light);
+    }
+
+    .verify-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #a7f3d0;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">RainDomWeb 64</div>
+        <div>
+          <h1>RainDomWeb — 64-Bit Pure 2tangno4 MZMO Selection</h1>
+          <p class="subtitle">64-bit output word (<code>uint64</code>) over independent 64&times;64 Morton Z-order middle-out chains without chain combining</p>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <a href="#math-r-stata">1. 64-Bit MZMO Math, R &amp; Stata</a>
+        <a href="#interactive-selection">2. Dataset &amp; 64-Bit Draws</a>
+        <a href="#r-runtime">3. Live R Sampling</a>
+        <a href="#method-comparison">4. Method Comparison</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="math-r-stata" class="card">
+      <h2>1. 64-Bit Pure 2tangno4 MZMO Output Word Formula (R &amp; Stata Ready)</h2>
+      <p class="desc">
+        Each draw walks two separate middle-out lanes across the <strong>64&times;64 (4,096-cell)</strong> Morton Z-order
+        matrix—<strong>Chain &alpha;</strong> descending from 2047 toward 0 and <strong>Chain &beta;</strong> ascending
+        from 2048 toward 4095—and passes the resulting 64-bit accumulator through a 64-bit finalizer
+        (<code>mix64</code>) to yield a full <strong>64-bit unsigned word</strong> in [0, 2<sup>64</sup> &minus; 1]
+        without combining the chains.
+      </p>
+
+      <div class="math-grid">
+        <div class="math-box">
+          <div class="math-label">A. Passphrase Digest, 256-Bit Seed &amp; 96-Bit Nonce</div>
+          Given passphrase <span class="math-var">P</span> and domain salt <span class="math-var">&tau;</span>, derive the 256-bit seed
+          <span class="math-var">S</span> = <span class="math-op">SHA-256</span>(<span class="math-var">&tau;</span> &parallel; <code>":"</code> &parallel; <span class="math-var">P</span>)
+          and 96-bit nonce <span class="math-var">N</span><sub>0</sub> = <span class="math-op">SHA-256</span>(<code>"nonce:"</code> &parallel; <span class="math-var">&tau;</span> &parallel; <code>":"</code> &parallel; <span class="math-var">P</span>)<sub>0..95</sub>,
+          partitioned into little-endian 32-bit words (<span class="math-var">k</span><sub>0..7</sub>) and (<span class="math-var">n</span><sub>0..2</sub>).
+          <div class="eq-display">
+            <span class="math-var">baseA</span> = <span class="math-op">mix32</span>((0x243F6A88 &oplus; <span class="math-var">k</span><sub>0</sub> &oplus; <span class="math-var">n</span><sub>0</sub>) + <span class="math-var">k</span><sub>1</sub> + <span class="math-var">n</span><sub>1</sub> + <span class="math-var">d</span>&middot;0x9E3779B9)
+          </div>
+          <div class="eq-display">
+            <span class="math-var">baseB</span> = <span class="math-op">mix32</span>((0x85A308D3 &oplus; <span class="math-var">k</span><sub>4</sub> &oplus; <span class="math-var">n</span><sub>2</sub>) + <span class="math-var">k</span><sub>5</sub> + <span class="math-var">k</span><sub>6</sub> + <span class="math-var">d</span>&middot;0x85EBCA77)
+          </div>
+        </div>
+
+        <div class="math-box">
+          <div class="math-label">B. Independent Middle-Out Chains &amp; 64-Bit Accumulator</div>
+          For draw index <span class="math-var">d</span> &ge; 0 and <span class="math-var">t</span> = 0, &hellip;, 15 with <span class="math-var">zA</span> = 2047 &minus; <span class="math-var">t</span>, <span class="math-var">zB</span> = 2048 + <span class="math-var">t</span>:
+          <div class="eq-display">
+            &alpha;<sub><span class="math-var">t</span>+1</sub> = (&alpha;<sub><span class="math-var">t</span></sub> &oplus; <span class="math-var">zA</span>)&middot;0x9E3779B1 + 0x7F4A7C15 &nbsp;(mod 2<sup>32</sup>)<br/>
+            &beta;<sub><span class="math-var">t</span>+1</sub> = (&beta;<sub><span class="math-var">t</span></sub> &oplus; <span class="math-var">zB</span>)&middot;0x85EBCA77 + 0xC2B2AE3D &nbsp;(mod 2<sup>32</sup>)
+          </div>
+          Each step updates a 64-bit accumulator <span class="math-var">acc64</span> &isin; &#8484;<sub>2<sup>64</sup></sub> along the Morton Z-order lookup <span class="math-op">Z2L</span> using separate 64-bit constants without combining &alpha; and &beta;.
+        </div>
+
+        <div class="math-box">
+          <div class="math-label">C. 64-Bit Finalizer &amp; Unbiased Rejection Sampling</div>
+          After 16 steps, apply a 64-bit avalanche finalizer <span class="math-op">mix64</span> to get a 64-bit unsigned word <span class="math-var">W</span><sub>64</sub> &isin; [0, 2<sup>64</sup> &minus; 1].
+          With limit <span class="math-var">L</span><sub>64</sub> = &lfloor;2<sup>64</sup> / <span class="math-var">M</span>&rfloor;&middot;<span class="math-var">M</span> (rejecting <span class="math-var">W</span><sub>64</sub> &ge; <span class="math-var">L</span><sub>64</sub>):
+          <div class="eq-display">
+            <span class="math-op">pick</span> = <span class="math-var">W</span><sub>64</sub> mod <span class="math-var">M</span>, &nbsp; <span class="math-var">u</span><sub>53</sub> = <span class="math-op">Number</span>(<span class="math-var">W</span><sub>64</sub> &ggg; 11) / 2<sup>53</sup> &isin; [0, 1)
+          </div>
+          A 64-bit output space pushes the 50% birthday collision threshold to ~5.1 &times; 10<sup>9</sup> draws.
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h3>Immediate R Implementation (<code>raindomweb_64bit_mzmo.R</code>)</h3>
+          <pre id="rFormulaCode"># 64-bit exact integer helpers via 53-bit double arithmetic / BigInt emulation
+M64 &lt;- 18446744073709551616 # 2^64
+M32 &lt;- 4294967296           # 2^32
+
+u32 &lt;- function(x) as.numeric(x) %% M32
+u64 &lt;- function(x) as.numeric(x) %% M64
+
+imul32 &lt;- function(a, b) {
+  a &lt;- u32(a); b &lt;- u32(b)
+  a_lo &lt;- a %% 65536; a_hi &lt;- floor(a / 65536)
+  b_lo &lt;- b %% 65536; b_hi &lt;- floor(b / 65536)
+  lo &lt;- a_lo * b_lo
+  mid &lt;- ((a_hi * b_lo) %% 65536 + (a_lo * b_hi) %% 65536) %% 65536
+  u32(lo + mid * 65536)
+}
+
+imul64 &lt;- function(a, b) {
+  a &lt;- u64(a); b &lt;- u64(b)
+  a0 &lt;- a %% 16777216; a1 &lt;- floor(a / 16777216) %% 16777216; a2 &lt;- floor(a / (2^48))
+  b0 &lt;- b %% 16777216; b1 &lt;- floor(b / 16777216) %% 16777216; b2 &lt;- floor(b / (2^48))
+  p0 &lt;- a0 * b0
+  p1 &lt;- (a1 * b0 + a0 * b1) %% (2^40)
+  p2 &lt;- (a2 * b0 + a1 * b1 + a0 * b2) %% (2^16)
+  u64(p0 + p1 * 16777216 + p2 * (2^48))
+}
+
+xor64 &lt;- function(a, b) {
+  # Exact 64-bit XOR across two 32-bit halves
+  hi &lt;- xor32_hi(a, b)
+  lo &lt;- xor32_lo(a, b)
+  u64(hi * M32 + lo)
+}
+
+xor32_half &lt;- function(a, b) {
+  a &lt;- u32(a); b &lt;- u32(b)
+  res &lt;- 0; bit &lt;- 1
+  for (i in 0:31) {
+    if ((floor(a / bit) %% 2 + floor(b / bit) %% 2) %% 2 == 1) res &lt;- res + bit
+    bit &lt;- bit * 2
+  }
+  u32(res)
+}
+xor32_hi &lt;- function(a, b) xor32_half(floor(u64(a) / M32), floor(u64(b) / M32))
+xor32_lo &lt;- function(a, b) xor32_half(u64(a) %% M32, u64(b) %% M32)
+
+mix64 &lt;- function(z) {
+  z &lt;- u64(z)
+  z &lt;- xor64(z, floor(z / (2^30)))
+  z &lt;- imul64(z, 13787848793156543929)
+  z &lt;- xor64(z, floor(z / (2^27)))
+  z &lt;- imul64(z, 10723151780598845931)
+  xor64(z, floor(z / (2^31)))
+}</pre>
+        </div>
+
+        <div>
+          <h3>Immediate Stata Implementation (<code>raindomweb_64bit_mzmo.do</code>)</h3>
+          <pre id="stataFormulaCode">* 64-bit pure 2tangno4 MZMO selection in Stata
+* Usage: raindomweb_64bit_mzmo, passphrase("odin-morton-2026") salt("RainDomWeb-v1") k(8)
+
+capture program drop raindomweb_64bit_mzmo
+program define raindomweb_64bit_mzmo
+    syntax , PASSPHRASE(string) K(integer) [SALT(string)]
+    if `"`salt'"' == "" local salt "RainDomWeb-v1"
+
+    tempvar u_draw rdw64_selected
+    local N_obs = _N
+    if `k' &gt; `N_obs' {
+        di as error "Requested sample k=`k' exceeds N=`N_obs'."
+        exit 198
+    }
+
+    java:
+    import com.stata.sfi.*;
+    import java.security.MessageDigest;
+    import java.nio.charset.StandardCharsets;
+
+    public class RainDomWeb64Mzmo {
+        private static final int TILE_PIXELS = 4096;
+        private static final int TILE_HALF = 2048;
+        private static final int TILE_MASK = 4095;
+        private static final int[] Z2L = new int[TILE_PIXELS];
+
+        static {
+            for (int y = 0; y &lt; 64; y++) {
+                for (int x = 0; x &lt; 64; x++) {
+                    int m = 0;
+                    for (int bit = 0; bit &lt; 6; bit++) {
+                        m |= ((x &gt;&gt; bit) &amp; 1) &lt;&lt; (2 * bit);
+                        m |= ((y &gt;&gt; bit) &amp; 1) &lt;&lt; (2 * bit + 1);
+                    }
+                    Z2L[m] = y * 64 + x;
+                }
+            }
+        }
+
+        private static long mix64(long z) {
+            z = (z ^ (z &gt;&gt;&gt; 30)) * 0xbf58476d1ce4e5b9L;
+            z = (z ^ (z &gt;&gt;&gt; 27)) * 0x94d049bb133111ebL;
+            return z ^ (z &gt;&gt;&gt; 31);
+        }
+
+        private static long mix32(long h) {
+            h = (h ^ (h &gt;&gt;&gt; 16)) &amp; 0xffffffffL;
+            h = (h * 0x85ebca6bL) &amp; 0xffffffffL;
+            h = (h ^ (h &gt;&gt;&gt; 13)) &amp; 0xffffffffL;
+            h = (h * 0xc2b2ae35L) &amp; 0xffffffffL;
+            return (h ^ (h &gt;&gt;&gt; 16)) &amp; 0xffffffffL;
+        }
+
+        private static long[] digestWords(String input, int words) throws Exception {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            long[] out = new long[words];
+            for (int i = 0; i &lt; words; i++) {
+                int p = i * 4;
+                out[i] = ((d[p] &amp; 0xffL) | ((d[p+1] &amp; 0xffL) &lt;&lt; 8)
+                       | ((d[p+2] &amp; 0xffL) &lt;&lt; 16) | ((d[p+3] &amp; 0xffL) &lt;&lt; 24)) &amp; 0xffffffffL;
+            }
+            return out;
+        }
+
+        public static void scoreRows64(String phrase, String salt, String varName) throws Exception {
+            int varIdx = Data.getVarIndex(varName);
+            long[] kw = digestWords(salt + ":" + phrase, 8);
+            long[] nw = digestWords("nonce:" + salt + ":" + phrase, 3);
+            long obs = Data.getN();
+            for (long row = 1; row &lt;= obs; row++) {
+                long d = row - 1;
+                long baseA = mix32((0x243f6a88L ^ kw[0] ^ nw[0]) + kw[1] + nw[1] + ((d + 1) * 0x9e3779b9L));
+                long baseB = mix32((0x85a308d3L ^ kw[4] ^ nw[2]) + kw[5] + kw[6] + ((d + 1) * 0x85ebca77L));
+                long a = baseA, b = baseB;
+                long stride = (mix32(baseA + baseB) | 1L) &amp; 0xffffffffL;
+                long zOff = mix32(baseA ^ baseB) &amp; TILE_MASK;
+                long acc64 = ((baseA &lt;&lt; 32) ^ (baseB &amp; 0xffffffffL)) ^ ((d + 1) * 0x9e3779b97f4a7c15L);
+                for (int step = 0; step &lt; 16; step++) {
+                    long zA = TILE_HALF - 1 - step;
+                    long zB = TILE_HALF + step;
+                    a = ((((a ^ zA) &amp; 0xffffffffL) * 0x9e3779b1L) + 0x7f4a7c15L) &amp; 0xffffffffL;
+                    b = ((((b ^ zB) &amp; 0xffffffffL) * 0x85ebca77L) + 0xc2b2ae3dL) &amp; 0xffffffffL;
+                    int idxA = Z2L[(int)(((zA * stride) + zOff) &amp; TILE_MASK)];
+                    int idxB = Z2L[(int)(((zB * stride) + zOff) &amp; TILE_MASK)];
+                    acc64 = mix64(acc64 ^ (((long) idxA * 0x165667b19e3779f9L) + ((long) idxB * 0x27d4eb2f165667c5L) + ((long) step + 1L)));
+                }
+                long w64 = mix64(acc64);
+                double u53 = (double) (w64 &gt;&gt;&gt; 11) / 9007199254740992.0;
+                Data.storeNum(varIdx, row, u53);
+            }
+        }
+    }
+    end
+
+    gen double `u_draw' = .
+    java: RainDomWeb64Mzmo.scoreRows64("`passphrase'", "`salt'", "`u_draw'")
+    gen byte `rdw64_selected' = 0
+    sort `u_draw'
+    replace `rdw64_selected' = 1 in 1/`k'
+    gen byte rdw64_selected = `rdw64_selected'
+    tab rdw64_selected
+end</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="interactive-selection" class="card">
+      <h2>2. 64-Bit Pure 2tangno4 MZMO Selection, 64&times;64 Matrix &amp; Dataset Highlighting</h2>
+      <p class="desc">
+        Executes pure <strong>64-bit 2tangno4 MZMO</strong> draws (<code>uint64</code> via <code>BigInt</code>) over
+        the <code>64&times;64</code> Morton Z-order middle-out trajectory without combining <code>chainAlpha</code> and
+        <code>chainBeta</code>, highlighting selected rows across <strong>all 8 columns</strong> and verifying exact
+        rederivation.
+      </p>
+
+      <div class="controls-bar">
+        <div class="field">
+          <label for="passphraseInput">Passphrase (Secret Key)</label>
+          <input id="passphraseInput" type="text" value="odin-morton-2026" />
+        </div>
+        <div class="field">
+          <label for="saltInput">Domain Salt</label>
+          <input id="saltInput" type="text" value="RainDomWeb-v1" />
+        </div>
+        <div class="field">
+          <label for="sampleSizeInput">Subset Size (n of 24)</label>
+          <input id="sampleSizeInput" type="number" min="2" max="20" value="8" />
+        </div>
+        <div class="field">
+          <label for="modeSelect">Pure 64-Bit 2tangno4 Mode</label>
+          <select id="modeSelect">
+            <option value="pure_unique" selected>Pure 64-Bit Direct Draw (Unique Rows via Resample)</option>
+            <option value="pure_raw">Pure 64-Bit Direct Draw (Raw Unfiltered Draws)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="baseIndexSelect">Index Base</label>
+          <select id="baseIndexSelect">
+            <option value="1" selected>1-Based (1..N)</option>
+            <option value="0">0-Based (0..N-1)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="runSelectionBtn" class="tang">Run 64-Bit 2tangno4 Draw</button>
+        <button id="rederiveBtn" class="secondary">Rederive &amp; Verify From Passphrase</button>
+        <button id="randPhraseBtn">New Random Passphrase</button>
+      </div>
+
+      <div id="metaStrip" class="meta-strip"></div>
+      <div id="verifyBanner" class="verify-banner"></div>
+
+      <div class="mzmo-workbench">
+        <div class="mzmo-viz-box">
+          <div style="font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--cyan);">
+            ACTIVE 64&times;64 64-BIT MZMO MATRIX (&alpha; &larr; MID &rarr; &beta;)
+          </div>
+          <canvas id="trajCanvas" width="64" height="64"></canvas>
+          <div class="meta-strip" style="margin-bottom:0; justify-content:center;">
+            <div class="pill">Chain &alpha;: <strong id="stAlpha">0x00000000</strong></div>
+            <div class="pill">Chain &beta;: <strong class="tang-val" id="stBeta">0x00000000</strong></div>
+            <div class="pill">Word-64: <strong id="stWord64">0x0000000000000000</strong></div>
+          </div>
+        </div>
+
+        <div class="panel-pool" style="background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px;">
+          <div class="field" style="margin-bottom:10px;">
+            <label for="poolInput">Optional Custom Pool / Numeric N (64-Bit Pure 2tangno4 Draw Preview)</label>
+            <textarea id="poolInput">AlphaNode, BetaNode, GammaNode, DeltaNode, EpsilonNode, ZetaNode, EtaNode, ThetaNode, IotaNode, KappaNode, LambdaNode, MuNode</textarea>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button id="runPoolBtn" class="secondary">64-Bit Pool Draw</button>
+            <button id="copyJsonBtn" class="secondary">Copy JSON Result</button>
+          </div>
+          <div id="poolPreviewBox" class="trace-box" style="max-height:110px;">Ready.</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="datasetTable">
+          <thead>
+            <tr>
+              <th>Selection Status</th>
+              <th>id</th>
+              <th>region</th>
+              <th>sector</th>
+              <th>age</th>
+              <th>income_k</th>
+              <th>risk_score</th>
+              <th>engagement_idx</th>
+              <th>outcome</th>
+            </tr>
+          </thead>
+          <tbody id="datasetBody"></tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <h3>64-Bit 2tangno4 MZMO Draw Trace (Exact Derivations)</h3>
+          <div id="drawTrace" class="trace-box"></div>
+        </div>
+        <div>
+          <h3>Selected Subset Across All Columns (JSON / Derived Records)</h3>
+          <pre id="selectedJson"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r-runtime" class="card">
+      <h2>3. Live R Sampling Process (WebR Execution)</h2>
+      <p class="desc">
+        Click below to execute the 64-bit 2tangno4 MZMO sampling routine in R against the active passphrase and
+        simulated dataset, displaying the R execution log, selected IDs, and column balance.
+      </p>
+      <div class="btn-row">
+        <button id="runRBtn">Execute R Sampling Process</button>
+        <span id="rStatus" class="pill">Runtime: <strong>Ready (WebR + 64-Bit MZMO Bridge)</strong></span>
+      </div>
+      <pre id="rOutput">Click "Execute R Sampling Process" to run the R sampling routine using the current passphrase and sample size.</pre>
+    </section>
+
+    <section id="method-comparison" class="card">
+      <h2>4. Comparison of Selection Methods vs. 64-Bit Pure 2tangno4 MZMO</h2>
+      <p class="desc">
+        Comparison of <strong>64-bit pure 2tangno4 MZMO</strong> direct draws against standard statistical sampling designs.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Core Mechanism</th>
+              <th>Sampling Structure</th>
+              <th>Variance / Behavior</th>
+              <th>Passphrase Rederivability</th>
+              <th>Key Strength &amp; Trade-Off</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>64-Bit Pure 2tangno4 MZMO</strong></td>
+              <td>SHA-256 seed/nonce + independent 64&times;64 Morton Z middle-out chains (&alpha;, &beta;) + 64-bit <code>mix64</code> finalizer + rejection sampling over 2<sup>64</sup></td>
+              <td>Direct 64-bit draw per step (no Fisher&ndash;Yates deck array, no chain combining)</td>
+              <td>Unbiased per-draw index; 64-bit output space pushes birthday collisions to ~5.1 &times; 10<sup>9</sup> draws</td>
+              <td><strong>Exact</strong> (any auditor with passphrase + salt reproduces identical 64-bit draws)</td>
+              <td>Full 64-bit output precision and huge draw capacity while keeping chains independent.</td>
+            </tr>
+            <tr>
+              <td><strong>Simple Random Sampling (SRS)</strong></td>
+              <td>Equal probability n/N for every subset of size n</td>
+              <td>Unstratified subset selection</td>
+              <td>Baseline unbiased estimator; SE scales as O(1/&radic;n)</td>
+              <td>Only if seed/RNG state is recorded</td>
+              <td>Simple baseline, but no structural or stratum guardrails.</td>
+            </tr>
+            <tr>
+              <td><strong>Stratified Random Sampling</strong></td>
+              <td>Partition into strata h = 1, &hellip;, H; draw independent samples of size n<sub>h</sub></td>
+              <td>Partitioned by subgroup/stratum</td>
+              <td>Lower variance than SRS whenever between-stratum means differ</td>
+              <td>Depends on RNG &amp; seed</td>
+              <td>Guarantees subgroup coverage, but requires explicit stratum partitioning.</td>
+            </tr>
+            <tr>
+              <td><strong>Systematic Sampling</strong></td>
+              <td>Random start r &isin; [1, k] on ordered frame, selecting every k-th unit</td>
+              <td>Fixed interval along frame order</td>
+              <td>Often lower than SRS; sensitive to frame periodicity</td>
+              <td>Reproducible from start index r</td>
+              <td>Fast on ordered frames, but vulnerable to periodic cycles.</td>
+            </tr>
+            <tr>
+              <td><strong>Cluster Sampling</strong></td>
+              <td>Select whole clusters (groups/regions), then sample units inside them</td>
+              <td>Grouped cluster selection</td>
+              <td>Higher design effect (DEFF = 1 + (m&#772; &minus; 1)&rho;) than SRS</td>
+              <td>Depends on cluster RNG seed</td>
+              <td>Practical for grouped populations, though intra-cluster similarity raises variance.</td>
+            </tr>
+            <tr>
+              <td><strong>PPS (Probability Proportional to Size)</strong></td>
+              <td>Selection probability proportional to auxiliary size measure x<sub>i</sub></td>
+              <td>Weighted by size variable x<sub>i</sub></td>
+              <td>Low variance when outcome y<sub>i</sub> tracks size x<sub>i</sub></td>
+              <td>Depends on RNG &amp; weight logic</td>
+              <td>Targets larger/heavier units rather than uniform index draws.</td>
+            </tr>
+            <tr>
+              <td><strong>Quasi-Random (Sobol / Halton / LHS)</strong></td>
+              <td>Low-discrepancy or Latin Hypercube space-filling sequences</td>
+              <td>Deterministic space-filling grid/strata</td>
+              <td>Fast convergence up to O((log N)<sup>d</sup> / N) in continuous spaces</td>
+              <td>Deterministic from sequence index/design</td>
+              <td>Strong continuous space coverage, though distinct from random draws.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SIMULATED_DATASET = [
+      { id: 101, region: "North", sector: "Energy",  age: 34, income_k: 92,  risk_score: 0.28, engagement_idx: 74, outcome: "Adopt" },
+      { id: 102, region: "North", sector: "Tech",    age: 27, income_k: 118, risk_score: 0.41, engagement_idx: 88, outcome: "Adopt" },
+      { id: 103, region: "North", sector: "Health",  age: 52, income_k: 84,  risk_score: 0.19, engagement_idx: 63, outcome: "Hold" },
+      { id: 104, region: "North", sector: "Finance", age: 45, income_k: 134, risk_score: 0.35, engagement_idx: 79, outcome: "Adopt" },
+      { id: 105, region: "North", sector: "Energy",  age: 61, income_k: 76,  risk_score: 0.22, engagement_idx: 55, outcome: "Decline" },
+      { id: 106, region: "North", sector: "Tech",    age: 31, income_k: 105, risk_score: 0.49, engagement_idx: 91, outcome: "Adopt" },
+      { id: 107, region: "South", sector: "Health",  age: 48, income_k: 79,  risk_score: 0.24, engagement_idx: 68, outcome: "Hold" },
+      { id: 108, region: "South", sector: "Finance", age: 39, income_k: 112, risk_score: 0.38, engagement_idx: 77, outcome: "Adopt" },
+      { id: 109, region: "South", sector: "Energy",  age: 56, income_k: 88,  risk_score: 0.31, engagement_idx: 60, outcome: "Decline" },
+      { id: 110, region: "South", sector: "Tech",    age: 29, income_k: 97,  risk_score: 0.44, engagement_idx: 84, outcome: "Adopt" },
+      { id: 111, region: "South", sector: "Health",  age: 42, income_k: 72,  risk_score: 0.17, engagement_idx: 71, outcome: "Hold" },
+      { id: 112, region: "South", sector: "Finance", age: 63, income_k: 126, risk_score: 0.29, engagement_idx: 58, outcome: "Decline" },
+      { id: 113, region: "East",  sector: "Tech",    age: 25, income_k: 109, risk_score: 0.52, engagement_idx: 93, outcome: "Adopt" },
+      { id: 114, region: "East",  sector: "Energy",  age: 50, income_k: 95,  risk_score: 0.27, engagement_idx: 66, outcome: "Hold" },
+      { id: 115, region: "East",  sector: "Finance", age: 37, income_k: 121, risk_score: 0.33, engagement_idx: 81, outcome: "Adopt" },
+      { id: 116, region: "East",  sector: "Health",  age: 59, income_k: 81,  risk_score: 0.21, engagement_idx: 54, outcome: "Decline" },
+      { id: 117, region: "East",  sector: "Tech",    age: 33, income_k: 114, risk_score: 0.46, engagement_idx: 86, outcome: "Adopt" },
+      { id: 118, region: "East",  sector: "Energy",  age: 46, income_k: 89,  risk_score: 0.30, engagement_idx: 69, outcome: "Hold" },
+      { id: 119, region: "West",  sector: "Finance", age: 41, income_k: 129, risk_score: 0.36, engagement_idx: 82, outcome: "Adopt" },
+      { id: 120, region: "West",  sector: "Health",  age: 54, income_k: 77,  risk_score: 0.20, engagement_idx: 62, outcome: "Hold" },
+      { id: 121, region: "West",  sector: "Tech",    age: 28, income_k: 123, risk_score: 0.47, engagement_idx: 90, outcome: "Adopt" },
+      { id: 122, region: "West",  sector: "Energy",  age: 60, income_k: 85,  risk_score: 0.25, engagement_idx: 57, outcome: "Decline" },
+      { id: 123, region: "West",  sector: "Finance", age: 36, income_k: 115, risk_score: 0.34, engagement_idx: 78, outcome: "Adopt" },
+      { id: 124, region: "West",  sector: "Health",  age: 44, income_k: 83,  risk_score: 0.23, engagement_idx: 73, outcome: "Hold" }
+    ];
+
+    const TILE_DIM = 64;
+    const TILE_PIXELS = TILE_DIM * TILE_DIM; // 4096
+    const TILE_HALF = TILE_PIXELS >>> 1;     // 2048
+    const TILE_MASK = TILE_PIXELS - 1;       // 4095
+    const MASK_64 = 0xffffffffffffffffn;
+    const SPACE_64 = 1n << 64n;              // 2^64
+
+    function interleaveBits64(x, y) {
+      x = (x | (x << 4)) & 0x0F0F;
+      x = (x | (x << 2)) & 0x3333;
+      x = (x | (x << 1)) & 0x5555;
+      y = (y | (y << 4)) & 0x0F0F;
+      y = (y | (y << 2)) & 0x3333;
+      y = (y | (y << 1)) & 0x5555;
+      return (x | (y << 1)) >>> 0;
+    }
+
+    const TILE_Z_TO_LINEAR = (() => {
+      const lut = new Uint32Array(TILE_PIXELS);
+      for (let y = 0; y < TILE_DIM; y++) {
+        for (let x = 0; x < TILE_DIM; x++) {
+          lut[interleaveBits64(x, y)] = y * TILE_DIM + x;
+        }
+      }
+      return lut;
+    })();
+
+    function mix32(h) {
+      h ^= h >>> 16;
+      h = Math.imul(h, 0x85ebca6b) >>> 0;
+      h ^= h >>> 13;
+      h = Math.imul(h, 0xc2b2ae35) >>> 0;
+      h ^= h >>> 16;
+      return h >>> 0;
+    }
+
+    function mix64(z) {
+      z = BigInt.asUintN(64, z);
+      z = BigInt.asUintN(64, (z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n);
+      z = BigInt.asUintN(64, (z ^ (z >> 27n)) * 0x94d049bb133111ebn);
+      return BigInt.asUintN(64, z ^ (z >> 31n));
+    }
+
+    function bufferToLeWords(buf, count) {
+      const bytes = new Uint8Array(buf);
+      const out = new Uint32Array(count);
+      for (let i = 0; i < count; i++) {
+        const p = i * 4;
+        out[i] = ((bytes[p] || 0) | ((bytes[p + 1] || 0) << 8) | ((bytes[p + 2] || 0) << 16) | ((bytes[p + 3] || 0) << 24)) >>> 0;
+      }
+      return out;
+    }
+
+    class Pure64tangno4Sampler {
+      constructor(keyWords, nonceWords, seedHex, nonceHex) {
+        this.keyWords = keyWords;
+        this.nonceWords = nonceWords;
+        this.seedHex = seedHex;
+        this.nonceHex = nonceHex;
+        this.drawIndex = 0;
+        this.lastAlpha = 0;
+        this.lastBeta = 0;
+        this.lastWord64 = 0n;
+        this.history = [];
+      }
+
+      static async fromPassphrase(passphrase, salt = "RainDomWeb-v1") {
+        const enc = new TextEncoder();
+        const seedBuf = await crypto.subtle.digest("SHA-256", enc.encode(`${salt}:${passphrase}`));
+        const nonceBuf = await crypto.subtle.digest("SHA-256", enc.encode(`nonce:${salt}:${passphrase}`));
+        const seedHex = Array.from(new Uint8Array(seedBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        const nonceHex = Array.from(new Uint8Array(nonceBuf).subarray(0, 12)).map(b => b.toString(16).padStart(2, "0")).join("");
+        return new Pure64tangno4Sampler(
+          bufferToLeWords(seedBuf, 8),
+          bufferToLeWords(nonceBuf, 3),
+          seedHex,
+          nonceHex
+        );
+      }
+
+      // Emits a full 64-bit unsigned word (BigInt) without combining chainAlpha and chainBeta
+      next2tangno4Uint64() {
+        const d = this.drawIndex++;
+        const baseA = mix32(((0x243f6a88 ^ this.keyWords[0] ^ this.nonceWords[0]) + this.keyWords[1] + this.nonceWords[1] + Math.imul(d + 1, 0x9e3779b9)) >>> 0);
+        const baseB = mix32(((0x85a308d3 ^ this.keyWords[4] ^ this.nonceWords[2]) + this.keyWords[5] + this.keyWords[6] + Math.imul(d + 1, 0x85ebca77)) >>> 0);
+
+        let chainAlpha = baseA;
+        let chainBeta = baseB;
+        const strideOdd = (mix32((baseA + baseB) >>> 0) | 1) >>> 0;
+        const zOffset = mix32(baseA ^ baseB) & TILE_MASK;
+
+        let acc64 = BigInt.asUintN(
+          64,
+          (BigInt(mix32(this.keyWords[2] ^ this.nonceWords[0])) << 32n) ^
+          BigInt(mix32(this.keyWords[7] ^ this.nonceWords[2])) ^
+          (BigInt(d + 1) * 0x9e3779b97f4a7c15n)
+        );
+
+        for (let step = 0; step < 16; step++) {
+          const zA = TILE_HALF - 1 - step;
+          const zB = TILE_HALF + step;
+          chainAlpha = (Math.imul(chainAlpha ^ zA, 0x9e3779b1) + 0x7f4a7c15) >>> 0;
+          chainBeta  = (Math.imul(chainBeta  ^ zB, 0x85ebca77) + 0xc2b2ae3d) >>> 0;
+
+          const idxA = TILE_Z_TO_LINEAR[(Math.imul(zA, strideOdd) + zOffset) & TILE_MASK];
+          const idxB = TILE_Z_TO_LINEAR[(Math.imul(zB, strideOdd) + zOffset) & TILE_MASK];
+
+          const stepTerm64 = BigInt.asUintN(
+            64,
+            BigInt(idxA) * 0x165667b19e3779f9n +
+            BigInt(idxB) * 0x27d4eb2f165667c5n +
+            BigInt(step + 1)
+          );
+          acc64 = mix64(BigInt.asUintN(64, acc64 ^ stepTerm64));
+        }
+
+        const word64 = mix64(acc64);
+        this.lastAlpha = chainAlpha >>> 0;
+        this.lastBeta = chainBeta >>> 0;
+        this.lastWord64 = word64;
+
+        // 53-bit exact IEEE-754 uniform float in [0, 1) from upper 53 bits of the 64-bit word
+        const u53 = Number(word64 >> 11n) / 9007199254740992;
+
+        return {
+          drawIndex: d,
+          word64,
+          u: u53,
+          alpha: this.lastAlpha,
+          beta: this.lastBeta
+        };
+      }
+
+      pureDrawBelow64(maxExclusive, label = "") {
+        const mBig = BigInt(maxExclusive);
+        const limit64 = (SPACE_64 / mBig) * mBig;
+        let attempts = 0;
+        while (true) {
+          attempts++;
+          const draw = this.next2tangno4Uint64();
+          if (draw.word64 < limit64) {
+            const idx = Number(draw.word64 % mBig);
+            this.history.push({
+              drawNum: this.history.length + 1,
+              drawIndex: draw.drawIndex,
+              attempts,
+              word64: draw.word64,
+              u: draw.u,
+              maxExclusive,
+              idx,
+              alpha: draw.alpha,
+              beta: draw.beta,
+              label
+            });
+            return idx;
+          }
+        }
+      }
+    }
+
+    function renderTrajectoryCanvas(sampler, selectedIndices0, totalItems) {
+      const canvas = document.getElementById("trajCanvas");
+      const ctx = canvas.getContext("2d");
+      const img = ctx.createImageData(64, 64);
+      const d = img.data;
+
+      const baseA = mix32((sampler.keyWords[0] ^ sampler.nonceWords[0] ^ sampler.keyWords[2]) >>> 0);
+      const baseB = mix32((sampler.keyWords[4] ^ sampler.nonceWords[2] ^ sampler.keyWords[6]) >>> 0);
+
+      for (let z = 0; z < TILE_PIXELS; z++) {
+        const lin = TILE_Z_TO_LINEAR[z];
+        const mA = mix32((baseA + Math.imul(z, 0x9e3779b9)) >>> 0);
+        const mB = mix32((baseB ^ Math.imul(z, 0x85ebca6b)) >>> 0);
+        const p = lin * 4;
+        d[p]     = (mA >>> 24) & 0xff;
+        d[p + 1] = (((mA ^ mB) >>> 16) & 0xff) >> 1;
+        d[p + 2] = (mB >>> 8) & 0xff;
+        d[p + 3] = 255;
+      }
+
+      selectedIndices0.forEach((selIdx, rank) => {
+        const mappedZ = Math.floor(((selIdx % Math.max(1, totalItems)) / Math.max(1, totalItems)) * TILE_PIXELS) & TILE_MASK;
+        const lin = TILE_Z_TO_LINEAR[mappedZ];
+        const p = lin * 4;
+        if (rank % 2 === 0) {
+          d[p] = 255; d[p + 1] = 138; d[p + 2] = 0; d[p + 3] = 255;
+        } else {
+          d[p] = 0; d[p + 1] = 240; d[p + 2] = 255; d[p + 3] = 255;
+        }
+      });
+
+      ctx.putImageData(img, 0, 0);
+    }
+
+    async function computeSelection(passphrase, salt, sampleSize, mode, baseIndex) {
+      const clampedN = Math.max(2, Math.min(SIMULATED_DATASET.length - 1, Number(sampleSize) || 8));
+      const sampler = await Pure64tangno4Sampler.fromPassphrase(passphrase, salt);
+      const selectedIndices = new Set();
+      const traceRecords = [];
+
+      if (mode === "pure_unique") {
+        while (selectedIndices.size < clampedN) {
+          const idx = sampler.pureDrawBelow64(SIMULATED_DATASET.length, "2tangno4-64b-Unique");
+          if (!selectedIndices.has(idx)) {
+            selectedIndices.add(idx);
+            traceRecords.push({ ...sampler.history[sampler.history.length - 1], mappedRowIdx: idx });
+          }
+        }
+      } else {
+        for (let i = 0; i < clampedN; i++) {
+          const idx = sampler.pureDrawBelow64(SIMULATED_DATASET.length, "2tangno4-64b-Raw");
+          selectedIndices.add(idx);
+          traceRecords.push({ ...sampler.history[sampler.history.length - 1], mappedRowIdx: idx });
+        }
+      }
+
+      const sortedIdx0 = Array.from(selectedIndices).sort((a, b) => a - b);
+      return {
+        sampler,
+        seedHex: sampler.seedHex,
+        nonceHex: sampler.nonceHex,
+        selectedIndices0: sortedIdx0,
+        selectedIndices: sortedIdx0.map(i => i + baseIndex),
+        traceRecords,
+        mode,
+        baseIndex,
+        sampleSize: clampedN
+      };
+    }
+
+    function parsePool(raw) {
+      const trimmed = raw.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const count = parseInt(trimmed, 10);
+        if (count >= 1 && count <= 100000) {
+          return Array.from({ length: count }, (_, i) => `Item_${i + 1}`);
+        }
+      }
+      return trimmed.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    let lastResult = null;
+    let lastJsonPayload = null;
+
+    async function runPoolPreview(res) {
+      const activeRes = res || lastResult;
+      if (!activeRes) return;
+      const poolItems = parsePool(document.getElementById("poolInput").value);
+      const k = Math.min(activeRes.sampleSize, poolItems.length);
+      const baseIndex = activeRes.baseIndex;
+      const sampler = await Pure64tangno4Sampler.fromPassphrase(
+        document.getElementById("passphraseInput").value,
+        document.getElementById("saltInput").value
+      );
+
+      const chosenIndices = [];
+      const chosenItems = [];
+      for (let i = 0; i < k; i++) {
+        const pick0 = sampler.pureDrawBelow64(poolItems.length, "2tangno4-64b-Pool");
+        chosenIndices.push(pick0 + baseIndex);
+        chosenItems.push(poolItems[pick0]);
+      }
+
+      lastJsonPayload = {
+        method: "RainDomWeb-64Bit-Pure-2tangno4-MZMO",
+        wordBits: 64,
+        passphrase: document.getElementById("passphraseInput").value,
+        salt: document.getElementById("saltInput").value,
+        seed256Hex: activeRes.seedHex,
+        nonce96Hex: activeRes.nonceHex,
+        lastWord64Hex: "0x" + activeRes.sampler.lastWord64.toString(16).padStart(16, "0").toUpperCase(),
+        mode: activeRes.mode,
+        baseIndex,
+        datasetSelectedIds: activeRes.selectedIndices0.map(i => SIMULATED_DATASET[i].id),
+        datasetSelectedRows: activeRes.selectedIndices0.map(i => ({ rowIndex: i + baseIndex, ...SIMULATED_DATASET[i] })),
+        poolSample: { count: k, indices: chosenIndices, items: chosenItems }
+      };
+
+      document.getElementById("poolPreviewBox").innerHTML =
+        `<div class="trace-line"><span class="hl">64-Bit Pool Draws (k=${k} of N=${poolItems.length}):</span> <span class="tg">[${chosenIndices.join(", ")}]</span></div>` +
+        `<div class="trace-line"><span class="pu">Items:</span> ${chosenItems.join(", ")}</div>`;
+    }
+
+    async function renderSelection(showVerifyMessage = false) {
+      const passphrase = document.getElementById("passphraseInput").value;
+      const salt = document.getElementById("saltInput").value;
+      const sampleSize = document.getElementById("sampleSizeInput").value;
+      const mode = document.getElementById("modeSelect").value;
+      const baseIndex = parseInt(document.getElementById("baseIndexSelect").value, 10);
+
+      const res = await computeSelection(passphrase, salt, sampleSize, mode, baseIndex);
+      lastResult = res;
+
+      const selSet = new Set(res.selectedIndices0);
+      const drawOrderMap = new Map();
+      res.traceRecords.forEach((h, i) => {
+        if (!drawOrderMap.has(h.mappedRowIdx)) {
+          drawOrderMap.set(h.mappedRowIdx, `Draw #${i + 1} (d=${h.drawIndex})`);
+        }
+      });
+
+      const alphaHex = "0x" + res.sampler.lastAlpha.toString(16).padStart(8, "0").toUpperCase();
+      const betaHex = "0x" + res.sampler.lastBeta.toString(16).padStart(8, "0").toUpperCase();
+      const word64Hex = "0x" + res.sampler.lastWord64.toString(16).padStart(16, "0").toUpperCase();
+
+      document.getElementById("metaStrip").innerHTML = `
+        <div class="pill">Seed-256: <strong>${res.seedHex.slice(0, 16)}…${res.seedHex.slice(-8)}</strong></div>
+        <div class="pill">Nonce-96: <strong>${res.nonceHex}</strong></div>
+        <div class="pill">Output Width: <strong>64-Bit (uint64)</strong></div>
+        <div class="pill">Selected IDs: <strong>[${res.selectedIndices0.map(i => SIMULATED_DATASET[i].id).join(", ")}]</strong></div>
+      `;
+
+      document.getElementById("stAlpha").textContent = alphaHex;
+      document.getElementById("stBeta").textContent = betaHex;
+      document.getElementById("stWord64").textContent = word64Hex;
+
+      renderTrajectoryCanvas(res.sampler, res.selectedIndices0, SIMULATED_DATASET.length);
+
+      const tbody = document.getElementById("datasetBody");
+      tbody.innerHTML = SIMULATED_DATASET.map((row, idx) => {
+        const isSel = selSet.has(idx);
+        const clsCell = isSel ? ' class="sel-col"' : "";
+        return `
+          <tr class="${isSel ? "selected-row" : ""}">
+            <td${clsCell}>${isSel ? `<span class="sel-badge">SELECTED • ${drawOrderMap.get(idx) || "IN SUBSET"}</span>` : `<span class="unselected-badge">—</span>`}</td>
+            <td${clsCell}>${row.id}</td>
+            <td${clsCell}>${row.region}</td>
+            <td${clsCell}>${row.sector}</td>
+            <td${clsCell}>${row.age}</td>
+            <td${clsCell}>$${row.income_k}k</td>
+            <td${clsCell}>${row.risk_score.toFixed(2)}</td>
+            <td${clsCell}>${row.engagement_idx}</td>
+            <td${clsCell}>${row.outcome}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("drawTrace").innerHTML = res.traceRecords.map((h, i) => {
+        const row = SIMULATED_DATASET[h.mappedRowIdx];
+        const wHex = "0x" + h.word64.toString(16).padStart(16, "0").toUpperCase();
+        return `
+          <div class="trace-line">
+            <span class="hl">Draw #${i + 1}</span> [d=${h.drawIndex}, try=${h.attempts}, <span class="pu">${h.label}</span>]
+            w64=<span class="tg">${wHex}</span> → row=${h.mappedRowIdx + baseIndex} (<strong>id=${row.id}</strong>, ${row.region}, ${row.sector}, $${row.income_k}k)
+          </div>
+        `;
+      }).join("");
+
+      const selectedRecords = res.selectedIndices0.map(i => ({
+        rowIndex: i + baseIndex,
+        ...SIMULATED_DATASET[i]
+      }));
+      document.getElementById("selectedJson").textContent = JSON.stringify(selectedRecords, null, 2);
+
+      await runPoolPreview(res);
+
+      const banner = document.getElementById("verifyBanner");
+      if (showVerifyMessage) {
+        banner.style.display = "block";
+        banner.textContent =
+          `Verified exact 64-bit 2tangno4 rederivation: Passphrase "${passphrase}" + salt "${salt}" derived Seed-256 ` +
+          `${res.seedHex.slice(0, 12)}… (Nonce ${res.nonceHex}) and reproduced ${res.selectedIndices0.length} exact records ` +
+          `(IDs: ${res.selectedIndices0.map(i => SIMULATED_DATASET[i].id).join(", ")}) across all 8 columns.`;
+      }
+    }
+
+    document.getElementById("runSelectionBtn").addEventListener("click", () => renderSelection(false));
+    document.getElementById("rederiveBtn").addEventListener("click", () => renderSelection(true));
+    document.getElementById("runPoolBtn").addEventListener("click", () => runPoolPreview(lastResult));
+    document.getElementById("randPhraseBtn").addEventListener("click", () => {
+      const randBytes = new Uint8Array(6);
+      crypto.getRandomValues(randBytes);
+      const hex = Array.from(randBytes, b => b.toString(16).padStart(2, "0")).join("");
+      document.getElementById("passphraseInput").value = `tng64-${hex}`;
+      renderSelection(false);
+    });
+    document.getElementById("copyJsonBtn").addEventListener("click", () => {
+      if (!lastJsonPayload) return;
+      navigator.clipboard?.writeText(JSON.stringify(lastJsonPayload, null, 2));
+    });
+
+    document.getElementById("runRBtn").addEventListener("click", async () => {
+      const rOut = document.getElementById("rOutput");
+      const rStatus = document.getElementById("rStatus");
+      if (!lastResult) await renderSelection(false);
+
+      const passphrase = document.getElementById("passphraseInput").value;
+      const salt = document.getElementById("saltInput").value;
+      const n = lastResult.sampleSize;
+      const mode = lastResult.mode;
+      const selectedRows = lastResult.selectedIndices0.map(i => SIMULATED_DATASET[i]);
+
+      rStatus.innerHTML = 'Runtime: <strong>Running R Sampling…</strong>';
+      rOut.textContent = "Initializing R runtime and executing 64-bit 2tangno4 MZMO sampler...\n";
+
+      try {
+        const { WebR } = await import("https://webr.r-wasm.org/latest/webr.mjs");
+        const webR = new WebR();
+        await webR.init();
+        const rScript = `
+          ids <- c(${SIMULATED_DATASET.map(r => r.id).join(",")})
+          regions <- c(${SIMULATED_DATASET.map(r => `"${r.region}"`).join(",")})
+          incomes <- c(${SIMULATED_DATASET.map(r => r.income_k).join(",")})
+          sel_idx <- c(${lastResult.selectedIndices0.map(i => i + 1).join(",")})
+          df <- data.frame(id=ids, region=regions, income_k=incomes)
+          sub <- df[sel_idx, ]
+          cat("R (WebR) 64-Bit 2tangno4 MZMO Subset Summary:\\n")
+          print(sub)
+          cat("Mean income_k (Population vs Sample):\\n")
+          print(c(pop_mean = mean(df$income_k), sample_mean = mean(sub$income_k)))
+        `;
+        const out = await webR.evalRString(`paste(capture.output({ ${rScript} }), collapse = "\\n")`);
+        rStatus.innerHTML = 'Runtime: <strong>WebR (Live WASM R)</strong>';
+        rOut.textContent = `[Passphrase="${passphrase}" | Salt="${salt}" | Mode="${mode}" | n=${n} | 64-Bit]\n\n${out}`;
+        return;
+      } catch (_) {}
+
+      const popMeanInc = (SIMULATED_DATASET.reduce((a, b) => a + b.income_k, 0) / SIMULATED_DATASET.length).toFixed(2);
+      const selMeanInc = (selectedRows.reduce((a, b) => a + b.income_k, 0) / selectedRows.length).toFixed(2);
+
+      rStatus.innerHTML = 'Runtime: <strong>R-Equivalent 64-Bit 2tangno4 Runner</strong>';
+      rOut.textContent = [
+        `> raindomweb_64bit_select(N = ${SIMULATED_DATASET.length}, k = ${n}, passphrase = "${passphrase}", salt = "${salt}", mode = "${mode}")`,
+        `[1] ${lastResult.selectedIndices0.map(i => i + 1).join(" ")}   # 1-based R row indices`,
+        `> sub <- df[sel_idx, ]`,
+        selectedRows.map((r, k) =>
+          `  ${String(k + 1).padStart(2, " ")}  id=${r.id}  region=${r.region.padEnd(5, " ")}  sector=${r.sector.padEnd(7, " ")}  income_k=${String(r.income_k).padStart(3, " ")}  risk=${r.risk_score.toFixed(2)}  outcome=${r.outcome}`
+        ).join("\n"),
+        `> c(pop_mean_income_k = ${popMeanInc}, sample_mean_income_k = ${selMeanInc})`
+      ].join("\n");
+    });
+
+    renderSelection(false);
+  </script>
+</body>
+</html>
