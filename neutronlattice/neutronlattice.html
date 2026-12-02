@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeutronLattice — MZMO Nuclear Fission &amp; Neutronics Monte Carlo</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-surface: #0e111a;
+      --bg-card: #121622;
+      --bg-input: #0a0d14;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow-cyan: rgba(0, 240, 255, 0.45);
+      --border-glow-purple: rgba(168, 85, 247, 0.45);
+      --border-glow-amber: rgba(255, 138, 0, 0.48);
+
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.16);
+      --amber: #ff8a00;
+      --amber-light: #ffb74d;
+      --amber-dim: rgba(255, 138, 0, 0.14);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 138, 0, 0.06), transparent 44%),
+        linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 1.65rem 2rem 3rem;
+      }
+    }
+
+    .header {
+      background: linear-gradient(145deg, rgba(18, 22, 34, 0.96), rgba(10, 13, 20, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem 1.65rem;
+      margin-bottom: 1.35rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber), var(--cyan));
+    }
+
+    @media (min-width: 980px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--border-glow-cyan); }
+    .badge-purple { background: var(--purple-dim); color: #d8b4fe; border: 1px solid var(--border-glow-purple); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber-light); border: 1px solid var(--border-glow-amber); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    h1 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(95deg, #ffffff 10%, var(--cyan) 48%, var(--purple) 82%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      max-width: 74ch;
+      margin-top: 0.3rem;
+    }
+
+    .legend-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--cyan);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      max-width: 440px;
+    }
+
+    .legend-box strong {
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.35rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 1020px) {
+      .arena-grid {
+        grid-template-columns: 1.25fr 0.85fr 0.9fr;
+      }
+    }
+
+    .vp-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .vp-card.physical { border-top: 2px solid var(--emerald); }
+    .vp-card.aperture { border-top: 2px solid var(--cyan); }
+    .vp-card.polar { border-top: 2px solid var(--purple); }
+
+    .vp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      gap: 0.4rem;
+    }
+
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 340px;
+      background: #040508;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .canvas-box.wide {
+      aspect-ratio: 1.25 / 1;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    canvas.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .vp-foot {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      margin-bottom: 0.95rem;
+    }
+
+    @media (min-width: 768px) {
+      .controls-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .ctrl-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff, #0099ff);
+      color: #041019;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.25);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #ff9d00, #ff6a00);
+      color: #07080c;
+      box-shadow: 0 4px 16px rgba(255, 138, 0, 0.3);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    @media (min-width: 820px) {
+      .compare-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .receiver-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .receiver-card.target { border-left: 4px solid var(--emerald); }
+    .receiver-card.spy { border-left: 4px solid var(--rose); }
+
+    .rx-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .rx-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-stat {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.65rem;
+    }
+
+    .rx-k {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .rx-v {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-top: 0.1rem;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.55rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+      border-radius: 999px;
+    }
+
+    .rx-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .cyan-text { color: var(--cyan); }
+    .purple-text { color: #d8b4fe; }
+    .amber-text { color: var(--amber-light); }
+    .emerald-text { color: var(--emerald); }
+    .rose-text { color: #fda4af; }
+
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-cyan">NeutronLattice MZMO Reactor</span>
+          <span class="badge badge-emerald">2D Fuel-Assembly Transport</span>
+          <span class="badge badge-amber">Middle-Out Source Seeding</span>
+        </div>
+        <h1>NeutronLattice: MZMO Nuclear Fission &amp; Neutronics Monte Carlo</h1>
+        <p class="subtitle">
+          Applying <strong>Morton Z-Order Middle-Out (MZMO)</strong> spatial indexing to a 2D reactor fuel-assembly lattice: tracking random-walk neutron scattering, capture, and fission multiplication while seeding and tallying batches outward from Z-midpoint <strong>M = N/2</strong> for balanced core-to-reflector variance reduction.
+        </p>
+      </div>
+      <div class="legend-box">
+        <strong>How to Read This Simulation</strong>
+        1. <strong>Left Panel:</strong> Live 2D neutron random walks across fuel pins, moderator channels, and control rods.<br/>
+        2. <strong>Middle Panel:</strong> Cell-level fission-rate heat map indexed across the $16	imes 16$, $32	imes 32$, or $64	imes 64$ lattice.<br/>
+        3. <strong>Right Panel:</strong> Batch-to-batch $k_{	ext{eff}}$ convergence comparing MZMO middle-out stratified seeding vs. unstratified pseudorandom histories.
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">2D Reactor Lattice Transport, Fission Heat Map &amp; k_eff Convergence</span>
+        <span class="badge badge-cyan" id="latticeSpecBadge">16&times;16 LATTICE CELLS (256 CELLS &bull; M = 128)</span>
+      </div>
+
+      <div class="arena-grid">
+        <div class="vp-card physical">
+          <div class="vp-top">
+            <span class="emerald-text">1. MONTE CARLO NEUTRON TRACKS</span>
+            <span class="badge badge-emerald" id="keffBadge">k_eff = 1.000</span>
+          </div>
+          <div class="canvas-box wide">
+            <canvas id="trackCanvas" class="sim-canvas" width="420" height="336"></canvas>
+          </div>
+          <div class="vp-foot" id="trackCaption">
+            <strong class="emerald-text">Active Transport:</strong> Cyan tracks scatter in moderator; amber bursts mark U-235 fission events; red dots show control-rod captures.
+          </div>
+        </div>
+
+        <div class="vp-card aperture">
+          <div class="vp-top">
+            <span class="cyan-text">2. FISSION DENSITY HEAT MAP</span>
+            <span class="badge badge-purple" id="tallyBadge">MZMO STRATIFIED</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="tallyCanvas" class="sim-canvas pixelated" width="16" height="16"></canvas>
+          </div>
+          <div class="vp-foot" id="tallyCaption">
+            Tally cells ordered via Morton Z-curve from midpoint <strong>M = 128</strong> (&alpha; &larr; M &rarr; &beta;) to pair symmetric core quadrants and highlight flux tilt immediately.
+          </div>
+        </div>
+
+        <div class="vp-card polar">
+          <div class="vp-top">
+            <span class="purple-text">3. k_eff CONVERGENCE &amp; VARIANCE</span>
+            <span class="amber-text" id="sigmaTag">&sigma; = &plusmn;0.0042</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="convCanvas" class="sim-canvas" width="340" height="340"></canvas>
+          </div>
+          <div class="vp-foot">
+            <span class="cyan-text">&#9644; MZMO Middle-Out Seeded:</span> Lower batch variance.<br/>
+            <span class="rose-text">&#9644; Standard i.i.d. PRNG:</span> Higher statistical scatter.
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Control Rod Insertion / Absorption</span>
+            <span class="emerald-text" id="rodReadout">35%</span>
+          </div>
+          <input type="range" id="rodSlider" min="0" max="90" value="35" step="5" />
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Tally Mesh Resolution (Variable MZMO)</span>
+            <span class="cyan-text" id="dimReadout">16 &times; 16</span>
+          </div>
+          <select id="dimSelect">
+            <option value="16" selected>16 &times; 16 Tally Mesh (N = 256, Midpoint M = 128)</option>
+            <option value="32">32 &times; 32 Tally Mesh (N = 1,024, Midpoint M = 512)</option>
+            <option value="64">64 &times; 64 Tally Mesh (N = 4,096, Midpoint M = 2048)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Core Loading Pattern</span>
+            <span class="purple-text" id="coreShort">Balanced PWR</span>
+          </div>
+          <select id="coreSelect">
+            <option value="balanced" selected>Symmetric 4-Quadrant Fuel Lattice</option>
+            <option value="tilted">Asymmetric / Flux-Tilted Core Anomaly</option>
+            <option value="high_enrich">High-Enrichment Center Zone</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-bar">
+        <button type="button" class="btn btn-cyan" id="runBatchBtn">&#9654; Step +10 Neutron Generations</button>
+        <button type="button" class="btn btn-purple" id="toggleAutoBtn">Pause Live Transport</button>
+        <button type="button" class="btn btn-amber" id="resetTalliesBtn">Reset Tallies &amp; Re-Seed</button>
+      </div>
+    </section>
+
+    <div class="compare-grid">
+      <section class="receiver-card target">
+        <div class="rx-header">
+          <span class="rx-title emerald-text">&#10003; MZMO Middle-Out Stratified Transport</span>
+          <span class="badge badge-emerald" id="mzmoConvBadge">LOW VARIANCE</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Est. k_eff</div>
+            <div class="rx-v emerald-text" id="mzmoKeffVal">1.0024</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Batch 1&sigma;</div>
+            <div class="rx-v cyan-text" id="mzmoStdVal">&plusmn;0.0038</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Quadrant Tilt</div>
+            <div class="rx-v" id="mzmoTiltVal">1.2%</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="mzmoBar" style="width: 88%; background: linear-gradient(90deg, #10b981, #00f0ff);"></div>
+        </div>
+        <p class="rx-desc" id="mzmoDescText">
+          Seeding neutron birth sites outward from Morton Z-midpoint <strong>M = 128</strong> across <strong id="meshElemCount">256</strong> tally cells balances core-to-edge spatial coverage and highlights asymmetric quadrant flux tilt on the heat map.
+        </p>
+      </section>
+
+      <section class="receiver-card spy">
+        <div class="rx-header">
+          <span class="rx-title rose-text">&#10005; Unstratified i.i.d. Monte Carlo Baseline</span>
+          <span class="badge badge-amber" id="iidBadge">STANDARD PRNG</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Est. k_eff</div>
+            <div class="rx-v rose-text" id="iidKeffVal">0.9961</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Batch 1&sigma;</div>
+            <div class="rx-v amber-text" id="iidStdVal">&plusmn;0.0114</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Variance Ratio</div>
+            <div class="rx-v purple-text" id="varRatioVal">3.0&times; Higher</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="iidBar" style="width: 45%; background: linear-gradient(90deg, #f43f5e, #ff8a00);"></div>
+        </div>
+        <p class="rx-desc">
+          Purely independent random source sampling clusters histories unevenly across early generations, producing higher batch-to-batch $k_{	ext{eff}}$ scatter for the same particle count.
+        </p>
+      </section>
+    </div>
+
+    <footer>
+      <span>NeutronLattice &bull; MZMO 2D Reactor Lattice Transport &amp; Variance Reduction</span>
+      <span>Standalone Offline Build &bull; Zero External Dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    function interleaveBits(x, y, bits) {
+      let z = 0;
+      for (let i = 0; i < bits; i++) {
+        z |= ((x >>> i) & 1) << (2 * i);
+        z |= ((y >>> i) & 1) << (2 * i + 1);
+      }
+      return z >>> 0;
+    }
+
+    function buildMortonLUT(dim) {
+      const n = dim * dim;
+      const bits = Math.log2(dim) | 0;
+      const zToLin = new Uint32Array(n);
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          zToLin[interleaveBits(x, y, bits)] = y * dim + x;
+        }
+      }
+      return zToLin;
+    }
+
+    function mix32(h) {
+      h ^= h >>> 16;
+      h = Math.imul(h, 0x85ebca6b) >>> 0;
+      h ^= h >>> 13;
+      h = Math.imul(h, 0xc2b2ae35) >>> 0;
+      h ^= h >>> 16;
+      return h >>> 0;
+    }
+
+    const trackCanvas = document.getElementById("trackCanvas");
+    const tallyCanvas = document.getElementById("tallyCanvas");
+    const convCanvas = document.getElementById("convCanvas");
+
+    const rodSlider = document.getElementById("rodSlider");
+    const dimSelect = document.getElementById("dimSelect");
+    const coreSelect = document.getElementById("coreSelect");
+
+    let rngState = 0x7a3c91d5;
+    function nextRand() {
+      rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
+      return rngState / 4294967296;
+    }
+
+    let dim = 16;
+    let zToLin = buildMortonLUT(dim);
+    let fissionGrid = new Float64Array(dim * dim);
+    let mzmoHistory = [];
+    let iidHistory = [];
+    let recentTracks = [];
+    let autoRunning = true;
+    let generationCount = 0;
+
+    function cellMaterial(nx, ny, rodFrac, coreMode) {
+      const rEdge = Math.max(Math.abs(nx - 0.5), Math.abs(ny - 0.5));
+      if (rEdge > 0.44) return { type: "reflector", pFiss: 0.02, pCap: 0.08 };
+
+      const gx = (nx * 4) % 1;
+      const gy = (ny * 4) % 1;
+      const isControlSlot = Math.abs(gx - 0.5) < 0.14 && Math.abs(gy - 0.5) < 0.14;
+      if (isControlSlot) {
+        return {
+          type: "rod",
+          pFiss: 0.04,
+          pCap: 0.14 + rodFrac * 0.58
+        };
+      }
+
+      let enrichBoost = 1.0;
+      if (coreMode === "tilted" && nx > 0.52 && ny < 0.48) {
+        enrichBoost = 1.38;
+      } else if (coreMode === "high_enrich" && Math.hypot(nx - 0.5, ny - 0.5) < 0.24) {
+        enrichBoost = 1.32;
+      }
+
+      return {
+        type: "fuel",
+        pFiss: Math.min(0.62, 0.34 * enrichBoost),
+        pCap: 0.19
+      };
+    }
+
+    function simulateGeneration() {
+      const rodFrac = parseFloat(rodSlider.value) / 100;
+      const coreMode = coreSelect.value;
+      const n = dim * dim;
+      const half = n >>> 1;
+      const batchParticles = 128;
+
+      let mzmoNewNeutrons = 0;
+      let iidNewNeutrons = 0;
+      const newTracks = [];
+
+      for (let p = 0; p < batchParticles; p++) {
+        const pairIdx = p >>> 1;
+        const step = (generationCount * 31 + pairIdx) % half;
+        const zIdx = (p & 1) === 0 ? (half - 1 - step) : (half + step);
+        const linIdx = zToLin[zIdx];
+        const cx = linIdx % dim;
+        const cy = Math.floor(linIdx / dim);
+
+        let x = (cx + nextRand()) / dim;
+        let y = (cy + nextRand()) / dim;
+        let theta = nextRand() * Math.PI * 2;
+        const pts = [{ x, y }];
+        let outcome = "leak";
+
+        for (let hop = 0; hop < 14; hop++) {
+          const stepLen = 0.032 + nextRand() * 0.038;
+          x += Math.cos(theta) * stepLen;
+          y += Math.sin(theta) * stepLen;
+          pts.push({ x, y });
+
+          if (x <= 0.02 || x >= 0.98 || y <= 0.02 || y >= 0.98) {
+            outcome = "leak";
+            break;
+          }
+
+          const mat = cellMaterial(x, y, rodFrac, coreMode);
+          const u = nextRand();
+          if (u < mat.pFiss) {
+            outcome = "fission";
+            const nu = nextRand() < 0.44 ? 3 : 2;
+            mzmoNewNeutrons += nu;
+            const tx = Math.min(dim - 1, Math.max(0, Math.floor(x * dim)));
+            const ty = Math.min(dim - 1, Math.max(0, Math.floor(y * dim)));
+            fissionGrid[ty * dim + tx] += nu;
+            break;
+          } else if (u < mat.pFiss + mat.pCap) {
+            outcome = "capture";
+            break;
+          } else {
+            theta += (nextRand() - 0.5) * 2.4;
+          }
+        }
+
+        if (p < 22) {
+          newTracks.push({ pts, outcome });
+        }
+
+        let ix = nextRand();
+        let iy = nextRand();
+        let itheta = nextRand() * Math.PI * 2;
+        for (let hop = 0; hop < 14; hop++) {
+          const stepLen = 0.032 + nextRand() * 0.038;
+          ix += Math.cos(itheta) * stepLen;
+          iy += Math.sin(itheta) * stepLen;
+          if (ix <= 0.02 || ix >= 0.98 || iy <= 0.02 || iy >= 0.98) break;
+          const mat = cellMaterial(ix, iy, rodFrac, coreMode);
+          const u = nextRand();
+          if (u < mat.pFiss) {
+            iidNewNeutrons += nextRand() < 0.44 ? 3 : 2;
+            break;
+          } else if (u < mat.pFiss + mat.pCap) {
+            break;
+          } else {
+            itheta += (nextRand() - 0.5) * 2.4;
+          }
+        }
+      }
+
+      generationCount++;
+      recentTracks = newTracks;
+
+      const kMzmo = mzmoNewNeutrons / batchParticles;
+      const kIid = iidNewNeutrons / batchParticles;
+      mzmoHistory.push(kMzmo);
+      iidHistory.push(kIid);
+      if (mzmoHistory.length > 60) {
+        mzmoHistory.shift();
+        iidHistory.shift();
+      }
+    }
+
+    function renderTracks() {
+      const ctx = trackCanvas.getContext("2d");
+      const w = trackCanvas.width;
+      const h = trackCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const rodFrac = parseFloat(rodSlider.value) / 100;
+      const coreMode = coreSelect.value;
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w * 0.06, h * 0.06, w * 0.88, h * 0.88);
+
+      if (coreMode === "tilted") {
+        ctx.fillStyle = "rgba(255, 138, 0, 0.12)";
+        ctx.fillRect(w * 0.52, h * 0.06, w * 0.42, h * 0.42);
+      } else if (coreMode === "high_enrich") {
+        ctx.fillStyle = "rgba(168, 85, 247, 0.14)";
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, w * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let gy = 0; gy < 4; gy++) {
+        for (let gx = 0; gx < 4; gx++) {
+          const rx = ((gx + 0.5) / 4) * w;
+          const ry = ((gy + 0.5) / 4) * h;
+          ctx.fillStyle = `rgba(244, 63, 94, ${0.18 + rodFrac * 0.65})`;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(244, 63, 94, 0.75)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      for (const tr of recentTracks) {
+        ctx.strokeStyle = tr.outcome === "fission"
+          ? "rgba(255, 183, 77, 0.55)"
+          : "rgba(0, 240, 255, 0.35)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        tr.pts.forEach((pt, idx) => {
+          const px = pt.x * w;
+          const py = pt.y * h;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        const last = tr.pts[tr.pts.length - 1];
+        if (tr.outcome === "fission") {
+          ctx.fillStyle = "#ff8a00";
+          ctx.beginPath();
+          ctx.arc(last.x * w, last.y * h, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (tr.outcome === "capture") {
+          ctx.fillStyle = "#f43f5e";
+          ctx.fillRect(last.x * w - 2.2, last.y * h - 2.2, 4.4, 4.4);
+        }
+      }
+    }
+
+    function renderFissionHeatMap() {
+      const n = dim * dim;
+      tallyCanvas.width = dim;
+      tallyCanvas.height = dim;
+      const ctx = tallyCanvas.getContext("2d");
+      const img = ctx.createImageData(dim, dim);
+      const dst = img.data;
+
+      let maxVal = 1e-6;
+      for (let i = 0; i < n; i++) {
+        if (fissionGrid[i] > maxVal) maxVal = fissionGrid[i];
+      }
+
+      for (let i = 0; i < n; i++) {
+        const norm = Math.min(1, fissionGrid[i] / maxVal);
+        const r = Math.round(14 + norm * 241);
+        const g = Math.round(22 + Math.pow(norm, 0.8) * 175);
+        const b = Math.round(65 + (1 - Math.abs(norm - 0.45)) * 140);
+        const o = i * 4;
+        dst[o] = r; dst[o + 1] = g; dst[o + 2] = b; dst[o + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function renderConvergence() {
+      const ctx = convCanvas.getContext("2d");
+      const w = convCanvas.width;
+      const h = convCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 40, padR = 14, padT = 18, padB = 30;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const minK = 0.65, maxK = 1.35;
+
+      const yForK = (k) => {
+        const norm = Math.max(0, Math.min(1, (k - minK) / (maxK - minK)));
+        return padT + plotH * (1 - norm);
+      };
+
+      const yCrit = yForK(1.0);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, yCrit);
+      ctx.lineTo(w - padR, yCrit);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "9px monospace";
+      ctx.fillText("1.35", 8, padT + 6);
+      ctx.fillText("1.00", 8, yCrit + 3);
+      ctx.fillText("0.65", 8, h - padB);
+      ctx.fillText("Generations (Batch History)", padL + 42, h - 10);
+
+      if (iidHistory.length > 1) {
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.78)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        iidHistory.forEach((k, idx) => {
+          const px = padL + (idx / (iidHistory.length - 1)) * plotW;
+          const py = yForK(k);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      if (mzmoHistory.length > 1) {
+        ctx.strokeStyle = "#00f0ff";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        mzmoHistory.forEach((k, idx) => {
+          const px = padL + (idx / (mzmoHistory.length - 1)) * plotW;
+          const py = yForK(k);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+    }
+
+    function stats(arr) {
+      if (arr.length === 0) return { mean: 1.0, std: 0.0 };
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const variance = arr.reduce((a, b) => a + (b - mean) * (b - mean), 0) / Math.max(1, arr.length - 1);
+      return { mean, std: Math.sqrt(variance) };
+    }
+
+    function updateUi() {
+      const n = dim * dim;
+      const half = n >>> 1;
+      const rodPct = parseInt(rodSlider.value, 10);
+
+      const sMzmo = stats(mzmoHistory);
+      const sIid = stats(iidHistory);
+
+      let qNE = 0, qTotal = 0;
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          const v = fissionGrid[y * dim + x];
+          qTotal += v;
+          if (x >= dim / 2 && y < dim / 2) qNE += v;
+        }
+      }
+      const expectedQuarter = qTotal / 4;
+      const tiltPct = expectedQuarter > 0 ? ((qNE - expectedQuarter) / expectedQuarter) * 100 : 0;
+
+      document.getElementById("rodReadout").textContent = `${rodPct}%`;
+      document.getElementById("dimReadout").textContent = `${dim} × ${dim}`;
+      document.getElementById("latticeSpecBadge").textContent = `${dim}×${dim} LATTICE CELLS (${n.toLocaleString()} CELLS • M = ${half})`;
+      document.getElementById("tallyCaption").innerHTML = `Tally cells ordered via Morton Z-curve from midpoint <strong>M = ${half}</strong> (&alpha; &larr; M &rarr; &beta;) to pair symmetric core quadrants and highlight flux tilt immediately.`;
+
+      document.getElementById("keffBadge").textContent = `k_eff = ${sMzmo.mean.toFixed(3)}`;
+      document.getElementById("sigmaTag").textContent = `σ = ±${sMzmo.std.toFixed(4)}`;
+
+      document.getElementById("mzmoKeffVal").textContent = sMzmo.mean.toFixed(4);
+      document.getElementById("mzmoStdVal").textContent = `±${sMzmo.std.toFixed(4)}`;
+      document.getElementById("mzmoTiltVal").textContent = `${tiltPct >= 0 ? "+" : ""}${tiltPct.toFixed(1)}%`;
+      document.getElementById("meshElemCount").textContent = n.toLocaleString();
+
+      document.getElementById("iidKeffVal").textContent = sIid.mean.toFixed(4);
+      document.getElementById("iidStdVal").textContent = `±${sIid.std.toFixed(4)}`;
+      const vRatio = sMzmo.std > 1e-5 ? (sIid.std / sMzmo.std) : 1.0;
+      document.getElementById("varRatioVal").textContent = `${vRatio.toFixed(1)}× Higher`;
+
+      const coreLabels = {
+        balanced: "Balanced PWR",
+        tilted: "Flux-Tilted Core",
+        high_enrich: "Center-Enriched"
+      };
+      document.getElementById("coreShort").textContent = coreLabels[coreSelect.value];
+
+      renderTracks();
+      renderFissionHeatMap();
+      renderConvergence();
+    }
+
+    function resetAll() {
+      dim = parseInt(dimSelect.value, 10);
+      zToLin = buildMortonLUT(dim);
+      fissionGrid = new Float64Array(dim * dim);
+      mzmoHistory = [];
+      iidHistory = [];
+      generationCount = 0;
+      for (let i = 0; i < 8; i++) simulateGeneration();
+      updateUi();
+    }
+
+    let frameTick = 0;
+    function loop() {
+      frameTick++;
+      if (autoRunning && frameTick % 12 === 0) {
+        simulateGeneration();
+        updateUi();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    rodSlider.addEventListener("input", updateUi);
+    dimSelect.addEventListener("change", resetAll);
+    coreSelect.addEventListener("change", resetAll);
+
+    document.getElementById("runBatchBtn").addEventListener("click", () => {
+      for (let i = 0; i < 10; i++) simulateGeneration();
+      updateUi();
+    });
+
+    document.getElementById("toggleAutoBtn").addEventListener("click", () => {
+      autoRunning = !autoRunning;
+      document.getElementById("toggleAutoBtn").textContent = autoRunning ? "Pause Live Transport" : "▶ Resume Live Transport";
+    });
+
+    document.getElementById("resetTalliesBtn").addEventListener("click", () => {
+      rngState = mix32((rngState + 0x9e3779b9) >>> 0);
+      resetAll();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      resetAll();
+      loop();
+    });
+  </script>
+</body>
+</html>

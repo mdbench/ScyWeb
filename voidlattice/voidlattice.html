@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoidLattice — MZMO CMB &amp; Cosmological Void Analysis</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-surface: #0e111a;
+      --bg-card: #121622;
+      --bg-input: #0a0d14;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow-cyan: rgba(0, 240, 255, 0.45);
+      --border-glow-purple: rgba(168, 85, 247, 0.45);
+      --border-glow-amber: rgba(255, 138, 0, 0.48);
+
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.16);
+      --amber: #ff8a00;
+      --amber-light: #ffb74d;
+      --amber-dim: rgba(255, 138, 0, 0.14);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 138, 0, 0.06), transparent 44%),
+        linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 1.65rem 2rem 3rem;
+      }
+    }
+
+    .header {
+      background: linear-gradient(145deg, rgba(18, 22, 34, 0.96), rgba(10, 13, 20, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem 1.65rem;
+      margin-bottom: 1.35rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber), var(--cyan));
+    }
+
+    @media (min-width: 980px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--border-glow-cyan); }
+    .badge-purple { background: var(--purple-dim); color: #d8b4fe; border: 1px solid var(--border-glow-purple); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber-light); border: 1px solid var(--border-glow-amber); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    h1 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(95deg, #ffffff 10%, var(--cyan) 48%, var(--purple) 82%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      max-width: 74ch;
+      margin-top: 0.3rem;
+    }
+
+    .legend-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--cyan);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      max-width: 440px;
+    }
+
+    .legend-box strong {
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.35rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 1020px) {
+      .arena-grid {
+        grid-template-columns: 1.25fr 0.85fr 0.9fr;
+      }
+    }
+
+    .vp-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .vp-card.physical { border-top: 2px solid var(--emerald); }
+    .vp-card.aperture { border-top: 2px solid var(--cyan); }
+    .vp-card.polar { border-top: 2px solid var(--purple); }
+
+    .vp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      gap: 0.4rem;
+    }
+
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 340px;
+      background: #040508;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .canvas-box.wide {
+      aspect-ratio: 1.25 / 1;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    canvas.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .vp-foot {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      margin-bottom: 0.95rem;
+    }
+
+    @media (min-width: 768px) {
+      .controls-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .ctrl-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff, #0099ff);
+      color: #041019;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.25);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #ff9d00, #ff6a00);
+      color: #07080c;
+      box-shadow: 0 4px 16px rgba(255, 138, 0, 0.3);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    @media (min-width: 820px) {
+      .compare-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .receiver-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .receiver-card.target { border-left: 4px solid var(--emerald); }
+    .receiver-card.spy { border-left: 4px solid var(--rose); }
+
+    .rx-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .rx-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-stat {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.65rem;
+    }
+
+    .rx-k {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .rx-v {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-top: 0.1rem;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.55rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+      border-radius: 999px;
+    }
+
+    .rx-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .cyan-text { color: var(--cyan); }
+    .purple-text { color: #d8b4fe; }
+    .amber-text { color: var(--amber-light); }
+    .emerald-text { color: var(--emerald); }
+    .rose-text { color: #fda4af; }
+
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-cyan">VoidLattice MZMO Cosmology</span>
+          <span class="badge badge-emerald">CMB &amp; Void Field</span>
+          <span class="badge badge-amber">Middle-Out Z-Traversal</span>
+        </div>
+        <h1>VoidLattice: MZMO CMB &amp; Cosmological Void Analysis</h1>
+        <p class="subtitle">
+          Moving beyond beamforming to <strong>2D spatial scalar-field analysis</strong>: applying <strong>Morton Z-Order Middle-Out (MZMO)</strong> traversal around Z-midpoint <strong>M = N/2</strong> to inspect Cosmic Microwave Background (CMB) temperature fluctuations and underdense cosmological voids across multi-scale quadtree tiles.
+        </p>
+      </div>
+      <div class="legend-box">
+        <strong>How to Read This Simulation</strong>
+        1. <strong>Left Panel:</strong> 2D CMB anisotropy map (&Delta;T/T) with underdense cosmological voids and a highlighted analysis patch.<br/>
+        2. <strong>Middle Panel:</strong> Middle-out Z-order traversal profile across dual chains (&alpha; &larr; M &rarr; &beta;) inside the active patch.<br/>
+        3. <strong>Right Panel:</strong> Scale-dependent contrast across quadtree tile sizes comparing MZMO middle-out ordering against linear scan-line ordering.
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">CMB Anisotropy Map, Middle-Out Z-Traversal &amp; Void Contrast</span>
+        <span class="badge badge-cyan" id="patchSpecBadge">32&times;32 TILE (1,024 PIXELS &bull; M = 512)</span>
+      </div>
+
+      <div class="arena-grid">
+        <div class="vp-card physical">
+          <div class="vp-top">
+            <span class="emerald-text">1. CMB &amp; COSMOLOGICAL VOID FIELD</span>
+            <span class="badge badge-emerald" id="voidCountBadge">3 VOIDS MAPPED</span>
+          </div>
+          <div class="canvas-box wide">
+            <canvas id="cmbCanvas" class="sim-canvas" width="420" height="336"></canvas>
+          </div>
+          <div class="vp-foot" id="cmbCaption">
+            <strong class="emerald-text">Sky Patch Active:</strong> Sampling &Delta;T/T fluctuations centered at (<span id="patchCoordText">0.0, 0.0</span>) across underdense cold voids and overdense filaments.
+          </div>
+        </div>
+
+        <div class="vp-card aperture">
+          <div class="vp-top">
+            <span class="cyan-text">2. MZMO MIDDLE-OUT Z-PROFILE</span>
+            <span class="badge badge-purple" id="chainBadge">&alpha; &larr; M=512 &rarr; &beta;</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="zProfileCanvas" class="sim-canvas" width="340" height="340"></canvas>
+          </div>
+          <div class="vp-foot" id="zProfileCaption">
+            Dual middle-out chains step outward from Z-midpoint <strong>M = 512</strong>, pairing hierarchical quadtree neighbors across hot/cold structures.
+          </div>
+        </div>
+
+        <div class="vp-card polar">
+          <div class="vp-top">
+            <span class="purple-text">3. VOID vs. FILAMENT CONTRAST</span>
+            <span class="amber-text" id="contrastTag">+0.00 &mu;K/&sigma;</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="contrastCanvas" class="sim-canvas" width="340" height="340"></canvas>
+          </div>
+          <div class="vp-foot">
+            <span class="cyan-text">&#9644; MZMO Middle-Out (&alpha;/&beta;):</span> Hierarchical center-out variance.<br/>
+            <span class="rose-text">&#9644; Linear Scan:</span> Row-major baseline.
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Void Depth / ISW Amplitude (&sigma;_void)</span>
+            <span class="emerald-text" id="voidAmpReadout">1.40&times;</span>
+          </div>
+          <input type="range" id="voidSlider" min="40" max="250" value="140" step="5" />
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Quadtree Analysis Tile (Variable MZMO)</span>
+            <span class="cyan-text" id="dimReadout">32 &times; 32</span>
+          </div>
+          <select id="dimSelect">
+            <option value="16">16 &times; 16 Tile (N = 256, Midpoint M = 128)</option>
+            <option value="32" selected>32 &times; 32 Tile (N = 1,024, Midpoint M = 512)</option>
+            <option value="64">64 &times; 64 Tile (N = 4,096, Midpoint M = 2048)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Sky Region Focus</span>
+            <span class="purple-text" id="regionShort">Deep Void</span>
+          </div>
+          <select id="regionSelect">
+            <option value="void" selected>Supervoid / Cold-Spot Sector</option>
+            <option value="filament">Acoustic Peak / Filament Sector</option>
+            <option value="mixed">Full-Sky Mixed Void &amp; Cluster Field</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-bar">
+        <button type="button" class="btn btn-cyan" id="driftBtn">&#9654; Auto-Scan Sky Field</button>
+        <button type="button" class="btn btn-purple" id="cycleRegionBtn">Cycle Sky Sector</button>
+        <button type="button" class="btn btn-amber" id="reseedFieldBtn">Reseed Realization</button>
+      </div>
+    </section>
+
+    <div class="compare-grid">
+      <section class="receiver-card target">
+        <div class="rx-header">
+          <span class="rx-title emerald-text">&#10003; MZMO Middle-Out Tile Statistics</span>
+          <span class="badge badge-emerald" id="mzmoTileBadge">QUADTREE BALANCED</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Mean &Delta;T/T</div>
+            <div class="rx-v emerald-text" id="mzmoMeanVal">-18.4 &mu;K</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Core-to-Rim Jump</div>
+            <div class="rx-v cyan-text" id="mzmoJumpVal">42.1 &mu;K</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Midpoint M</div>
+            <div class="rx-v" id="mzmoMidVal">512</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="mzmoBar" style="width: 78%; background: linear-gradient(90deg, #10b981, #00f0ff);"></div>
+        </div>
+        <p class="rx-desc" id="mzmoDescText">
+          Starting at Z-midpoint <strong>M = 512</strong> and stepping outward along dual chains (&alpha; and &beta;) pairs symmetric Morton quadrants so void cores and surrounding filaments are compared across <strong id="tileElemCount">1,024</strong> pixels.
+        </p>
+      </section>
+
+      <section class="receiver-card spy">
+        <div class="rx-header">
+          <span class="rx-title rose-text">&#10005; Row-Major Linear Scan Baseline</span>
+          <span class="badge badge-amber" id="linearBadge">RASTER ORDER</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Raster Step Diff</div>
+            <div class="rx-v rose-text" id="linearStepVal">9.3 &mu;K</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Boundary Wraps</div>
+            <div class="rx-v amber-text" id="linearWrapVal">31 Rows</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Hierarchy</div>
+            <div class="rx-v purple-text">Flat 1D</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="linearBar" style="width: 44%; background: linear-gradient(90deg, #f43f5e, #ff8a00);"></div>
+        </div>
+        <p class="rx-desc">
+          A flat row-major scan crosses horizontal row boundaries sequentially rather than expanding outward from a Morton Z-order midpoint across nested 2D quadtree scales.
+        </p>
+      </section>
+    </div>
+
+    <footer>
+      <span>VoidLattice &bull; MZMO Spatial Scalar-Field Analysis for CMB &amp; Cosmological Voids</span>
+      <span>Standalone Offline Build &bull; Zero External Dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    function interleaveBits(x, y, bits) {
+      let z = 0;
+      for (let i = 0; i < bits; i++) {
+        z |= ((x >>> i) & 1) << (2 * i);
+        z |= ((y >>> i) & 1) << (2 * i + 1);
+      }
+      return z >>> 0;
+    }
+
+    function buildMortonLUT(dim) {
+      const n = dim * dim;
+      const bits = Math.log2(dim) | 0;
+      const zToLin = new Uint32Array(n);
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          zToLin[interleaveBits(x, y, bits)] = y * dim + x;
+        }
+      }
+      return zToLin;
+    }
+
+    function mix32(h) {
+      h ^= h >>> 16;
+      h = Math.imul(h, 0x85ebca6b) >>> 0;
+      h ^= h >>> 13;
+      h = Math.imul(h, 0xc2b2ae35) >>> 0;
+      h ^= h >>> 16;
+      return h >>> 0;
+    }
+
+    const FIELD_W = 105;
+    const FIELD_H = 84;
+    let fieldSeed = 0x517cc1b7;
+    let cmbField = new Float64Array(FIELD_W * FIELD_H);
+
+    function generateCmbField(seedWord, voidScale, regionMode) {
+      const s1 = mix32(seedWord);
+      const s2 = mix32(s1 ^ 0x9e3779b9);
+
+      const voids = [
+        { cx: 0.28, cy: 0.42, r: 0.14, amp: -68 * voidScale },
+        { cx: 0.68, cy: 0.62, r: 0.17, amp: -82 * voidScale },
+        { cx: 0.52, cy: 0.25, r: 0.11, amp: -54 * voidScale }
+      ];
+
+      const filaments = [
+        { cx: 0.45, cy: 0.50, r: 0.12, amp: 52 },
+        { cx: 0.80, cy: 0.30, r: 0.13, amp: 46 }
+      ];
+
+      for (let y = 0; y < FIELD_H; y++) {
+        const ny = y / FIELD_H;
+        for (let x = 0; x < FIELD_W; x++) {
+          const nx = x / FIELD_W;
+
+          const p1 = ((s1 & 255) / 255) * Math.PI * 2;
+          const p2 = ((s2 & 255) / 255) * Math.PI * 2;
+          let val =
+            26 * Math.sin(nx * 19 + p1) * Math.cos(ny * 17 + p2) +
+            16 * Math.cos(nx * 37 - ny * 31 + p1 * 0.5) +
+            9 * Math.sin((nx + ny) * 61 + p2);
+
+          for (const v of voids) {
+            const dx = nx - v.cx;
+            const dy = ny - v.cy;
+            const d2 = dx * dx + dy * dy;
+            val += v.amp * Math.exp(-d2 / (2 * v.r * v.r));
+          }
+
+          for (const f of filaments) {
+            const dx = nx - f.cx;
+            const dy = ny - f.cy;
+            const d2 = dx * dx + dy * dy;
+            val += f.amp * Math.exp(-d2 / (2 * f.r * f.r));
+          }
+
+          if (regionMode === "void") {
+            const dVoid = Math.hypot(nx - 0.68, ny - 0.62);
+            val -= 24 * voidScale * Math.exp(-(dVoid * dVoid) / 0.04);
+          } else if (regionMode === "filament") {
+            const dFil = Math.hypot(nx - 0.45, ny - 0.50);
+            val += 28 * Math.exp(-(dFil * dFil) / 0.035);
+          }
+
+          cmbField[y * FIELD_W + x] = val;
+        }
+      }
+    }
+
+    function sampleFieldBilinear(u, v) {
+      const x = Math.max(0, Math.min(FIELD_W - 1.001, u * (FIELD_W - 1)));
+      const y = Math.max(0, Math.min(FIELD_H - 1.001, v * (FIELD_H - 1)));
+      const x0 = Math.floor(x), y0 = Math.floor(y);
+      const fx = x - x0, fy = y - y0;
+
+      const v00 = cmbField[y0 * FIELD_W + x0];
+      const v10 = cmbField[y0 * FIELD_W + x0 + 1];
+      const v01 = cmbField[(y0 + 1) * FIELD_W + x0];
+      const v11 = cmbField[(y0 + 1) * FIELD_W + x0 + 1];
+
+      const top = v00 * (1 - fx) + v10 * fx;
+      const bot = v01 * (1 - fx) + v11 * fx;
+      return top * (1 - fy) + bot * fy;
+    }
+
+    function computeMzmoTile(dim, centerU, centerV, spanU) {
+      const n = dim * dim;
+      const half = n >>> 1;
+      const zToLin = buildMortonLUT(dim);
+
+      const tileVals = new Float64Array(n);
+      for (let y = 0; y < dim; y++) {
+        const v = centerV - spanU / 2 + ((y + 0.5) / dim) * spanU;
+        for (let x = 0; x < dim; x++) {
+          const u = centerU - spanU / 2 + ((x + 0.5) / dim) * spanU;
+          tileVals[y * dim + x] = sampleFieldBilinear(u, v);
+        }
+      }
+
+      const alphaChain = new Float64Array(half);
+      const betaChain = new Float64Array(half);
+
+      let sumAll = 0;
+      for (let i = 0; i < n; i++) sumAll += tileVals[i];
+      const meanTemp = sumAll / n;
+
+      for (let step = 0; step < half; step++) {
+        const zA = half - 1 - step;
+        const zB = half + step;
+        alphaChain[step] = tileVals[zToLin[zA]];
+        betaChain[step] = tileVals[zToLin[zB]];
+      }
+
+      const coreMean = (alphaChain[0] + betaChain[0]) / 2;
+      const rimMean = (alphaChain[half - 1] + betaChain[half - 1]) / 2;
+      const coreToRimJump = Math.abs(coreMean - rimMean);
+
+      let linearStepSum = 0;
+      for (let i = 1; i < n; i++) {
+        linearStepSum += Math.abs(tileVals[i] - tileVals[i - 1]);
+      }
+      const avgLinearStep = linearStepSum / (n - 1);
+
+      return {
+        dim,
+        n,
+        half,
+        tileVals,
+        alphaChain,
+        betaChain,
+        meanTemp,
+        coreToRimJump,
+        avgLinearStep
+      };
+    }
+
+    const cmbCanvas = document.getElementById("cmbCanvas");
+    const zProfileCanvas = document.getElementById("zProfileCanvas");
+    const contrastCanvas = document.getElementById("contrastCanvas");
+
+    const voidSlider = document.getElementById("voidSlider");
+    const dimSelect = document.getElementById("dimSelect");
+    const regionSelect = document.getElementById("regionSelect");
+
+    let centerU = 0.68;
+    let centerV = 0.62;
+    let scanClock = 0;
+    let scanning = false;
+
+    function tempToRgb(t) {
+      const norm = Math.max(-1, Math.min(1, t / 90));
+      if (norm < 0) {
+        const k = -norm;
+        return [
+          Math.round(12 + k * 24),
+          Math.round(45 + k * 155),
+          Math.round(110 + k * 145)
+        ];
+      } else {
+        return [
+          Math.round(40 + norm * 215),
+          Math.round(35 + norm * 115),
+          Math.round(45 + (1 - norm) * 40)
+        ];
+      }
+    }
+
+    function renderCmbField(state, spanU) {
+      const ctx = cmbCanvas.getContext("2d");
+      const w = cmbCanvas.width;
+      const h = cmbCanvas.height;
+      const img = ctx.createImageData(w, h);
+      const dst = img.data;
+
+      for (let py = 0; py < h; py++) {
+        const v = py / h;
+        for (let px = 0; px < w; px++) {
+          const u = px / w;
+          const t = sampleFieldBilinear(u, v);
+          const [r, g, b] = tempToRgb(t);
+          const o = (py * w + px) * 4;
+          dst[o] = r; dst[o + 1] = g; dst[o + 2] = b; dst[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const boxW = spanU * w;
+      const boxH = spanU * h;
+      const bx = (centerU - spanU / 2) * w;
+      const by = (centerV - spanU / 2) * h;
+
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, boxW, boxH);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx + boxW / 2, by);
+      ctx.lineTo(bx + boxW / 2, by + boxH);
+      ctx.moveTo(bx, by + boxH / 2);
+      ctx.lineTo(bx + boxW, by + boxH / 2);
+      ctx.stroke();
+
+      ctx.font = "bold 10px monospace";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(`MZMO TILE (${state.dim}x${state.dim})`, Math.max(8, Math.min(w - 115, bx)), Math.max(14, by - 6));
+    }
+
+    function renderZProfile(state) {
+      const ctx = zProfileCanvas.getContext("2d");
+      const w = zProfileCanvas.width;
+      const h = zProfileCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 38, padR = 16, padT = 20, padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const zeroY = padT + plotH / 2;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, zeroY);
+      ctx.lineTo(w - padR, zeroY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "9px monospace";
+      ctx.fillText("+100", 6, padT + 8);
+      ctx.fillText("  0", 14, zeroY + 3);
+      ctx.fillText("-100", 6, h - padB);
+      ctx.fillText("M (Core)", padL, h - 12);
+      ctx.fillText("Outer Z-Edge", w - padR - 62, h - 12);
+
+      const { alphaChain, betaChain, half } = state;
+
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < half; i++) {
+        const px = padL + (i / Math.max(1, half - 1)) * plotW;
+        const norm = Math.max(-1, Math.min(1, alphaChain[i] / 100));
+        const py = zeroY - norm * (plotH * 0.45);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < half; i++) {
+        const px = padL + (i / Math.max(1, half - 1)) * plotW;
+        const norm = Math.max(-1, Math.min(1, betaChain[i] / 100));
+        const py = zeroY - norm * (plotH * 0.45);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    function renderContrastBars(state) {
+      const ctx = contrastCanvas.getContext("2d");
+      const w = contrastCanvas.width;
+      const h = contrastCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const dims = [16, 32, 64];
+      const groupW = (w - 64) / dims.length;
+      const baseY = h - 42;
+      const maxH = h - 86;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.beginPath();
+      ctx.moveTo(42, baseY);
+      ctx.lineTo(w - 14, baseY);
+      ctx.stroke();
+
+      dims.forEach((d, idx) => {
+        const sub = computeMzmoTile(d, centerU, centerV, 0.34);
+        const mzmoScore = Math.min(1, sub.coreToRimJump / 95);
+        const linScore = Math.min(1, sub.avgLinearStep / 35);
+
+        const gx = 48 + idx * groupW;
+        const barW = Math.min(24, groupW * 0.28);
+
+        const h1 = mzmoScore * maxH;
+        ctx.fillStyle = d === state.dim ? "#00f0ff" : "rgba(0, 240, 255, 0.45)";
+        ctx.fillRect(gx, baseY - h1, barW, h1);
+
+        const h2 = linScore * maxH;
+        ctx.fillStyle = d === state.dim ? "#f43f5e" : "rgba(244, 63, 94, 0.45)";
+        ctx.fillRect(gx + barW + 6, baseY - h2, barW, h2);
+
+        ctx.fillStyle = d === state.dim ? "#f1f5f9" : "#94a3b8";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText(`${d}x${d}`, gx, baseY + 16);
+      });
+
+      ctx.fillStyle = "#00f0ff";
+      ctx.fillRect(50, 14, 10, 10);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.font = "10px monospace";
+      ctx.fillText("MZMO Core-Rim Jump", 65, 23);
+
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(200, 14, 10, 10);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillText("Linear Step", 215, 23);
+    }
+
+    let latestTile = null;
+    const currentSpanU = 0.34;
+
+    function updateAll() {
+      const dim = parseInt(dimSelect.value, 10);
+      const voidScale = parseFloat(voidSlider.value) / 100;
+      const regionMode = regionSelect.value;
+
+      generateCmbField(fieldSeed, voidScale, regionMode);
+      latestTile = computeMzmoTile(dim, centerU, centerV, currentSpanU);
+
+      renderCmbField(latestTile, currentSpanU);
+      renderZProfile(latestTile);
+      renderContrastBars(latestTile);
+
+      const n = dim * dim;
+      document.getElementById("voidAmpReadout").textContent = `${voidScale.toFixed(2)}×`;
+      document.getElementById("dimReadout").textContent = `${dim} × ${dim}`;
+      document.getElementById("patchSpecBadge").textContent = `${dim}×${dim} TILE (${n.toLocaleString()} PIXELS • M = ${latestTile.half})`;
+      document.getElementById("chainBadge").textContent = `α ← M=${latestTile.half} → β`;
+      document.getElementById("patchCoordText").textContent = `${centerU.toFixed(2)}, ${centerV.toFixed(2)}`;
+      document.getElementById("zProfileCaption").innerHTML = `Dual middle-out chains step outward from Z-midpoint <strong>M = ${latestTile.half}</strong>, pairing hierarchical quadtree neighbors across hot/cold structures.`;
+
+      const ratio = (latestTile.coreToRimJump / Math.max(1, latestTile.avgLinearStep)).toFixed(2);
+      document.getElementById("contrastTag").textContent = `${ratio}× Core/Step`;
+
+      document.getElementById("mzmoMeanVal").textContent = `${latestTile.meanTemp >= 0 ? "+" : ""}${latestTile.meanTemp.toFixed(1)} μK`;
+      document.getElementById("mzmoJumpVal").textContent = `${latestTile.coreToRimJump.toFixed(1)} μK`;
+      document.getElementById("mzmoMidVal").textContent = `${latestTile.half}`;
+      document.getElementById("tileElemCount").textContent = n.toLocaleString();
+      document.getElementById("mzmoBar").style.width = `${Math.min(98, Math.max(15, (latestTile.coreToRimJump / 95) * 100))}%`;
+
+      document.getElementById("linearStepVal").textContent = `${latestTile.avgLinearStep.toFixed(1)} μK`;
+      document.getElementById("linearWrapVal").textContent = `${dim - 1} Rows`;
+      document.getElementById("linearBar").style.width = `${Math.min(98, Math.max(15, (latestTile.avgLinearStep / 35) * 100))}%`;
+
+      const regionLabels = {
+        void: "Supervoid / Cold-Spot",
+        filament: "Filament / Peak",
+        mixed: "Full-Sky Mixed"
+      };
+      document.getElementById("regionShort").textContent = regionLabels[regionMode];
+    }
+
+    function loop() {
+      if (scanning) {
+        scanClock += 0.015;
+        centerU = 0.5 + 0.28 * Math.cos(scanClock);
+        centerV = 0.5 + 0.24 * Math.sin(scanClock * 1.3);
+        updateAll();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    voidSlider.addEventListener("input", updateAll);
+    dimSelect.addEventListener("change", updateAll);
+    regionSelect.addEventListener("change", (e) => {
+      if (e.target.value === "void") { centerU = 0.68; centerV = 0.62; }
+      else if (e.target.value === "filament") { centerU = 0.45; centerV = 0.50; }
+      else { centerU = 0.50; centerV = 0.45; }
+      updateAll();
+    });
+
+    document.getElementById("driftBtn").addEventListener("click", () => {
+      scanning = !scanning;
+      document.getElementById("driftBtn").textContent = scanning ? "Pause Sky Scan" : "▶ Auto-Scan Sky Field";
+    });
+
+    document.getElementById("cycleRegionBtn").addEventListener("click", () => {
+      const order = ["void", "filament", "mixed"];
+      const next = order[(order.indexOf(regionSelect.value) + 1) % order.length];
+      regionSelect.value = next;
+      regionSelect.dispatchEvent(new Event("change"));
+    });
+
+    document.getElementById("reseedFieldBtn").addEventListener("click", () => {
+      fieldSeed = mix32((fieldSeed + 0x9e3779b9) >>> 0);
+      updateAll();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      updateAll();
+      loop();
+    });
+  </script>
+</body>
+</html>

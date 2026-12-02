@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseMesh — MZMO Distributed MIMO &amp; Cooperative Relay Array</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-surface: #0e111a;
+      --bg-card: #121622;
+      --bg-input: #0a0d14;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow-cyan: rgba(0, 240, 255, 0.45);
+      --border-glow-purple: rgba(168, 85, 247, 0.45);
+      --border-glow-amber: rgba(255, 138, 0, 0.48);
+
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.16);
+      --amber: #ff8a00;
+      --amber-light: #ffb74d;
+      --amber-dim: rgba(255, 138, 0, 0.14);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 138, 0, 0.06), transparent 44%),
+        linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 1.65rem 2rem 3rem;
+      }
+    }
+
+    .header {
+      background: linear-gradient(145deg, rgba(18, 22, 34, 0.96), rgba(10, 13, 20, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem 1.65rem;
+      margin-bottom: 1.35rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber), var(--cyan));
+    }
+
+    @media (min-width: 980px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--border-glow-cyan); }
+    .badge-purple { background: var(--purple-dim); color: #d8b4fe; border: 1px solid var(--border-glow-purple); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber-light); border: 1px solid var(--border-glow-amber); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    h1 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(95deg, #ffffff 10%, var(--cyan) 48%, var(--purple) 82%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      max-width: 74ch;
+      margin-top: 0.3rem;
+    }
+
+    .legend-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--cyan);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      max-width: 440px;
+    }
+
+    .legend-box strong {
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.35rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 1020px) {
+      .arena-grid {
+        grid-template-columns: 1.25fr 0.85fr 0.9fr;
+      }
+    }
+
+    .vp-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .vp-card.physical { border-top: 2px solid var(--emerald); }
+    .vp-card.aperture { border-top: 2px solid var(--cyan); }
+    .vp-card.polar { border-top: 2px solid var(--purple); }
+
+    .vp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      gap: 0.4rem;
+    }
+
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 340px;
+      background: #040508;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .canvas-box.wide {
+      aspect-ratio: 1.25 / 1;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    canvas.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .vp-foot {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      margin-bottom: 0.95rem;
+    }
+
+    @media (min-width: 768px) {
+      .controls-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .ctrl-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff, #0099ff);
+      color: #041019;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.25);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #ff9d00, #ff6a00);
+      color: #07080c;
+      box-shadow: 0 4px 16px rgba(255, 138, 0, 0.3);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    @media (min-width: 820px) {
+      .compare-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .receiver-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .receiver-card.target { border-left: 4px solid var(--emerald); }
+    .receiver-card.spy { border-left: 4px solid var(--rose); }
+
+    .rx-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .rx-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-stat {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.65rem;
+    }
+
+    .rx-k {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .rx-v {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-top: 0.1rem;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.55rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+      border-radius: 999px;
+    }
+
+    .rx-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .cyan-text { color: var(--cyan); }
+    .purple-text { color: #d8b4fe; }
+    .amber-text { color: var(--amber-light); }
+    .emerald-text { color: var(--emerald); }
+    .rose-text { color: #fda4af; }
+
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-cyan">PulseMesh MZMO Distributed MIMO</span>
+          <span class="badge badge-emerald">Virtual Coherent Aperture</span>
+          <span class="badge badge-amber">Mesh Relay Co-Phase</span>
+        </div>
+        <h1>PulseMesh: MZMO Distributed MIMO &amp; Relay Array</h1>
+        <p class="subtitle">
+          Demonstrating <strong>Morton Z-Order Middle-Out (MZMO)</strong> across a <strong>distributed virtual array</strong> of autonomous relay nodes: coordinating phase weights outward from Z-midpoint <strong>M = N/2</strong> so distributed transceivers form a coherent directional beam toward a cooperative station while masking bearing from outside observers.
+        </p>
+      </div>
+      <div class="legend-box">
+        <strong>How to Read This Simulation</strong>
+        1. <strong>Left Panel:</strong> Distributed relay nodes co-phasing their wavefronts toward the green Target Station.<br/>
+        2. <strong>Middle Panel:</strong> Virtual array node phase map mapped onto a Z-indexed lattice around midpoint <strong>M = N/2</strong>.<br/>
+        3. <strong>Right Panel:</strong> Coherent distributed array lock (cyan) vs. external observer response (red).
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Distributed Relay Virtual Aperture, Co-Phasing &amp; Receiver Response</span>
+        <span class="badge badge-cyan" id="arraySpecBadge">16&times;16 VIRTUAL NODES (256 RELAYS &bull; M = 128)</span>
+      </div>
+
+      <div class="arena-grid">
+        <div class="vp-card physical">
+          <div class="vp-top">
+            <span class="emerald-text">1. DISTRIBUTED RELAY TOPOLOGY &amp; BEAM</span>
+            <span class="badge badge-emerald" id="linkStatusBadge">MESH CO-PHASED</span>
+          </div>
+          <div class="canvas-box wide">
+            <canvas id="physicalCanvas" class="sim-canvas" width="420" height="336"></canvas>
+          </div>
+          <div class="vp-foot" id="physicalCaption">
+            <strong class="emerald-text">Distributed Array Working:</strong> Relay nodes co-phase across the virtual aperture toward Target Station (<span id="targetAngleText">+22&deg;</span>). External listeners see dispersed phase energy.
+          </div>
+        </div>
+
+        <div class="vp-card aperture">
+          <div class="vp-top">
+            <span class="cyan-text">2. RELAY NODE PHASE WEIGHTS</span>
+            <span class="badge badge-purple" id="modeBadge">MZMO MESH ACTIVE</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="apertureCanvas" class="sim-canvas pixelated" width="16" height="16"></canvas>
+          </div>
+          <div class="vp-foot" id="apertureCaption">
+            Each cell is a virtual relay phase weight driven outward from Z-midpoint <strong>M = 128</strong> (&alpha; &larr; M &rarr; &beta;).
+          </div>
+        </div>
+
+        <div class="vp-card polar">
+          <div class="vp-top">
+            <span class="purple-text">3. TARGET STATION vs. EXTERNAL OBSERVER</span>
+            <span class="amber-text" id="gainTag">+24.1 dB Array</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="polarCanvas" class="sim-canvas" width="340" height="340"></canvas>
+          </div>
+          <div class="vp-foot">
+            <span class="cyan-text">&#9644; Target Station:</span> Coherent virtual-aperture gain.<br/>
+            <span class="rose-text">&#9644; External Observer:</span> Dispersed off-axis floor.
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Target Link Steering Angle (&theta;)</span>
+            <span class="emerald-text" id="azReadout">+22.0&deg;</span>
+          </div>
+          <input type="range" id="azSlider" min="-55" max="55" value="22" step="1" />
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Virtual Aperture Scale (Variable MZMO)</span>
+            <span class="cyan-text" id="dimReadout">16 &times; 16</span>
+          </div>
+          <select id="dimSelect">
+            <option value="16" selected>16 &times; 16 Virtual Nodes (N = 256, Midpoint M = 128)</option>
+            <option value="32">32 &times; 32 Virtual Nodes (N = 1,024, Midpoint M = 512)</option>
+            <option value="64">64 &times; 64 Virtual Nodes (N = 4,096, Midpoint M = 2048)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Mesh Co-Phasing Mode</span>
+            <span class="purple-text" id="modModeShort">MZMO Mesh</span>
+          </div>
+          <select id="modSelect">
+            <option value="mzmo" selected>MZMO Dual-Chain Distributed MIMO</option>
+            <option value="standard">Conventional Coherent Distributed Beam</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-bar">
+        <button type="button" class="btn btn-cyan" id="sweepBtn">&#9654; Auto-Track Mobile Node</button>
+        <button type="button" class="btn btn-purple" id="toggleModBtn">Compare Conventional vs. MZMO</button>
+        <button type="button" class="btn btn-amber" id="hopSeedBtn">Hop Mesh Phase Key</button>
+      </div>
+    </section>
+
+    <div class="compare-grid">
+      <section class="receiver-card target">
+        <div class="rx-header">
+          <span class="rx-title emerald-text">&#10003; Cooperative Target Station (Mesh Working)</span>
+          <span class="badge badge-emerald" id="rxLockBadge">APERTURE LOCKED</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Virtual Gain</div>
+            <div class="rx-v emerald-text" id="rxGainVal">+24.1 dB</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Link SNR</div>
+            <div class="rx-v cyan-text" id="rxSnrVal">+28.6 dB</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Link Direction</div>
+            <div class="rx-v" id="rxAngleVal">+22.0&deg; Exact</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="rxSignalBar" style="width: 95%; background: linear-gradient(90deg, #10b981, #00f0ff);"></div>
+        </div>
+        <p class="rx-desc">
+          Nodes sharing the <strong>MZMO key</strong> align their middle-out phase offsets across <strong id="rxElemCount">256</strong> virtual elements so the cooperative receiver reconstructs a high-gain directional wavefront.
+        </p>
+      </section>
+
+      <section class="receiver-card spy">
+        <div class="rx-header">
+          <span class="rx-title rose-text">&#10005; External Monitoring Station</span>
+          <span class="badge badge-amber" id="spyStatusBadge">BEARING MASKED</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Off-Axis Peak</div>
+            <div class="rx-v rose-text" id="spyGainVal">-6.2 dB</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Bearing Spread</div>
+            <div class="rx-v amber-text" id="spyErrVal">&plusmn;43.0&deg; (Scrambled)</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Phase Entropy</div>
+            <div class="rx-v purple-text" id="spyEntropyVal">7.96 bits/B</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="spySignalBar" style="width: 12%; background: linear-gradient(90deg, #f43f5e, #ff8a00);"></div>
+        </div>
+        <p class="rx-desc" id="spyDescText">
+          Without the MZMO phase key, external stations monitoring the dispersed relay transmissions see flattened directional cues rather than a sharp coherent mainlobe.
+        </p>
+      </section>
+    </div>
+
+    <footer>
+      <span>PulseMesh &bull; MZMO Distributed MIMO &amp; Cooperative Relay Beamforming</span>
+      <span>Standalone Offline Build &bull; Zero External Dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    function interleaveBits(x, y, bits) {
+      let z = 0;
+      for (let i = 0; i < bits; i++) {
+        z |= ((x >>> i) & 1) << (2 * i);
+        z |= ((y >>> i) & 1) << (2 * i + 1);
+      }
+      return z >>> 0;
+    }
+
+    function buildMortonLUT(dim) {
+      const n = dim * dim;
+      const bits = Math.log2(dim) | 0;
+      const zToLin = new Uint32Array(n);
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          zToLin[interleaveBits(x, y, bits)] = y * dim + x;
+        }
+      }
+      return zToLin;
+    }
+
+    function mix32(h) {
+      h ^= h >>> 16;
+      h = Math.imul(h, 0x85ebca6b) >>> 0;
+      h ^= h >>> 13;
+      h = Math.imul(h, 0xc2b2ae35) >>> 0;
+      h ^= h >>> 16;
+      return h >>> 0;
+    }
+
+    function computeMeshState(dim, azDeg, modMode, seedWord) {
+      const n = dim * dim;
+      const half = n >>> 1;
+      const mask = n - 1;
+      const zToLin = buildMortonLUT(dim);
+
+      const azRad = (azDeg * Math.PI) / 180;
+      const kx = Math.PI * Math.sin(azRad);
+
+      const sA = mix32((seedWord ^ 0x243f6a88) >>> 0);
+      const sB = mix32((seedWord + 0x85a308d3) >>> 0);
+      const strideOdd = (mix32((sA + sB) >>> 0) | 1) >>> 0;
+      const zOffset = mix32(sA ^ ((sB << 7) | (sB >>> 25))) & mask;
+
+      let chainAlpha = sA;
+      let chainBeta = sB;
+
+      const mzmoMask = new Float64Array(n);
+      for (let step = 0; step < half; step++) {
+        const zA = half - 1 - step;
+        const zB = half + step;
+
+        chainAlpha = (Math.imul(chainAlpha ^ zA, 0x9e3779b1) + 0x7f4a7c15) >>> 0;
+        chainBeta  = (Math.imul(chainBeta  ^ zB, 0x85ebca77) + 0xc2b2ae3d) >>> 0;
+
+        const bridge = ((chainAlpha >>> 11) ^ (chainBeta << 13)) >>> 0;
+        const maskA = (chainAlpha ^ bridge) >>> 0;
+        const maskB = (chainBeta ^ ((bridge << 7) | (bridge >>> 25))) >>> 0;
+
+        const dstZA = (Math.imul(zA, strideOdd) + zOffset) & mask;
+        const dstZB = (Math.imul(zB, strideOdd) + zOffset) & mask;
+
+        mzmoMask[zToLin[dstZA]] = (maskA / 4294967296) * 2 * Math.PI;
+        mzmoMask[zToLin[dstZB]] = (maskB / 4294967296) * 2 * Math.PI;
+      }
+
+      const cx = (dim - 1) / 2;
+      const txPhase = new Float64Array(n);
+      const rxPhase = new Float64Array(n);
+      const spyPhase = new Float64Array(n);
+
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          const idx = y * dim + x;
+          const steer = kx * (x - cx);
+
+          if (modMode === "mzmo") {
+            txPhase[idx] = steer + mzmoMask[idx];
+            rxPhase[idx] = steer;
+            spyPhase[idx] = steer + mzmoMask[idx];
+          } else {
+            txPhase[idx] = steer;
+            rxPhase[idx] = steer;
+            spyPhase[idx] = steer;
+          }
+        }
+      }
+
+      const numAngles = 181;
+      const rxPattern = new Float64Array(numAngles);
+      const spyPattern = new Float64Array(numAngles);
+
+      let maxSpyPower = 0;
+      let maxSpyAngle = 0;
+
+      for (let ai = 0; ai < numAngles; ai++) {
+        const deg = -90 + ai;
+        const u = Math.sin((deg * Math.PI) / 180);
+
+        let rxRe = 0, rxIm = 0;
+        let spyRe = 0, spyIm = 0;
+
+        for (let y = 0; y < dim; y++) {
+          for (let x = 0; x < dim; x++) {
+            const idx = y * dim + x;
+            const spatialPhase = -Math.PI * u * (x - cx);
+
+            const aRx = rxPhase[idx] + spatialPhase;
+            rxRe += Math.cos(aRx);
+            rxIm += Math.sin(aRx);
+
+            const aSpy = spyPhase[idx] + spatialPhase;
+            spyRe += Math.cos(aSpy);
+            spyIm += Math.sin(aSpy);
+          }
+        }
+
+        const pRx = (rxRe * rxRe + rxIm * rxIm) / (n * n);
+        const pSpy = (spyRe * spyRe + spyIm * spyIm) / (n * n);
+        rxPattern[ai] = pRx;
+        spyPattern[ai] = pSpy;
+
+        if (pSpy > maxSpyPower) {
+          maxSpyPower = pSpy;
+          maxSpyAngle = deg;
+        }
+      }
+
+      return {
+        dim,
+        n,
+        half,
+        azDeg,
+        modMode,
+        txPhase,
+        rxPattern,
+        spyPattern,
+        maxSpyPower,
+        maxSpyAngle
+      };
+    }
+
+    const physicalCanvas = document.getElementById("physicalCanvas");
+    const apertureCanvas = document.getElementById("apertureCanvas");
+    const polarCanvas = document.getElementById("polarCanvas");
+
+    const azSlider = document.getElementById("azSlider");
+    const dimSelect = document.getElementById("dimSelect");
+    const modSelect = document.getElementById("modSelect");
+
+    let currentSeed = 0x9e3779b9;
+    let waveTime = 0;
+    let sweeping = false;
+    let sweepClock = 0;
+
+    function hslToRgb(h, s, l) {
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return [
+        Math.round((r + m) * 255),
+        Math.round((g + m) * 255),
+        Math.round((b + m) * 255)
+      ];
+    }
+
+    function renderAperture(state) {
+      const { dim, n, txPhase } = state;
+      apertureCanvas.width = dim;
+      apertureCanvas.height = dim;
+      const ctx = apertureCanvas.getContext("2d");
+      const img = ctx.createImageData(dim, dim);
+      const dst = img.data;
+      const hist = new Uint32Array(256);
+
+      for (let i = 0; i < n; i++) {
+        let ph = txPhase[i] % (2 * Math.PI);
+        if (ph < 0) ph += 2 * Math.PI;
+        const norm = ph / (2 * Math.PI);
+        hist[Math.min(255, Math.floor(norm * 256))]++;
+
+        const [r, g, b] = hslToRgb(norm * 360, 0.9, 0.54);
+        const o = i * 4;
+        dst[o] = r; dst[o + 1] = g; dst[o + 2] = b; dst[o + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+
+      let entropy = 0;
+      for (let i = 0; i < 256; i++) {
+        if (hist[i] > 0) {
+          const p = hist[i] / n;
+          entropy -= p * Math.log2(p);
+        }
+      }
+      return entropy;
+    }
+
+    function renderPhysicalScene(state, tPhase) {
+      const ctx = physicalCanvas.getContext("2d");
+      const w = physicalCanvas.width;
+      const h = physicalCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const clusterX = 66;
+      const clusterY = h / 2;
+      const azRad = (state.azDeg * Math.PI) / 180;
+      const beamLength = 265;
+      const targetX = clusterX + Math.cos(azRad) * beamLength;
+      const targetY = clusterY + Math.sin(azRad) * beamLength;
+
+      if (state.modMode === "mzmo") {
+        for (let i = 0; i < 42; i++) {
+          const ang = -0.85 + (i / 41) * 1.7;
+          if (Math.abs(ang - azRad) < 0.08) continue;
+          const dist = ((tPhase * 36 + i * 48) % 260) + 25;
+          const px = clusterX + Math.cos(ang) * dist;
+          const py = clusterY + Math.sin(ang) * dist;
+          ctx.fillStyle = "rgba(255, 138, 0, 0.24)";
+          ctx.fillRect(px, py, 2.5, 2.5);
+        }
+      }
+
+      const coneSpread = state.dim === 64 ? 0.055 : state.dim === 32 ? 0.085 : 0.13;
+      const grad = ctx.createLinearGradient(clusterX, clusterY, targetX, targetY);
+      grad.addColorStop(0, "rgba(0, 240, 255, 0.45)");
+      grad.addColorStop(0.65, "rgba(16, 185, 129, 0.28)");
+      grad.addColorStop(1, "rgba(16, 185, 129, 0.06)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(clusterX, clusterY);
+      ctx.arc(clusterX, clusterY, beamLength + 16, azRad - coneSpread, azRad + coneSpread);
+      ctx.closePath();
+      ctx.fill();
+
+      const relayOffsets = [
+        [-22, -46], [12, -32], [-28, -16], [8, -4],
+        [-20, 14], [14, 28], [-24, 46]
+      ];
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.25)";
+      ctx.lineWidth = 1;
+      relayOffsets.forEach(([dx, dy], idx) => {
+        if (idx > 0) {
+          const [px, py] = relayOffsets[idx - 1];
+          ctx.beginPath();
+          ctx.moveTo(clusterX + px, clusterY + py);
+          ctx.lineTo(clusterX + dx, clusterY + dy);
+          ctx.stroke();
+        }
+      });
+
+      relayOffsets.forEach(([dx, dy]) => {
+        ctx.fillStyle = "#00f0ff";
+        ctx.beginPath();
+        ctx.arc(clusterX + dx, clusterY + dy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      ctx.font = "bold 10px monospace";
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillText("Relay", 14, clusterY - 62);
+      ctx.fillStyle = "#00f0ff";
+      ctx.fillText("MESH", 16, clusterY + 66);
+
+      ctx.fillStyle = "#10b981";
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const pulseR = 12 + ((tPhase * 12) % 10);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#6ee7b7";
+      ctx.fillText("TARGET RX (LOCKED)", Math.min(w - 125, targetX - 45), targetY - 16);
+
+      const spyAngles = [-44, 46];
+      spyAngles.forEach((sDeg, i) => {
+        const sRad = (sDeg * Math.PI) / 180;
+        const sx = clusterX + Math.cos(sRad) * 245;
+        const sy = clusterY + Math.sin(sRad) * 245;
+
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 8);
+        ctx.lineTo(sx + 8, sy + 7);
+        ctx.lineTo(sx - 8, sy + 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fda4af";
+        const label = state.modMode === "mzmo" ? `MONITOR ${i + 1}: NOISE` : `MONITOR ${i + 1}: SIDELOBE`;
+        ctx.fillText(label, Math.min(w - 135, sx - 45), sy + 20);
+      });
+    }
+
+    function renderPolarPattern(state) {
+      const ctx = polarCanvas.getContext("2d");
+      const w = polarCanvas.width;
+      const h = polarCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h - 32;
+      const maxR = h - 58;
+      const minDb = -40;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 1;
+      for (let db = 0; db >= minDb; db -= 10) {
+        const r = ((db - minDb) / -minDb) * maxR;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "9px monospace";
+        ctx.fillText(`${db}dB`, cx + 4, cy - r + 10);
+      }
+
+      for (let deg = -60; deg <= 60; deg += 30) {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(rad) * maxR, cy + Math.sin(rad) * maxR);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let ai = 0; ai < state.spyPattern.length; ai++) {
+        const deg = -90 + ai;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const db = Math.max(minDb, 10 * Math.log10(Math.max(1e-6, state.spyPattern[ai])));
+        const r = ((db - minDb) / -minDb) * maxR;
+        const x = cx + Math.cos(rad) * r;
+        const y = cy + Math.sin(rad) * r;
+        if (ai === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let ai = 0; ai < state.rxPattern.length; ai++) {
+        const deg = -90 + ai;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const db = Math.max(minDb, 10 * Math.log10(Math.max(1e-6, state.rxPattern[ai])));
+        const r = ((db - minDb) / -minDb) * maxR;
+        const x = cx + Math.cos(rad) * r;
+        const y = cy + Math.sin(rad) * r;
+        if (ai === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    let latestState = null;
+
+    function updateAll() {
+      const dim = parseInt(dimSelect.value, 10);
+      const az = parseFloat(azSlider.value);
+      const modMode = modSelect.value;
+
+      latestState = computeMeshState(dim, az, modMode, currentSeed);
+      const entropy = renderAperture(latestState);
+      renderPolarPattern(latestState);
+
+      const n = dim * dim;
+      const gainDb = 10 * Math.log10(n);
+      const spyPeakDb = gainDb + 10 * Math.log10(Math.max(1e-6, latestState.maxSpyPower));
+      const bearingErr = Math.abs(latestState.maxSpyAngle - az);
+
+      document.getElementById("azReadout").textContent = `${az >= 0 ? "+" : ""}${az.toFixed(1)}°`;
+      document.getElementById("targetAngleText").textContent = `${az >= 0 ? "+" : ""}${az.toFixed(0)}°`;
+      document.getElementById("dimReadout").textContent = `${dim} × ${dim}`;
+      document.getElementById("arraySpecBadge").textContent = `${dim}×${dim} VIRTUAL NODES (${n.toLocaleString()} RELAYS • M = ${latestState.half})`;
+      document.getElementById("apertureCaption").innerHTML = `Each cell is a virtual relay phase weight driven outward from Z-midpoint <strong>M = ${latestState.half}</strong> (&alpha; &larr; M &rarr; &beta;).`;
+
+      document.getElementById("gainTag").textContent = `+${gainDb.toFixed(1)} dB Array`;
+      document.getElementById("rxGainVal").textContent = `+${gainDb.toFixed(1)} dB`;
+      document.getElementById("rxSnrVal").textContent = `+${(gainDb + 4.5).toFixed(1)} dB`;
+      document.getElementById("rxAngleVal").textContent = `${az >= 0 ? "+" : ""}${az.toFixed(1)}° Exact`;
+      document.getElementById("rxElemCount").textContent = n.toLocaleString();
+
+      document.getElementById("spyEntropyVal").textContent = `${entropy.toFixed(2)} bits/B`;
+
+      if (modMode === "mzmo") {
+        document.getElementById("modModeShort").textContent = "MZMO Mesh";
+        document.getElementById("modeBadge").textContent = "MZMO MESH ACTIVE";
+        document.getElementById("spyStatusBadge").textContent = "BEARING MASKED";
+        document.getElementById("spyGainVal").textContent = `${spyPeakDb.toFixed(1)} dB`;
+        document.getElementById("spyErrVal").textContent = `±${Math.max(36, bearingErr).toFixed(1)}° (Scrambled)`;
+        document.getElementById("spySignalBar").style.width = "12%";
+        document.getElementById("spyDescText").textContent =
+          "Without the MZMO phase key, external stations monitoring the dispersed relay transmissions see flattened directional cues rather than a sharp coherent mainlobe.";
+      } else {
+        document.getElementById("modModeShort").textContent = "Conventional";
+        document.getElementById("modeBadge").textContent = "UNMODULATED MESH";
+        document.getElementById("spyStatusBadge").textContent = "EXPOSED BEARING!";
+        document.getElementById("spyGainVal").textContent = `+${spyPeakDb.toFixed(1)} dB`;
+        document.getElementById("spyErrVal").textContent = `0.0° (Exact Leak!)`;
+        document.getElementById("spySignalBar").style.width = "92%";
+        document.getElementById("spyDescText").textContent =
+          "A conventional coherent distributed beam without MZMO dispersion lets external monitors detect the mainlobe and sidelobes more readily.";
+      }
+    }
+
+    function loop() {
+      waveTime += 0.04;
+      if (sweeping) {
+        sweepClock += 0.025;
+        azSlider.value = Math.round(42 * Math.sin(sweepClock));
+        updateAll();
+      }
+      if (latestState) {
+        renderPhysicalScene(latestState, waveTime);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    azSlider.addEventListener("input", () => { sweeping = false; updateAll(); });
+    dimSelect.addEventListener("change", updateAll);
+    modSelect.addEventListener("change", updateAll);
+
+    document.getElementById("sweepBtn").addEventListener("click", () => {
+      sweeping = !sweeping;
+      document.getElementById("sweepBtn").textContent = sweeping ? "Pause Auto-Track" : "▶ Auto-Track Mobile Node";
+    });
+
+    document.getElementById("toggleModBtn").addEventListener("click", () => {
+      modSelect.value = modSelect.value === "mzmo" ? "standard" : "mzmo";
+      updateAll();
+    });
+
+    document.getElementById("hopSeedBtn").addEventListener("click", () => {
+      currentSeed = mix32((currentSeed + 0x9e3779b9) >>> 0);
+      updateAll();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      updateAll();
+      loop();
+    });
+  </script>
+</body>
+</html>

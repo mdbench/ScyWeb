@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuadAtom Classical Forces — EM, Strong &amp; Weak Simulation</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-surface: #0e111a;
+      --bg-card: #121622;
+      --bg-input: #0a0d14;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow-cyan: rgba(0, 240, 255, 0.45);
+      --border-glow-purple: rgba(168, 85, 247, 0.45);
+      --border-glow-amber: rgba(255, 138, 0, 0.48);
+
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.16);
+      --amber: #ff8a00;
+      --amber-light: #ffb74d;
+      --amber-dim: rgba(255, 138, 0, 0.14);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 138, 0, 0.06), transparent 44%),
+        linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 1.65rem 2rem 3rem;
+      }
+    }
+
+    .header {
+      background: linear-gradient(145deg, rgba(18, 22, 34, 0.96), rgba(10, 13, 20, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem 1.65rem;
+      margin-bottom: 1.35rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber), var(--cyan));
+    }
+
+    @media (min-width: 980px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--border-glow-cyan); }
+    .badge-purple { background: var(--purple-dim); color: #d8b4fe; border: 1px solid var(--border-glow-purple); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber-light); border: 1px solid var(--border-glow-amber); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    h1 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(95deg, #ffffff 10%, var(--cyan) 48%, var(--purple) 82%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      max-width: 74ch;
+      margin-top: 0.3rem;
+    }
+
+    .legend-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--cyan);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      max-width: 440px;
+    }
+
+    .legend-box strong {
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.35rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 1020px) {
+      .arena-grid {
+        grid-template-columns: 1.2fr 0.9fr 0.9fr;
+      }
+    }
+
+    .vp-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .vp-card.physical { border-top: 2px solid var(--emerald); }
+    .vp-card.aperture { border-top: 2px solid var(--cyan); }
+    .vp-card.polar { border-top: 2px solid var(--purple); }
+
+    .vp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      gap: 0.4rem;
+    }
+
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 340px;
+      background: #040508;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .canvas-box.wide {
+      aspect-ratio: 1.22 / 1;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    canvas.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .vp-foot {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      margin-bottom: 0.95rem;
+    }
+
+    @media (min-width: 768px) {
+      .controls-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .ctrl-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff, #0099ff);
+      color: #041019;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.25);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #ff9d00, #ff6a00);
+      color: #07080c;
+      box-shadow: 0 4px 16px rgba(255, 138, 0, 0.3);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    @media (min-width: 820px) {
+      .compare-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .receiver-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .receiver-card.target { border-left: 4px solid var(--emerald); }
+    .receiver-card.spy { border-left: 4px solid var(--rose); }
+
+    .rx-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .rx-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-stat {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.65rem;
+    }
+
+    .rx-k {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .rx-v {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-top: 0.1rem;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.55rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+      border-radius: 999px;
+    }
+
+    .rx-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .cyan-text { color: var(--cyan); }
+    .purple-text { color: #d8b4fe; }
+    .amber-text { color: var(--amber-light); }
+    .emerald-text { color: var(--emerald); }
+    .rose-text { color: #fda4af; }
+
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-cyan">Classical Force Model</span>
+          <span class="badge badge-amber">EM &bull; Short-Range Strong &bull; Weak Decay</span>
+          <span class="badge badge-purple">MZMO Middle-Out &alpha; &larr; M &rarr; &beta;</span>
+        </div>
+        <h1>QuadAtom Classical Forces: EM, Strong &amp; Weak Model</h1>
+        <p class="subtitle">
+          A classical particle-force simulation combining <strong>Coulomb/Lorentz electromagnetism</strong>, <strong>short-range confining/Yukawa strong pull</strong>, and <strong>weak flavor/decay damping</strong> across four coupled bodies (Q0–Q3) and an <strong>MZMO</strong> grid (M = N/2). When <strong>Q3</strong> is masked, its observer marker freezes at its last observed coordinate while the true unmeasured body drifts at scale.
+        </p>
+      </div>
+      <div class="legend-box">
+        <strong>Q3 Observation vs. Unobserved Drift</strong>
+        When masked, the Q3 marker holds its last observed snapshot while the actual Q3 body continues drifting at scale; revealing Q3 snaps the readout to its live position.
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Classical EM, Strong &amp; Weak Force Arena + MZMO Lattice Field</span>
+        <span class="badge badge-cyan" id="gridSpecBadge">32&times;32 LATTICE (1,024 CELLS &bull; M = 512)</span>
+      </div>
+
+      <div class="arena-grid">
+        <div class="vp-card physical">
+          <div class="vp-top">
+            <span class="emerald-text">1. CLASSICAL PARTICLE FORCE DYNAMICS</span>
+            <span class="badge badge-emerald" id="modeBadge">BOUND CORE</span>
+          </div>
+          <div class="canvas-box wide">
+            <canvas id="forceCanvas" class="sim-canvas" width="420" height="344"></canvas>
+          </div>
+          <div class="vp-foot" id="forceCaption">
+            <strong class="emerald-text">Q3 Tracking:</strong> <span id="q3TrackNote">Masked — marker locked at last observed snapshot while true Q3 drifts at scale.</span>
+          </div>
+        </div>
+
+        <div class="vp-card aperture">
+          <div class="vp-top">
+            <span class="cyan-text">2. MZMO POTENTIAL FIELD</span>
+            <span class="badge badge-purple" id="q3StateBadge">Q3 MASKED</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="fieldCanvas" class="sim-canvas pixelated" width="32" height="32"></canvas>
+          </div>
+          <div class="vp-foot">
+            Classical field potential mapped across Morton Z-indices stepping outward from midpoint <strong>M = 512</strong>.
+          </div>
+        </div>
+
+        <div class="vp-card polar">
+          <div class="vp-top">
+            <span class="purple-text">3. MIDDLE-OUT CONJUGATE CHAINS</span>
+            <span class="amber-text" id="weakRateTag">W-COUP: 0.30</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="chainCanvas" class="sim-canvas" width="340" height="340"></canvas>
+          </div>
+          <div class="vp-foot">
+            <span class="cyan-text">&#9644; Chain &alpha; (M &rarr; 0):</span> Inner-to-outer force field.<br/>
+            <span class="purple-text">&#9644; Chain &beta; (M &rarr; N-1):</span> Conjugate outer-to-inner field.
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Strong Force Coupling (g_s)</span>
+            <span class="emerald-text" id="strongReadout">1.50</span>
+          </div>
+          <input type="range" id="strongSlider" min="20" max="300" value="150" step="10" />
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>EM Charge Coupling (k_e)</span>
+            <span class="cyan-text" id="emReadout">0.55</span>
+          </div>
+          <input type="range" id="emSlider" min="0" max="150" value="55" step="5" />
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Weak Coupling / Unobserved Drift Scale</span>
+            <span class="purple-text" id="weakReadout">0.30</span>
+          </div>
+          <input type="range" id="weakSlider" min="0" max="100" value="30" step="5" />
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>MZMO Grid Resolution</span>
+            <span class="cyan-text" id="dimReadout">32 &times; 32</span>
+          </div>
+          <select id="dimSelect">
+            <option value="16">16 &times; 16 Lattice (N = 256, Midpoint M = 128)</option>
+            <option value="32" selected>32 &times; 32 Lattice (N = 1,024, Midpoint M = 512)</option>
+            <option value="64">64 &times; 64 Lattice (N = 4,096, Midpoint M = 2,048)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Force Balance Preset</span>
+            <span class="amber-text" id="presetShort">Strong-Bound</span>
+          </div>
+          <select id="presetSelect">
+            <option value="bound" selected>Strong Confinement + EM Balance</option>
+            <option value="em_repel">EM Repulsion Overcoming Strong Binding</option>
+            <option value="weak_flip">Weak Charge-Exchange Flip</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Q3 Observation Layer</span>
+            <span class="purple-text" id="obsShort">Masked</span>
+          </div>
+          <select id="obsSelect">
+            <option value="masked" selected>Q3 Masked (Snapshot Locked, True Body Drifts)</option>
+            <option value="revealed">Q3 Observed (Live Position Updated)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-bar">
+        <button type="button" class="btn btn-cyan" id="weakPulseBtn">Trigger Weak Flavor-Exchange Pulse</button>
+        <button type="button" class="btn btn-purple" id="recenterBtn">Re-Center Particles</button>
+        <button type="button" class="btn btn-amber" id="resetBtn">Reset All Parameters</button>
+      </div>
+    </section>
+
+    <div class="compare-grid">
+      <section class="receiver-card target">
+        <div class="rx-header">
+          <span class="rx-title emerald-text">Classical Force &amp; Q3 Drift Diagnostics</span>
+          <span class="badge badge-emerald" id="diagBadge">STABLE</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Kinetic Energy</div>
+            <div class="rx-v emerald-text" id="energyVal">1.24</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Q3 Unobs. Drift</div>
+            <div class="rx-v cyan-text" id="q3DriftVal">0.00</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Midpoint M</div>
+            <div class="rx-v" id="midVal">512</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="bindBar" style="width: 78%; background: linear-gradient(90deg, #10b981, #00f0ff);"></div>
+        </div>
+        <p class="rx-desc">
+          Displays the Euclidean drift distance between Q3's last observed snapshot position and its live unobserved trajectory while masked.
+        </p>
+      </section>
+
+      <section class="receiver-card spy">
+        <div class="rx-header">
+          <span class="rx-title rose-text">MZMO Middle-Out Symmetry Readout</span>
+          <span class="badge badge-amber" id="symBadge">CONJUGATE</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Chain &alpha;-&beta; Offset</div>
+            <div class="rx-v rose-text" id="chainOffsetVal">0.19</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Q3 Observation</div>
+            <div class="rx-v amber-text" id="q3WeightVal">Masked</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Traversal</div>
+            <div class="rx-v purple-text">&alpha; &larr; M &rarr; &beta;</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="symBar" style="width: 64%; background: linear-gradient(90deg, #a855f7, #00f0ff);"></div>
+        </div>
+        <p class="rx-desc">
+          Maps classical force potentials outward from Z-midpoint M = N/2 across symmetric Morton chains &alpha; and &beta;.
+        </p>
+      </section>
+    </div>
+
+    <footer>
+      <span>QuadAtom Classical Forces &bull; EM, Strong &amp; Weak Model + MZMO Grid</span>
+      <span>Standalone Offline Build &bull; Zero External Dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    function interleaveBits(x, y, bits) {
+      let z = 0;
+      for (let i = 0; i < bits; i++) {
+        z |= ((x >>> i) & 1) << (2 * i);
+        z |= ((y >>> i) & 1) << (2 * i + 1);
+      }
+      return z >>> 0;
+    }
+
+    function buildMortonLUT(dim) {
+      const n = dim * dim;
+      const bits = Math.log2(dim) | 0;
+      const zToLin = new Uint32Array(n);
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          zToLin[interleaveBits(x, y, bits)] = y * dim + x;
+        }
+      }
+      return zToLin;
+    }
+
+    const forceCanvas = document.getElementById("forceCanvas");
+    const fieldCanvas = document.getElementById("fieldCanvas");
+    const chainCanvas = document.getElementById("chainCanvas");
+
+    const strongSlider = document.getElementById("strongSlider");
+    const emSlider = document.getElementById("emSlider");
+    const weakSlider = document.getElementById("weakSlider");
+    const dimSelect = document.getElementById("dimSelect");
+    const presetSelect = document.getElementById("presetSelect");
+    const obsSelect = document.getElementById("obsSelect");
+
+    let dim = 32;
+    let zToLin = buildMortonLUT(dim);
+    let simTime = 0;
+    let particles = [];
+    let trails = [[], [], [], []];
+
+    let q3Observed = { x: 0.0, y: 0.48 };
+
+    function initParticles() {
+      particles = [
+        { id: "Q0", q: +1.0, flavor: +1, mass: 2.0, x: -0.16, y: 0.0, vx: 0.0, vy: 0.45, color: "#00f0ff" },
+        { id: "Q1", q: +1.0, flavor: -1, mass: 2.0, x: 0.16, y: 0.0, vx: 0.0, vy: -0.45, color: "#10b981" },
+        { id: "Q2", q: -1.0, flavor: +1, mass: 1.0, x: 0.0, y: -0.48, vx: -0.75, vy: 0.0, color: "#ff8a00" },
+        { id: "Q3", q: 0.0, flavor: -1, mass: 1.2, x: 0.0, y: 0.48, vx: 0.75, vy: 0.0, color: "#a855f7" }
+      ];
+      q3Observed = { x: particles[3].x, y: particles[3].y };
+      trails = [[], [], [], []];
+      simTime = 0;
+    }
+
+    function stepClassicalForces(dt) {
+      const gs = parseFloat(strongSlider.value) / 100;
+      const ke = parseFloat(emSlider.value) / 100;
+      const gw = parseFloat(weakSlider.value) / 100;
+      const revealed = obsSelect.value === "revealed";
+
+      const fx = [0, 0, 0, 0];
+      const fy = [0, 0, 0, 0];
+
+      const eps2 = 0.025;
+      const muStrong = 4.2;
+
+      for (let i = 0; i < 4; i++) {
+        for (let j = i + 1; j < 4; j++) {
+          const dx = particles[j].x - particles[i].x;
+          const dy = particles[j].y - particles[i].y;
+          const r2 = dx * dx + dy * dy + eps2;
+          const r = Math.sqrt(r2);
+          const nx = dx / r;
+          const ny = dy / r;
+
+          const fEM = ke * (particles[i].q * particles[j].q) / r2;
+
+          const yukawa = gs * (Math.exp(-muStrong * r) / r2) * 0.45;
+          const hardCore = (r < 0.14) ? -gs * 0.35 * ((0.14 - r) / 0.14) : 0.0;
+          const fStrong = yukawa + hardCore;
+
+          const flavorDiff = (particles[i].flavor !== particles[j].flavor) ? 1.0 : 0.2;
+          const fWeak = gw * 0.18 * flavorDiff * Math.exp(-8.0 * r);
+
+          const fTotal = fEM + fStrong + fWeak;
+          fx[i] += fTotal * nx;
+          fy[i] += fTotal * ny;
+          fx[j] -= fTotal * nx;
+          fy[j] -= fTotal * ny;
+        }
+      }
+
+      if (!revealed) {
+        const latticeScale = dim / 32;
+        const driftAmp = (0.35 + gw * 1.45) * latticeScale;
+        fx[3] += Math.cos(simTime * 2.3) * driftAmp;
+        fy[3] += Math.sin(simTime * 1.9) * driftAmp;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const bField = 0.35 * ke;
+        fx[i] += particles[i].q * bField * particles[i].vy;
+        fy[i] += -particles[i].q * bField * particles[i].vx;
+
+        const damp = Math.max(0.992, 1.0 - gw * gw * 0.006);
+        particles[i].vx = (particles[i].vx + (fx[i] / particles[i].mass) * dt) * damp;
+        particles[i].vy = (particles[i].vy + (fy[i] / particles[i].mass) * dt) * damp;
+        particles[i].x += particles[i].vx * dt;
+        particles[i].y += particles[i].vy * dt;
+
+        if (particles[i].x > 0.82) { particles[i].x = 0.82; particles[i].vx *= -0.85; }
+        if (particles[i].x < -0.82) { particles[i].x = -0.82; particles[i].vx *= -0.85; }
+        if (particles[i].y > 0.82) { particles[i].y = 0.82; particles[i].vy *= -0.85; }
+        if (particles[i].y < -0.82) { particles[i].y = -0.82; particles[i].vy *= -0.85; }
+
+        if (i === 3 && revealed) {
+          q3Observed.x = particles[3].x;
+          q3Observed.y = particles[3].y;
+        }
+
+        if (i < 3 || revealed) {
+          trails[i].push({ x: particles[i].x, y: particles[i].y });
+          if (trails[i].length > 50) trails[i].shift();
+        }
+      }
+
+      simTime += dt;
+    }
+
+    function renderForceArena() {
+      const ctx = forceCanvas.getContext("2d");
+      const w = forceCanvas.width;
+      const h = forceCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = Math.min(w, h) * 0.45;
+      const revealed = obsSelect.value === "revealed";
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - 0.82 * scale, cy - 0.82 * scale, 1.64 * scale, 1.64 * scale);
+
+      for (let i = 0; i < 4; i++) {
+        const isMaskedQ3 = (i === 3 && !revealed);
+
+        ctx.strokeStyle = isMaskedQ3 ? "rgba(168, 85, 247, 0.18)" : particles[i].color + "66";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        trails[i].forEach((pt, idx) => {
+          const px = cx + pt.x * scale;
+          const py = cy + pt.y * scale;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        const drawX = isMaskedQ3 ? q3Observed.x : particles[i].x;
+        const drawY = isMaskedQ3 ? q3Observed.y : particles[i].y;
+        const px = cx + drawX * scale;
+        const py = cy + drawY * scale;
+
+        if (isMaskedQ3) {
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = "rgba(168, 85, 247, 0.7)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(px, py, 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = isMaskedQ3 ? "rgba(168, 85, 247, 0.35)" : particles[i].color;
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isMaskedQ3 ? "#c084fc" : "#f1f5f9";
+        ctx.font = "bold 10px monospace";
+        const qSign = particles[i].q > 0 ? "+e" : (particles[i].q < 0 ? "-e" : "0e");
+        ctx.fillText(isMaskedQ3 ? "Q3 [Last Obs.]" : `${particles[i].id} [${qSign}]`, px + 11, py + 3);
+      }
+    }
+
+    function renderFieldAndChains() {
+      const n = dim * dim;
+      const half = n >>> 1;
+      const revealed = obsSelect.value === "revealed";
+      const gw = parseFloat(weakSlider.value) / 100;
+      const gs = parseFloat(strongSlider.value) / 100;
+
+      fieldCanvas.width = dim;
+      fieldCanvas.height = dim;
+      const fCtx = fieldCanvas.getContext("2d");
+      const img = fCtx.createImageData(dim, dim);
+      const dst = img.data;
+
+      const alphaChain = new Float64Array(half);
+      const betaChain = new Float64Array(half);
+
+      const coreDist = Math.hypot(particles[1].x - particles[0].x, particles[1].y - particles[0].y);
+      const q3Drift = Math.hypot(particles[3].x - q3Observed.x, particles[3].y - q3Observed.y);
+
+      const activeQ3X = revealed ? particles[3].x : q3Observed.x;
+      const activeQ3Y = revealed ? particles[3].y : q3Observed.y;
+      const q3Influence = (activeQ3X + activeQ3Y) * 1.5;
+
+      let offsetSum = 0;
+
+      for (let step = 0; step < half; step++) {
+        const zA = half - 1 - step;
+        const zB = half + step;
+        const rNorm = step / half;
+
+        const baseA = Math.cos(rNorm * Math.PI * 4 - coreDist * 5 + q3Influence);
+        const baseB = -Math.cos(rNorm * Math.PI * 4 - coreDist * 5 - q3Influence);
+
+        const maskedJitterA = revealed ? 0 : Math.sin(((zA * 2654435761) >>> 16) * 0.02 + simTime) * (gw + q3Drift * 0.65);
+        const maskedJitterB = revealed ? 0 : Math.cos(((zB * 2246822519) >>> 16) * 0.02 - simTime) * (gw + q3Drift * 0.65);
+
+        const vA = Math.max(-1, Math.min(1, baseA * (0.4 + 0.6 * gs) + maskedJitterA));
+        const vB = Math.max(-1, Math.min(1, baseB * (0.4 + 0.6 * gs) + maskedJitterB));
+
+        alphaChain[step] = vA;
+        betaChain[step] = vB;
+        offsetSum += Math.abs(vA + vB);
+
+        const items = [{ z: zA, val: vA }, { z: zB, val: vB }];
+        for (const it of items) {
+          const lin = zToLin[it.z];
+          const o = lin * 4;
+          const norm = (it.val + 1) * 0.5;
+          dst[o] = Math.round(15 + norm * 235);
+          dst[o + 1] = Math.round(40 + (1 - Math.abs(norm - 0.5) * 2) * 185);
+          dst[o + 2] = Math.round(245 - norm * 190);
+          dst[o + 3] = 255;
+        }
+      }
+
+      fCtx.putImageData(img, 0, 0);
+
+      const cCtx = chainCanvas.getContext("2d");
+      const w = chainCanvas.width;
+      const h = chainCanvas.height;
+      cCtx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 12, padT = 18, padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const zeroY = padT + plotH / 2;
+
+      cCtx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+      cCtx.beginPath();
+      cCtx.moveTo(padL, zeroY);
+      cCtx.lineTo(w - padR, zeroY);
+      cCtx.stroke();
+
+      cCtx.fillStyle = "#64748b";
+      cCtx.font = "9px monospace";
+      cCtx.fillText("+1.0", 6, padT + 6);
+      cCtx.fillText(" 0.0", 6, zeroY + 3);
+      cCtx.fillText("-1.0", 6, h - padB);
+      cCtx.fillText("M (Center)", padL, h - 10);
+      cCtx.fillText("Outer Z-Edge", w - padR - 74, h - 10);
+
+      const drawLine = (arr, color) => {
+        cCtx.strokeStyle = color;
+        cCtx.lineWidth = 1.9;
+        cCtx.beginPath();
+        for (let i = 0; i < half; i++) {
+          const px = padL + (i / Math.max(1, half - 1)) * plotW;
+          const py = zeroY - arr[i] * (plotH * 0.44);
+          if (i === 0) cCtx.moveTo(px, py);
+          else cCtx.lineTo(px, py);
+        }
+        cCtx.stroke();
+      };
+
+      drawLine(alphaChain, "#00f0ff");
+      drawLine(betaChain, "#a855f7");
+
+      let keSum = 0;
+      for (const p of particles) {
+        keSum += 0.5 * p.mass * (p.vx * p.vx + p.vy * p.vy);
+      }
+
+      const avgOffset = offsetSum / half;
+      document.getElementById("strongReadout").textContent = gs.toFixed(2);
+      document.getElementById("emReadout").textContent = (parseFloat(emSlider.value) / 100).toFixed(2);
+      document.getElementById("weakReadout").textContent = gw.toFixed(2);
+      document.getElementById("dimReadout").textContent = `${dim} × ${dim}`;
+      document.getElementById("gridSpecBadge").textContent = `${dim}×${dim} LATTICE (${n.toLocaleString()} CELLS • M = ${half})`;
+      document.getElementById("midVal").textContent = `${half}`;
+      document.getElementById("weakRateTag").textContent = `W-COUP: ${gw.toFixed(2)}`;
+      document.getElementById("q3StateBadge").textContent = revealed ? "Q3 OBSERVED" : "Q3 MASKED";
+      document.getElementById("obsShort").textContent = revealed ? "Observed" : "Masked";
+
+      document.getElementById("q3TrackNote").textContent = revealed
+        ? "Observed — Q3 peek position actively tracking live trajectory."
+        : "Masked — marker locked at last observed snapshot while true Q3 drifts at scale.";
+
+      document.getElementById("energyVal").textContent = keSum.toFixed(2);
+      document.getElementById("q3DriftVal").textContent = q3Drift.toFixed(3);
+      document.getElementById("chainOffsetVal").textContent = avgOffset.toFixed(2);
+      document.getElementById("q3WeightVal").textContent = revealed ? "Live Sync" : "Snapshot";
+    }
+
+    function applyPreset() {
+      const preset = presetSelect.value;
+      if (preset === "bound") {
+        strongSlider.value = "150";
+        emSlider.value = "55";
+        weakSlider.value = "30";
+        document.getElementById("presetShort").textContent = "Strong-Bound";
+      } else if (preset === "em_repel") {
+        strongSlider.value = "40";
+        emSlider.value = "135";
+        weakSlider.value = "25";
+        document.getElementById("presetShort").textContent = "EM-Repel";
+      } else if (preset === "weak_flip") {
+        strongSlider.value = "110";
+        emSlider.value = "65";
+        weakSlider.value = "85";
+        document.getElementById("presetShort").textContent = "Weak-Flip";
+      }
+    }
+
+    obsSelect.addEventListener("change", () => {
+      if (obsSelect.value === "revealed") {
+        q3Observed.x = particles[3].x;
+        q3Observed.y = particles[3].y;
+        trails[3] = [{ x: particles[3].x, y: particles[3].y }];
+      }
+    });
+
+    presetSelect.addEventListener("change", applyPreset);
+    dimSelect.addEventListener("change", () => {
+      dim = parseInt(dimSelect.value, 10);
+      zToLin = buildMortonLUT(dim);
+    });
+
+    document.getElementById("weakPulseBtn").addEventListener("click", () => {
+      particles[2].flavor *= -1;
+      particles[3].flavor *= -1;
+      particles[2].vx += 0.28;
+      particles[3].vx -= 0.28;
+      if (obsSelect.value === "revealed") {
+        q3Observed.x = particles[3].x;
+        q3Observed.y = particles[3].y;
+      }
+    });
+
+    document.getElementById("recenterBtn").addEventListener("click", () => {
+      for (const p of particles) {
+        p.x *= 0.5;
+        p.y *= 0.5;
+      }
+      if (obsSelect.value === "revealed") {
+        q3Observed.x = particles[3].x;
+        q3Observed.y = particles[3].y;
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      presetSelect.value = "bound";
+      obsSelect.value = "masked";
+      applyPreset();
+      initParticles();
+    });
+
+    function loop() {
+      stepClassicalForces(0.02);
+      stepClassicalForces(0.02);
+      renderForceArena();
+      renderFieldAndChains();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyPreset();
+      initParticles();
+      loop();
+    });
+  </script>
+</body>
+</html>

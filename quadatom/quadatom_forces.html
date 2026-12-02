@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuadAtom Force Lattice — Synthetic 4-Slot MZMO Force Simulation</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-surface: #0e111a;
+      --bg-card: #121622;
+      --bg-input: #0a0d14;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glow-cyan: rgba(0, 240, 255, 0.45);
+      --border-glow-purple: rgba(168, 85, 247, 0.45);
+      --border-glow-amber: rgba(255, 138, 0, 0.48);
+
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.16);
+      --amber: #ff8a00;
+      --amber-light: #ffb74d;
+      --amber-dim: rgba(255, 138, 0, 0.14);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 14px 36px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 138, 0, 0.06), transparent 44%),
+        linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 1.65rem 2rem 3rem;
+      }
+    }
+
+    .header {
+      background: linear-gradient(145deg, rgba(18, 22, 34, 0.96), rgba(10, 13, 20, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem 1.65rem;
+      margin-bottom: 1.35rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber), var(--cyan));
+    }
+
+    @media (min-width: 980px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--border-glow-cyan); }
+    .badge-purple { background: var(--purple-dim); color: #d8b4fe; border: 1px solid var(--border-glow-purple); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber-light); border: 1px solid var(--border-glow-amber); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    h1 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(95deg, #ffffff 10%, var(--cyan) 48%, var(--purple) 82%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      max-width: 74ch;
+      margin-top: 0.3rem;
+    }
+
+    .legend-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      max-width: 440px;
+    }
+
+    .legend-box strong {
+      color: var(--amber-light);
+      display: block;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.35rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 1020px) {
+      .arena-grid {
+        grid-template-columns: 1.2fr 0.9fr 0.9fr;
+      }
+    }
+
+    .vp-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .vp-card.physical { border-top: 2px solid var(--emerald); }
+    .vp-card.aperture { border-top: 2px solid var(--cyan); }
+    .vp-card.polar { border-top: 2px solid var(--purple); }
+
+    .vp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      gap: 0.4rem;
+    }
+
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 340px;
+      background: #040508;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .canvas-box.wide {
+      aspect-ratio: 1.22 / 1;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    canvas.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .vp-foot {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+      margin-bottom: 0.95rem;
+    }
+
+    @media (min-width: 768px) {
+      .controls-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .ctrl-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--amber));
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00e5ff, #0099ff);
+      color: #041019;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.25);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #ff9d00, #ff6a00);
+      color: #07080c;
+      box-shadow: 0 4px 16px rgba(255, 138, 0, 0.3);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+
+    @media (min-width: 820px) {
+      .compare-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .receiver-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .receiver-card.target { border-left: 4px solid var(--emerald); }
+    .receiver-card.spy { border-left: 4px solid var(--rose); }
+
+    .rx-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .rx-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .rx-stat {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.65rem;
+    }
+
+    .rx-k {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .rx-v {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-top: 0.1rem;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.55rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+      border-radius: 999px;
+    }
+
+    .rx-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .cyan-text { color: var(--cyan); }
+    .purple-text { color: #d8b4fe; }
+    .amber-text { color: var(--amber-light); }
+    .emerald-text { color: var(--emerald); }
+    .rose-text { color: #fda4af; }
+
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-amber">Theoretical Math Model</span>
+          <span class="badge badge-cyan">4-Slot Coupled Forces</span>
+          <span class="badge badge-purple">MZMO Middle-Out &alpha; &larr; M &rarr; &beta;</span>
+        </div>
+        <h1>QuadAtom Force Lattice: Synthetic 4-Body &amp; MZMO Simulation</h1>
+        <p class="subtitle">
+          A synthetic mathematical force animation pairing <strong>four coupled oscillators (Q0, Q1, Q2, and hidden Q3)</strong> with a <strong>Morton Z-Order Middle-Out (MZMO)</strong> grid—showing how central parity locking near <strong>M = N/2</strong> contrasts with outer-boundary phase dispersion when Q3 is hidden.
+        </p>
+      </div>
+      <div class="legend-box">
+        <strong>Synthetic Mathematical Model Note</strong>
+        This is a purely synthetic dynamical animation (coupled springs, central attraction, and parity torque) illustrating how hidden fourth-coordinate coupling creates surface scatter above middle-out Z-order structure.
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">4-Slot Coupled Force Dynamics, Surface vs. Full Field &amp; Middle-Out Chains</span>
+        <span class="badge badge-cyan" id="gridSpecBadge">32&times;32 LATTICE (1,024 CELLS &bull; M = 512)</span>
+      </div>
+
+      <div class="arena-grid">
+        <div class="vp-card physical">
+          <div class="vp-top">
+            <span class="emerald-text">1. SYNTHETIC 4-BODY FORCE DYNAMICS</span>
+            <span class="badge badge-emerald" id="stabilityBadge">BOUND ORBIT</span>
+          </div>
+          <div class="canvas-box wide">
+            <canvas id="forceCanvas" class="sim-canvas" width="420" height="344"></canvas>
+          </div>
+          <div class="vp-foot" id="forceCaption">
+            <strong class="emerald-text">Coupled Nodes:</strong> Q0 (cyan core), Q1 (emerald stabilizer), Q2 (amber boundary), and Q3 (purple hidden parity counterweight) interacting via synthetic restoring and rotational forces.
+          </div>
+        </div>
+
+        <div class="vp-card aperture">
+          <div class="vp-top">
+            <span class="cyan-text">2. MZMO FIELD PROJECTION</span>
+            <span class="badge badge-purple" id="projBadge">Q3 HIDDEN (NOISE-LIKE)</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="fieldCanvas" class="sim-canvas pixelated" width="32" height="32"></canvas>
+          </div>
+          <div class="vp-foot" id="fieldCaption">
+            Force energy mapped onto Morton Z-indices from midpoint <strong>M = 512</strong>. Toggle Q3 visibility to switch between masked surface projection and full 4-slot parity field.
+          </div>
+        </div>
+
+        <div class="vp-card polar">
+          <div class="vp-top">
+            <span class="purple-text">3. MIDDLE-OUT CHAIN TENSION</span>
+            <span class="amber-text" id="parityDeltaTag">&Delta;P = 0.000</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="chainCanvas" class="sim-canvas" width="340" height="340"></canvas>
+          </div>
+          <div class="vp-foot">
+            <span class="cyan-text">&#9644; Chain &alpha; (M &rarr; 0):</span> Inner-to-outer force potential.<br/>
+            <span class="purple-text">&#9644; Chain &beta; (M &rarr; N-1):</span> Conjugate mirror potential.
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Q3 Parity Coupling Strength (k_Q3)</span>
+            <span class="amber-text" id="k3Readout">0.80</span>
+          </div>
+          <input type="range" id="k3Slider" min="0" max="150" value="80" step="5" />
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>MZMO Lattice Resolution</span>
+            <span class="cyan-text" id="dimReadout">32 &times; 32</span>
+          </div>
+          <select id="dimSelect">
+            <option value="16">16 &times; 16 Lattice (N = 256, Midpoint M = 128)</option>
+            <option value="32" selected>32 &times; 32 Lattice (N = 1,024, Midpoint M = 512)</option>
+            <option value="64">64 &times; 64 Lattice (N = 4,096, Midpoint M = 2,048)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span>Synthetic Force Regime</span>
+            <span class="purple-text" id="regimeShort">Harmonic Lock</span>
+          </div>
+          <select id="regimeSelect">
+            <option value="harmonic" selected>Balanced 4-Node Harmonic Lock</option>
+            <option value="perturbed">High-Torque Outer Dispersion</option>
+            <option value="uncompensated">Weak Q3 Counterweight (Drift)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-bar">
+        <button type="button" class="btn btn-cyan" id="toggleQ3Btn">Reveal Hidden Q3 Parity Layer</button>
+        <button type="button" class="btn btn-purple" id="impulseBtn">Inject Phase Impulse</button>
+        <button type="button" class="btn btn-amber" id="resetSimBtn">Reset Oscillator State</button>
+      </div>
+    </section>
+
+    <div class="compare-grid">
+      <section class="receiver-card target">
+        <div class="rx-header">
+          <span class="rx-title emerald-text">Full 4-Slot Middle-Out Parity State</span>
+          <span class="badge badge-emerald" id="fullStateBadge">4-NODE BALANCED</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">4-Node Net Momentum</div>
+            <div class="rx-v emerald-text" id="netMomVal">0.002</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Core-to-Edge Order</div>
+            <div class="rx-v cyan-text" id="orderMetricVal">94.2%</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Midpoint M</div>
+            <div class="rx-v" id="midIdxVal">512</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="orderBar" style="width: 94%; background: linear-gradient(90deg, #10b981, #00f0ff);"></div>
+        </div>
+        <p class="rx-desc" id="fullDescText">
+          When all four coupled oscillators (Q0–Q3) are included in the synthetic force sum, momentum cancels across symmetric pairs and middle-out Z-traversal from <strong>M = 512</strong> stays tightly structured.
+        </p>
+      </section>
+
+      <section class="receiver-card spy">
+        <div class="rx-header">
+          <span class="rx-title rose-text">3-Slot Partial Projection (Q3 Omitted)</span>
+          <span class="badge badge-amber" id="partialBadge">UNCOMPENSATED RECOIL</span>
+        </div>
+        <div class="rx-metrics">
+          <div class="rx-stat">
+            <div class="rx-k">Apparent Residual</div>
+            <div class="rx-v rose-text" id="residualVal">0.418</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Surface Entropy</div>
+            <div class="rx-v amber-text" id="entropyVal">High</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-k">Missing Slot</div>
+            <div class="rx-v purple-text">Q3 Masked</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="residualBar" style="width: 68%; background: linear-gradient(90deg, #f43f5e, #ff8a00);"></div>
+        </div>
+        <p class="rx-desc">
+          Observing only Q0, Q1, and Q2 leaves the synthetic Q3 coupling force unaccounted for—producing apparent recoil jitter and pseudo-random texture across the outer Z-order cells.
+        </p>
+      </section>
+    </div>
+
+    <footer>
+      <span>QuadAtom Force Lattice &bull; Synthetic Mathematical 4-Body &amp; MZMO Animation</span>
+      <span>Standalone Offline Build &bull; Zero External Dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    function interleaveBits(x, y, bits) {
+      let z = 0;
+      for (let i = 0; i < bits; i++) {
+        z |= ((x >>> i) & 1) << (2 * i);
+        z |= ((y >>> i) & 1) << (2 * i + 1);
+      }
+      return z >>> 0;
+    }
+
+    function buildMortonLUT(dim) {
+      const n = dim * dim;
+      const bits = Math.log2(dim) | 0;
+      const zToLin = new Uint32Array(n);
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          zToLin[interleaveBits(x, y, bits)] = y * dim + x;
+        }
+      }
+      return zToLin;
+    }
+
+    const forceCanvas = document.getElementById("forceCanvas");
+    const fieldCanvas = document.getElementById("fieldCanvas");
+    const chainCanvas = document.getElementById("chainCanvas");
+
+    const k3Slider = document.getElementById("k3Slider");
+    const dimSelect = document.getElementById("dimSelect");
+    const regimeSelect = document.getElementById("regimeSelect");
+
+    let revealQ3 = false;
+    let dim = 32;
+    let zToLin = buildMortonLUT(dim);
+    let simTime = 0;
+
+    // 4 synthetic coupled nodes: Q0 (core), Q1 (stabilizer), Q2 (boundary), Q3 (hidden parity counterweight)
+    let nodes = [];
+    let trails = [[], [], [], []];
+
+    function initNodes() {
+      nodes = [
+        { name: "Q0", x: -0.14, y: 0.0, vx: 0.0, vy: 0.42, mass: 2.2, color: "#00f0ff" },
+        { name: "Q1", x: 0.14, y: 0.0, vx: 0.0, vy: -0.42, mass: 2.2, color: "#10b981" },
+        { name: "Q2", x: 0.0, y: -0.52, vx: -0.88, vy: 0.0, mass: 1.0, color: "#ff8a00" },
+        { name: "Q3", x: 0.0, y: 0.52, vx: 0.88, vy: 0.0, mass: 1.0, color: "#a855f7" }
+      ];
+      trails = [[], [], [], []];
+      simTime = 0;
+    }
+
+    function stepPhysics(dt) {
+      const k3 = parseFloat(k3Slider.value) / 100;
+      const regime = regimeSelect.value;
+
+      let kCore = 2.4;
+      let kOuter = 1.65;
+      let swirl = 0.0;
+      let q3Scale = k3;
+
+      if (regime === "perturbed") {
+        swirl = 0.45;
+        kOuter = 1.95;
+      } else if (regime === "uncompensated") {
+        q3Scale = k3 * 0.25;
+      }
+
+      const fx = [0, 0, 0, 0];
+      const fy = [0, 0, 0, 0];
+
+      // Central harmonic anchor + pairwise spring/rotational coupling
+      for (let i = 0; i < 4; i++) {
+        const weight = (i === 3) ? q3Scale : 1.0;
+        const kAnchor = (i < 2) ? kCore : kOuter;
+        fx[i] += -kAnchor * nodes[i].x * weight;
+        fy[i] += -kAnchor * nodes[i].y * weight;
+
+        if (i >= 2 && swirl > 0) {
+          fx[i] += -swirl * nodes[i].y * Math.sin(simTime * 1.7);
+          fy[i] += swirl * nodes[i].x * Math.cos(simTime * 1.7);
+        }
+      }
+
+      // Antisymmetric parity coupling between Q2 (boundary) and Q3 (hidden parity slot)
+      const dx23 = nodes[3].x + nodes[2].x;
+      const dy23 = nodes[3].y + nodes[2].y;
+      fx[2] += -0.65 * q3Scale * dx23;
+      fy[2] += -0.65 * q3Scale * dy23;
+      fx[3] += -0.65 * q3Scale * dx23;
+      fy[3] += -0.65 * q3Scale * dy23;
+
+      // Core pair Q0-Q1 mutual coupling
+      const dx01 = nodes[1].x - nodes[0].x;
+      const dy01 = nodes[1].y - nodes[0].y;
+      fx[0] += 0.9 * dx01;
+      fy[0] += 0.9 * dy01;
+      fx[1] -= 0.9 * dx01;
+      fy[1] -= 0.9 * dy01;
+
+      for (let i = 0; i < 4; i++) {
+        nodes[i].vx = (nodes[i].vx + (fx[i] / nodes[i].mass) * dt) * 0.9992;
+        nodes[i].vy = (nodes[i].vy + (fy[i] / nodes[i].mass) * dt) * 0.9992;
+        nodes[i].x += nodes[i].vx * dt;
+        nodes[i].y += nodes[i].vy * dt;
+
+        // Soft containment radius
+        const r = Math.hypot(nodes[i].x, nodes[i].y);
+        if (r > 0.85) {
+          nodes[i].x *= 0.85 / r;
+          nodes[i].y *= 0.85 / r;
+          nodes[i].vx *= -0.7;
+          nodes[i].vy *= -0.7;
+        }
+
+        trails[i].push({ x: nodes[i].x, y: nodes[i].y });
+        if (trails[i].length > 55) trails[i].shift();
+      }
+      simTime += dt;
+    }
+
+    function renderForceArena() {
+      const ctx = forceCanvas.getContext("2d");
+      const w = forceCanvas.width;
+      const h = forceCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = Math.min(w, h) * 0.44;
+
+      // Concentric potential rings
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      [0.25, 0.55, 0.85].forEach((rad) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Parity link line between Q2 and Q3
+      ctx.strokeStyle = revealQ3 ? "rgba(168, 85, 247, 0.55)" : "rgba(168, 85, 247, 0.18)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx + nodes[2].x * scale, cy + nodes[2].y * scale);
+      ctx.lineTo(cx + nodes[3].x * scale, cy + nodes[3].y * scale);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw trails and nodes
+      for (let i = 0; i < 4; i++) {
+        const isHiddenQ3 = (i === 3 && !revealQ3);
+        ctx.strokeStyle = isHiddenQ3 ? "rgba(168, 85, 247, 0.16)" : nodes[i].color + "66";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        trails[i].forEach((pt, idx) => {
+          const px = cx + pt.x * scale;
+          const py = cy + pt.y * scale;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        const nx = cx + nodes[i].x * scale;
+        const ny = cy + nodes[i].y * scale;
+        ctx.fillStyle = isHiddenQ3 ? "rgba(168, 85, 247, 0.25)" : nodes[i].color;
+        ctx.beginPath();
+        ctx.arc(nx, ny, i < 2 ? 7 : 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isHiddenQ3) {
+          ctx.strokeStyle = "rgba(168, 85, 247, 0.65)";
+          ctx.setLineDash([2, 2]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = isHiddenQ3 ? "#94a3b8" : "#f1f5f9";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText(isHiddenQ3 ? "Q3 (masked)" : nodes[i].name, nx + 9, ny + 3);
+      }
+    }
+
+    function renderMzmoFieldAndChains() {
+      const n = dim * dim;
+      const half = n >>> 1;
+      const k3 = parseFloat(k3Slider.value) / 100;
+
+      fieldCanvas.width = dim;
+      fieldCanvas.height = dim;
+      const fCtx = fieldCanvas.getContext("2d");
+      const img = fCtx.createImageData(dim, dim);
+      const dst = img.data;
+
+      const alphaChain = new Float64Array(half);
+      const betaChain = new Float64Array(half);
+
+      const p01 = Math.hypot(nodes[0].x - nodes[1].x, nodes[0].y - nodes[1].y);
+      const phaseQ2 = Math.atan2(nodes[2].y, nodes[2].x);
+      const phaseQ3 = Math.atan2(nodes[3].y, nodes[3].x);
+
+      let parityDiffSum = 0;
+
+      for (let step = 0; step < half; step++) {
+        const zA = half - 1 - step;
+        const zB = half + step;
+        const rNorm = step / half;
+
+        // Deterministic middle-out wave driven by Q0-Q1 core and Q2-Q3 parity
+        const fullWaveA = Math.cos(rNorm * Math.PI * 5 - p01 * 6 + (phaseQ2 + phaseQ3) * 0.5);
+        const fullWaveB = -Math.cos(rNorm * Math.PI * 5 - p01 * 6 - (phaseQ2 + phaseQ3) * 0.5);
+
+        // Uncompensated outer dispersion when Q3 is hidden
+        const q3MaskTermA = Math.sin(((zA * 2654435761) >>> 16) * 0.019 + phaseQ2 * 2.0) * k3 * (0.35 + 0.65 * rNorm);
+        const q3MaskTermB = Math.cos(((zB * 2246822519) >>> 16) * 0.019 - phaseQ2 * 2.0) * k3 * (0.35 + 0.65 * rNorm);
+
+        const dispA = revealQ3 ? fullWaveA : Math.tanh(fullWaveA * 0.55 + q3MaskTermA * 1.9);
+        const dispB = revealQ3 ? fullWaveB : Math.tanh(fullWaveB * 0.55 + q3MaskTermB * 1.9);
+
+        alphaChain[step] = dispA;
+        betaChain[step] = dispB;
+        parityDiffSum += Math.abs(dispA + dispB);
+
+        const items = [
+          { z: zA, val: dispA },
+          { z: zB, val: dispB }
+        ];
+
+        for (const it of items) {
+          const lin = zToLin[it.z];
+          const o = lin * 4;
+          const norm = (it.val + 1) * 0.5;
+          dst[o] = Math.round(18 + norm * 235);
+          dst[o + 1] = Math.round(45 + (1 - Math.abs(norm - 0.5) * 2) * 185);
+          dst[o + 2] = Math.round(250 - norm * 195);
+          dst[o + 3] = 255;
+        }
+      }
+
+      fCtx.putImageData(img, 0, 0);
+
+      // Draw middle-out chains on right canvas
+      const cCtx = chainCanvas.getContext("2d");
+      const w = chainCanvas.width;
+      const h = chainCanvas.height;
+      cCtx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 12, padT = 18, padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const zeroY = padT + plotH / 2;
+
+      cCtx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+      cCtx.beginPath();
+      cCtx.moveTo(padL, zeroY);
+      cCtx.lineTo(w - padR, zeroY);
+      cCtx.stroke();
+
+      cCtx.fillStyle = "#64748b";
+      cCtx.font = "9px monospace";
+      cCtx.fillText("+1.0", 6, padT + 6);
+      cCtx.fillText(" 0.0", 6, zeroY + 3);
+      cCtx.fillText("-1.0", 6, h - padB);
+      cCtx.fillText("M (Center)", padL, h - 10);
+      cCtx.fillText("Outer Z-Boundary", w - padR - 86, h - 10);
+
+      const drawCurve = (arr, color) => {
+        cCtx.strokeStyle = color;
+        cCtx.lineWidth = 1.9;
+        cCtx.beginPath();
+        for (let i = 0; i < half; i++) {
+          const px = padL + (i / Math.max(1, half - 1)) * plotW;
+          const py = zeroY - arr[i] * (plotH * 0.44);
+          if (i === 0) cCtx.moveTo(px, py);
+          else cCtx.lineTo(px, py);
+        }
+        cCtx.stroke();
+      };
+
+      drawCurve(alphaChain, "#00f0ff");
+      drawCurve(betaChain, "#a855f7");
+
+      // Update numeric readouts
+      const netPx = nodes.reduce((s, nd) => s + nd.mass * nd.vx, 0);
+      const netPy = nodes.reduce((s, nd) => s + nd.mass * nd.vy, 0);
+      const netMom = Math.hypot(netPx, netPy);
+
+      const partPx = nodes.slice(0, 3).reduce((s, nd) => s + nd.mass * nd.vx, 0);
+      const partPy = nodes.slice(0, 3).reduce((s, nd) => s + nd.mass * nd.vy, 0);
+      const partMom = Math.hypot(partPx, partPy);
+
+      const avgParityDelta = parityDiffSum / half;
+      const orderPct = Math.max(12, Math.min(99.5, (1 - avgParityDelta * 0.5) * 100));
+
+      document.getElementById("k3Readout").textContent = k3.toFixed(2);
+      document.getElementById("dimReadout").textContent = `${dim} × ${dim}`;
+      document.getElementById("gridSpecBadge").textContent = `${dim}×${dim} LATTICE (${n.toLocaleString()} CELLS • M = ${half})`;
+      document.getElementById("midIdxVal").textContent = `${half}`;
+      document.getElementById("parityDeltaTag").textContent = `ΔP = ${avgParityDelta.toFixed(3)}`;
+
+      document.getElementById("netMomVal").textContent = netMom.toFixed(3);
+      document.getElementById("orderMetricVal").textContent = `${orderPct.toFixed(1)}%`;
+      document.getElementById("orderBar").style.width = `${orderPct.toFixed(1)}%`;
+
+      document.getElementById("residualVal").textContent = partMom.toFixed(3);
+      document.getElementById("entropyVal").textContent = revealQ3 ? "Collapsed (Low)" : "High";
+      document.getElementById("residualBar").style.width = `${Math.min(98, Math.max(12, partMom * 65))}%`;
+
+      const regimeNames = {
+        harmonic: "Harmonic Lock",
+        perturbed: "High-Torque",
+        uncompensated: "Weak Q3 Drift"
+      };
+      document.getElementById("regimeShort").textContent = regimeNames[regimeSelect.value];
+    }
+
+    dimSelect.addEventListener("change", () => {
+      dim = parseInt(dimSelect.value, 10);
+      zToLin = buildMortonLUT(dim);
+    });
+
+    document.getElementById("toggleQ3Btn").addEventListener("click", () => {
+      revealQ3 = !revealQ3;
+      document.getElementById("toggleQ3Btn").textContent = revealQ3
+        ? "Mask Q3 Parity Layer (Surface View)"
+        : "Reveal Hidden Q3 Parity Layer";
+      document.getElementById("projBadge").textContent = revealQ3
+        ? "Q3 REVEALED (ORDERED)"
+        : "Q3 HIDDEN (NOISE-LIKE)";
+    });
+
+    document.getElementById("impulseBtn").addEventListener("click", () => {
+      nodes[2].vx += 0.35;
+      nodes[2].vy -= 0.28;
+      nodes[3].vx -= 0.35;
+      nodes[3].vy += 0.28;
+    });
+
+    document.getElementById("resetSimBtn").addEventListener("click", initNodes);
+
+    function loop() {
+      stepPhysics(0.025);
+      stepPhysics(0.025);
+      renderForceArena();
+      renderMzmoFieldAndChains();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initNodes();
+      loop();
+    });
+  </script>
+</body>
+</html>
