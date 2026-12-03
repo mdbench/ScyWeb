@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MZMO Dual-Chain Containment — Pattern Strategy Game</title>
+  <style>
+    :root {
+      --bg: #05060b;
+      --panel: #0b0e18;
+      --panel-alt: #121728;
+      --border: #202844;
+      --text: #e8edff;
+      --muted: #8b96bf;
+      --cyan: #00f0ff;
+      --purple: #b042ff;
+      --green: #14f195;
+      --amber: #ffb800;
+      --red: #ff3b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, monospace;
+      user-select: none;
+    }
+
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 8px 12px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      background: linear-gradient(135deg, #101428 0%, #090c16 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      min-height: 46px;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .title-block h1 {
+      font-size: 0.98rem;
+      white-space: nowrap;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .seed-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .seed-controls label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    input[type="password"], input[type="text"] {
+      background: var(--panel-alt);
+      border: 1px solid #283254;
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    input[type="password"]:focus, input[type="text"]:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 6px rgba(0, 240, 255, 0.25);
+    }
+
+    button {
+      background: linear-gradient(135deg, #1b213b, #12172a);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.28);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #7c3aed, #0891b2);
+      border: none;
+    }
+
+    button.amber {
+      border-color: var(--amber);
+      color: #fef08a;
+    }
+
+    button.amber.active {
+      background: rgba(255, 184, 0, 0.22);
+      box-shadow: 0 0 10px rgba(255, 184, 0, 0.35);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      background: #04050a;
+      border: 1px solid #1d2440;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bottom-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .metric-box {
+      background: var(--panel-alt);
+      border: 1px solid #1e253e;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .metric-label {
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.65rem;
+      color: var(--muted);
+      background: #080a12;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #181e34;
+      flex-shrink: 0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .chat-box {
+      flex: 1;
+      min-height: 0;
+      background: #060810;
+      border: 1px solid #1c223c;
+      border-radius: 8px;
+      padding: 8px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .msg {
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      max-width: 95%;
+    }
+
+    .msg-ai {
+      background: linear-gradient(135deg, rgba(176, 66, 255, 0.14), rgba(0, 240, 255, 0.1));
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      color: #e6f7ff;
+      align-self: flex-start;
+    }
+
+    .msg-ai strong {
+      color: var(--cyan);
+      display: block;
+      font-size: 0.65rem;
+      margin-bottom: 1px;
+      text-transform: uppercase;
+    }
+
+    .msg-sys {
+      background: rgba(20, 241, 149, 0.08);
+      border: 1px solid rgba(20, 241, 149, 0.25);
+      color: #a7f3d0;
+      align-self: stretch;
+      font-size: 0.69rem;
+    }
+
+    .msg-loss {
+      background: rgba(255, 59, 107, 0.14);
+      border: 1px solid rgba(255, 59, 107, 0.45);
+      color: #fecdd3;
+      align-self: stretch;
+      font-size: 0.73rem;
+    }
+
+    .msg-loss strong {
+      color: var(--red);
+      display: block;
+      font-size: 0.67rem;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .msg-win {
+      background: rgba(20, 241, 149, 0.14);
+      border: 1px solid rgba(20, 241, 149, 0.45);
+      color: #d1fae5;
+      align-self: stretch;
+      font-size: 0.73rem;
+    }
+
+    .msg-win strong {
+      color: var(--green);
+      display: block;
+      font-size: 0.67rem;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .msg-user {
+      background: rgba(255, 184, 0, 0.12);
+      border: 1px solid rgba(255, 184, 0, 0.3);
+      color: #fef3c7;
+      align-self: flex-end;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+    }
+
+    .rules-compact {
+      font-size: 0.67rem;
+      color: var(--muted);
+      background: var(--panel-alt);
+      border: 1px solid #1e253e;
+      padding: 6px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      line-height: 1.32;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-block">
+        <h1>MZMO Dual-Chain Containment</h1>
+        <span class="pill" id="hashBadge">Combined Seed: Ready</span>
+      </div>
+      <div class="seed-controls">
+        <label for="inpUserPass">Your Password:</label>
+        <input type="password" id="inpUserPass" value="MortonGrid2026!" style="width: 145px;" />
+        <button class="primary" id="btnStartHash">Hash &amp; New Match</button>
+        <button class="amber" id="btnPeek">Peek Chains Only</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: 16x16 HIGH-DENSITY MZMO LATTICE -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">16&times;16 Physical Lattice (Outer Zone &amp; Hidden 4&times;4 Core)</span>
+          <span class="pill" id="turnBadge">Your Turn: 2 Blocks Left</span>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="gameCanvas" width="480" height="480"></canvas>
+        </div>
+
+        <div class="legend-strip">
+          <div class="legend-item"><span class="swatch" style="background:#160e2b; border:1px solid #b042ff;"></span>Unknown 4&times;4 Core</div>
+          <div class="legend-item"><span class="swatch" style="background:#00f0ff;"></span>Your Blocks</div>
+          <div class="legend-item"><span class="swatch" style="background:#b042ff;"></span>AI Blocks</div>
+          <div class="legend-item"><span class="swatch" style="background:#14f195;"></span>Revealed Chain Intercepts</div>
+        </div>
+
+        <div class="bottom-strip">
+          <div class="metric-box">
+            <div class="metric-label">Turn / Moves</div>
+            <div class="metric-val" id="statTurn" style="color:var(--cyan);">T1 (2/2)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Your Pattern</div>
+            <div class="metric-val" id="statUserPattern" style="color:var(--green);">0 pts</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">AI Pattern</div>
+            <div class="metric-val" id="statAiPattern" style="color:var(--purple);">0 pts</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Chains Sealed</div>
+            <div class="metric-val" id="statContain" style="color:var(--amber);">0 / 2</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: AI PATTERN COLLABORATOR CHAT -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">AI Pattern Collaborator</span>
+          <span class="pill" style="background:rgba(20,241,149,0.12); color:var(--green); border-color:rgba(20,241,149,0.35);">Pattern Analysis Active</span>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="Ask about your pattern or containment..." />
+          <button class="primary" id="btnSendChat">Send</button>
+        </div>
+
+        <div class="rules-compact">
+          <strong>Rules:</strong> Your password + a secret AI password are SHA-256 hashed to spawn two hidden MZMO dual chains inside the center <code>4&times;4</code> core. Place <strong>2 blocks/turn</strong> in the <code>240</code> outer squares. Dual chains stay hidden unless you block them directly or toggle <strong>Peek Chains Only</strong> (which shows raw chain vectors without grid coordinates, indices, or blocks so you can't reverse-map the Morton Z-order).
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // --- 2D Morton Z-Order Bit Interleaving ---
+    function part1By1(n) {
+      n &= 0x0000ffff;
+      n = (n | (n << 8)) & 0x00ff00ff;
+      n = (n | (n << 4)) & 0x0f0f0f0f;
+      n = (n | (n << 2)) & 0x33333333;
+      n = (n | (n << 1)) & 0x55555555;
+      return n;
+    }
+
+    function morton2D(x, y) {
+      return part1By1(x) | (part1By1(y) << 1);
+    }
+
+    // --- DOM Elements ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+    const chatBox = document.getElementById('chatBox');
+    const chatInput = document.getElementById('chatInput');
+    const hashBadge = document.getElementById('hashBadge');
+    const btnPeek = document.getElementById('btnPeek');
+
+    // 16x16 = 256 small squares; center 4x4 (coords 6..9) is unknown inner core; 240 outer intermediate squares
+    const GRID_SIZE = 16;
+    const CORE_MIN = 6;
+    const CORE_MAX = 9;
+
+    const state = {
+      board: [],
+      turn: 1,
+      phase: 'user', // 'user' | 'ai' | 'gameover'
+      outcome: null, // 'win' | 'loss' | null
+      outcomeSummary: '',
+      userMovesLeft: 2,
+      userPatternScore: 0,
+      aiPatternScore: 0,
+      peekChainsOnly: false,
+      chainA: [], // [{x, y, z}]
+      chainB: [], // [{x, y, z}]
+      chainAActive: true,
+      chainBActive: true,
+      revealedSegments: [], // [{fromX, fromY, toX, toY, chain, blocked}]
+      hoverCell: null,
+      animTime: 0,
+      lastFrame: performance.now(),
+      aiSecretPassword: ''
+    };
+
+    function isCenterSquare(x, y) {
+      return x >= CORE_MIN && x <= CORE_MAX && y >= CORE_MIN && y <= CORE_MAX;
+    }
+
+    function fitCanvasToViewport() {
+      const rect = canvasWrap.getBoundingClientRect();
+      const size = Math.max(180, Math.floor(Math.min(rect.width, rect.height) - 4));
+      if (canvas.width !== size || canvas.height !== size) {
+        canvas.width = size;
+        canvas.height = size;
+      }
+    }
+
+    window.addEventListener('resize', fitCanvasToViewport);
+
+    function addChatMessage(sender, text, type = 'ai') {
+      const div = document.createElement('div');
+      div.className = `msg msg-${type}`;
+      if (type === 'ai' || type === 'loss' || type === 'win') {
+        div.innerHTML = `<strong>${sender}</strong>${text}`;
+      } else if (type === 'user') {
+        div.textContent = `You: ${text}`;
+      } else {
+        div.textContent = text;
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // --- Generate Secret AI Password (Never Shared with User) ---
+    function generateHiddenAiSecret() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function sha256Hex(str) {
+      const buf = new TextEncoder().encode(str);
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    // --- Pattern Analysis Engine ---
+    function analyzeMovePattern(x, y, owner) {
+      const motifs = [];
+      let score = 0;
+
+      const allBlocks = [];
+      for (let gy = 0; gy < GRID_SIZE; gy++) {
+        for (let gx = 0; gx < GRID_SIZE; gx++) {
+          if (state.board[gy][gx].block && !(gx === x && gy === y)) {
+            allBlocks.push({ x: gx, y: gy, owner: state.board[gy][gx].block, z: state.board[gy][gx].z });
+          }
+        }
+      }
+
+      const targetZ = morton2D(x, y);
+
+      // 1. Orthogonal Wall Continuity
+      const orthoNeighbors = allBlocks.filter((b) => Math.abs(b.x - x) + Math.abs(b.y - y) === 1);
+      if (orthoNeighbors.length > 0) {
+        score += 12 * orthoNeighbors.length;
+        motifs.push(orthoNeighbors.length >= 2 ? 'multi-junction wall bridge' : 'linear barrier segment');
+      }
+
+      // 2. Diagonal Corner Interlock
+      const diagNeighbors = allBlocks.filter((b) => Math.abs(b.x - x) === 1 && Math.abs(b.y - y) === 1);
+      if (diagNeighbors.length > 0) {
+        score += 10 * diagNeighbors.length;
+        motifs.push('diagonal Z-corner interlock');
+      }
+
+      // 3. Inner Core Ring Chokepoint (hugging coords 5 or 10 around the 6..9 center)
+      const hugsCore = (x >= CORE_MIN - 1 && x <= CORE_MAX + 1 && y >= CORE_MIN - 1 && y <= CORE_MAX + 1) && !isCenterSquare(x, y);
+      if (hugsCore) {
+        score += 14;
+        motifs.push('inner-core perimeter choke');
+      }
+
+      // 4. Mirror / Rotational Symmetry across the 16x16 lattice
+      const mx = GRID_SIZE - 1 - x;
+      const my = GRID_SIZE - 1 - y;
+      const hasMirror = allBlocks.some((b) => (b.x === mx && b.y === y) || (b.x === x && b.y === my) || (b.x === mx && b.y === my));
+      if (hasMirror) {
+        score += 15;
+        motifs.push('bilateral/rotational symmetry');
+      }
+
+      // 5. Morton Z-Index Locality
+      const mortonLinked = allBlocks.some((b) => Math.abs(b.z - targetZ) <= 4);
+      if (mortonLinked) {
+        score += 11;
+        motifs.push('Morton Z-locality link');
+      }
+
+      // 6. Building off opponent's persistent block
+      const buildsOnOther = orthoNeighbors.some((b) => b.owner !== owner) || diagNeighbors.some((b) => b.owner !== owner);
+      if (buildsOnOther) {
+        score += 9;
+        motifs.push('cross-player structural synergy');
+      }
+
+      if (motifs.length === 0) {
+        score = 6;
+        motifs.push('anchor node placement');
+      }
+
+      return { score, motifs };
+    }
+
+    // --- Check if a newly placed block intercepts or deflects a chain ---
+    function checkChainIntercept(bx, by) {
+      let intercepted = false;
+      const chains = [
+        { name: 'A', list: state.chainA, activeKey: 'chainAActive' },
+        { name: 'B', list: state.chainB, activeKey: 'chainBActive' }
+      ];
+
+      chains.forEach((ch) => {
+        if (!state[ch.activeKey] || ch.list.length === 0) return;
+        const head = ch.list[ch.list.length - 1];
+        const dist = Math.hypot(bx - head.x, by - head.y);
+        if (dist <= 1.45) {
+          intercepted = true;
+          for (let i = 1; i < ch.list.length; i++) {
+            state.revealedSegments.push({
+              fromX: ch.list[i - 1].x,
+              fromY: ch.list[i - 1].y,
+              toX: ch.list[i].x,
+              toY: ch.list[i].y,
+              chain: ch.name
+            });
+          }
+          state.revealedSegments.push({
+            fromX: head.x,
+            fromY: head.y,
+            toX: bx,
+            toY: by,
+            chain: ch.name,
+            blocked: true
+          });
+        }
+      });
+
+      return intercepted;
+    }
+
+    // --- Reveal full chain trajectory at match conclusion ---
+    function revealFullChainPath(chainList, chainName) {
+      for (let i = 1; i < chainList.length; i++) {
+        state.revealedSegments.push({
+          fromX: chainList[i - 1].x,
+          fromY: chainList[i - 1].y,
+          toX: chainList[i].x,
+          toY: chainList[i].y,
+          chain: chainName
+        });
+      }
+    }
+
+    // --- Diagnose why the user lost when a chain breaches the outer edge ---
+    function buildLossExplanation(breachChainName, breachStep, chainList) {
+      const edgeName =
+        breachStep.y === 0 ? 'top outer boundary' :
+        breachStep.y === GRID_SIZE - 1 ? 'bottom outer boundary' :
+        breachStep.x === 0 ? 'left outer boundary' : 'right outer boundary';
+
+      // Check how many blocks were placed near the breach corridor vs. elsewhere
+      let nearbyBlocks = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = breachStep.x + dx;
+          const ny = breachStep.y + dy;
+          if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE && state.board[ny][nx].block) {
+            nearbyBlocks++;
+          }
+        }
+      }
+
+      const origin = chainList[0];
+      const exitNode = chainList.find((pt) => !isCenterSquare(pt.x, pt.y)) || breachStep;
+      const gapReason =
+        nearbyBlocks === 0
+          ? `there were no containment blocks guarding the ${edgeName} corridor where the chain exited the center core`
+          : `a diagonal/orthogonal gap remained open along the ${edgeName} corridor (${nearbyBlocks} nearby block${nearbyBlocks === 1 ? '' : 's'} left an unsealed step)`;
+
+      return (
+        `Chain ${breachChainName} spawned from the hashed core origin (${origin.x}, ${origin.y}), ` +
+        `emerged from the center core near (${exitNode.x}, ${exitNode.y}), and followed its middle-out Morton Z-order ` +
+        `traversal unchecked until it breached the ${edgeName} at (${breachStep.x}, ${breachStep.y}) @Z${breachStep.z}. ` +
+        `You lost because ${gapReason}. Both full chain paths are now revealed on the board so you can inspect the gap!`
+      );
+    }
+
+    // --- Middle-Out MZMO Dual-Chain Step Logic ---
+    function getMiddleOutNeighbors(head, visitedSet) {
+      const candidates = [];
+      const centerMid = (GRID_SIZE - 1) / 2; // 7.5
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = head.x + dx;
+          const ny = head.y + dy;
+          if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) continue;
+          const key = `${nx},${ny}`;
+          if (visitedSet.has(key)) continue;
+          if (state.board[ny][nx].block) continue;
+
+          const nz = morton2D(nx, ny);
+          const distCenter = Math.hypot(nx - centerMid, ny - centerMid);
+          const zDelta = Math.abs(nz - head.z);
+          const priority = distCenter * 10 - zDelta * 0.35;
+          candidates.push({ x: nx, y: ny, z: nz, priority });
+        }
+      }
+      candidates.sort((a, b) => b.priority - a.priority);
+      return candidates;
+    }
+
+    function advanceDualChains() {
+      const visited = new Set([
+        ...state.chainA.map((c) => `${c.x},${c.y}`),
+        ...state.chainB.map((c) => `${c.x},${c.y}`)
+      ]);
+
+      let sealedNotice = [];
+
+      if (state.chainAActive) {
+        const headA = state.chainA[state.chainA.length - 1];
+        const nextA = getMiddleOutNeighbors(headA, visited);
+        if (nextA.length === 0) {
+          state.chainAActive = false;
+          revealFullChainPath(state.chainA, 'A');
+          sealedNotice.push('First hidden traversal path (Chain A) is completely sealed and revealed!');
+        } else {
+          const step = nextA[0];
+          state.chainA.push(step);
+          visited.add(`${step.x},${step.y}`);
+          if (step.x === 0 || step.x === GRID_SIZE - 1 || step.y === 0 || step.y === GRID_SIZE - 1) {
+            state.phase = 'gameover';
+            state.outcome = 'loss';
+            revealFullChainPath(state.chainA, 'A');
+            revealFullChainPath(state.chainB, 'B');
+            const explanation = buildLossExplanation('A', step, state.chainA);
+            state.outcomeSummary = `Chain A escaped at (${step.x}, ${step.y}) @Z${step.z}`;
+            addChatMessage('Match Result — You Lost', explanation, 'loss');
+            addChatMessage(
+              'AI Collaborator',
+              `Good effort on your ${state.userPatternScore}-pt pattern foundation! Next time, try closing diagonal corners near the center ring early so a chain can't slip past. Hit "Hash & New Match" to play again!`,
+              'ai'
+            );
+            updateUI();
+            return;
+          }
+        }
+      }
+
+      if (state.chainBActive) {
+        const headB = state.chainB[state.chainB.length - 1];
+        const nextB = getMiddleOutNeighbors(headB, visited);
+        if (nextB.length === 0) {
+          state.chainBActive = false;
+          revealFullChainPath(state.chainB, 'B');
+          sealedNotice.push('Second hidden traversal path (Chain B) is completely sealed and revealed!');
+        } else {
+          const step = nextB[0];
+          state.chainB.push(step);
+          visited.add(`${step.x},${step.y}`);
+          if (step.x === 0 || step.x === GRID_SIZE - 1 || step.y === 0 || step.y === GRID_SIZE - 1) {
+            state.phase = 'gameover';
+            state.outcome = 'loss';
+            revealFullChainPath(state.chainA, 'A');
+            revealFullChainPath(state.chainB, 'B');
+            const explanation = buildLossExplanation('B', step, state.chainB);
+            state.outcomeSummary = `Chain B escaped at (${step.x}, ${step.y}) @Z${step.z}`;
+            addChatMessage('Match Result — You Lost', explanation, 'loss');
+            addChatMessage(
+              'AI Collaborator',
+              `You built ${state.userPatternScore} pattern pts, and we were close! Watch how Chain B found that open lane—tightening that perimeter ring will seal it next match. Click "Hash & New Match" anytime!`,
+              'ai'
+            );
+            updateUI();
+            return;
+          }
+        }
+      }
+
+      if (!state.chainAActive && !state.chainBActive) {
+        state.phase = 'gameover';
+        state.outcome = 'win';
+        revealFullChainPath(state.chainA, 'A');
+        revealFullChainPath(state.chainB, 'B');
+        state.outcomeSummary = `Both MZMO Chains Sealed (${state.userPatternScore} pts)`;
+        addChatMessage(
+          'Match Result — You Win!',
+          `Both Chain A and Chain B ran out of valid middle-out Morton Z-order steps inside the outer lattice! Your persistent block geometry (${state.userPatternScore} pattern pts) completely contained the dual-chain traversal.`,
+          'win'
+        );
+        addChatMessage(
+          'AI Collaborator',
+          `Incredible containment! Both MZMO dual chains are 100% trapped inside our shared lattice (${state.userPatternScore} pattern pts). That geometry was textbook!`,
+          'ai'
+        );
+      } else if (sealedNotice.length > 0) {
+        addChatMessage('AI Collaborator', `${sealedNotice.join(' ')} Keep extending your pattern to seal the remaining chain!`, 'ai');
+      }
+    }
+
+    // --- AI Pattern-Driven Placement (2 blocks per turn) ---
+    function performAiTurn() {
+      if (state.phase !== 'ai') return;
+
+      const aiMotifs = [];
+      for (let moveNum = 0; moveNum < 2; moveNum++) {
+        let bestCell = null;
+        let bestTotalScore = -Infinity;
+        let bestAnalysis = null;
+
+        const headA = state.chainA[state.chainA.length - 1];
+        const headB = state.chainB[state.chainB.length - 1];
+
+        for (let y = 0; y < GRID_SIZE; y++) {
+          for (let x = 0; x < GRID_SIZE; x++) {
+            if (isCenterSquare(x, y)) continue;
+            if (state.board[y][x].block) continue;
+
+            const analysis = analyzeMovePattern(x, y, 'ai');
+            const distA = Math.hypot(x - headA.x, y - headA.y);
+            const distB = Math.hypot(x - headB.x, y - headB.y);
+            const interceptBonus = (distA <= 2.4 ? 18 : 0) + (distB <= 2.4 ? 18 : 0);
+
+            const total = analysis.score + interceptBonus + Math.random() * 2.5;
+            if (total > bestTotalScore) {
+              bestTotalScore = total;
+              bestCell = { x, y };
+              bestAnalysis = analysis;
+            }
+          }
+        }
+
+        if (bestCell) {
+          state.board[bestCell.y][bestCell.x].block = 'ai';
+          state.aiPatternScore += bestAnalysis.score;
+          aiMotifs.push(bestAnalysis.motifs[0]);
+          checkChainIntercept(bestCell.x, bestCell.y);
+        }
+      }
+
+      addChatMessage(
+        'AI Collaborator',
+        `I placed 2 pattern blocks (${aiMotifs.join(' + ')}) to reinforce our containment geometry!`,
+        'ai'
+      );
+
+      advanceDualChains();
+
+      if (state.phase !== 'gameover') {
+        state.turn += 1;
+        state.phase = 'user';
+        state.userMovesLeft = 2;
+      }
+      updateUI();
+    }
+
+    // --- Positive AI Feedback for Player Moves ---
+    function generatePositiveFeedback(x, y, analysis, intercepted, remainingMoves) {
+      const topMotif = analysis.motifs[0];
+      const secondMotif = analysis.motifs[1] ? ` with ${analysis.motifs[1]}` : '';
+
+      const openers = [
+        `Great spatial move!`,
+        `Clean geometric placement!`,
+        `Sharp pattern instinct!`,
+        `Awesome structural read!`
+      ];
+      const opener = openers[(x + y + state.turn) % openers.length];
+
+      const interceptLine = intercepted
+        ? ` Direct hit—your block intercepted a hidden chain vector and revealed its path!`
+        : '';
+
+      const follow = remainingMoves === 1
+        ? `You built a ${topMotif}${secondMotif} (+${analysis.score} pts). 1 block left this turn!`
+        : `That locks in a ${topMotif}${secondMotif} (+${analysis.score} pts). My turn to analyze and place 2 blocks!`;
+
+      addChatMessage('AI Collaborator', `${opener}${interceptLine} ${follow}`, 'ai');
+    }
+
+    // --- Handle User Click ---
+    canvas.addEventListener('click', (e) => {
+      if (state.phase !== 'user' || state.userMovesLeft <= 0 || state.peekChainsOnly) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const cellPx = canvas.width / GRID_SIZE;
+      const gx = Math.floor(((e.clientX - rect.left) * (canvas.width / rect.width)) / cellPx);
+      const gy = Math.floor(((e.clientY - rect.top) * (canvas.height / rect.height)) / cellPx);
+
+      if (gx < 0 || gx >= GRID_SIZE || gy < 0 || gy >= GRID_SIZE) return;
+
+      if (isCenterSquare(gx, gy)) {
+        addChatMessage(
+          'AI Collaborator',
+          `That square is inside the unknown 4×4 center core! Place your block on any of the outer intermediate squares around it.`,
+          'ai'
+        );
+        return;
+      }
+
+      if (state.board[gy][gx].block) {
+        addChatMessage(
+          'AI Collaborator',
+          `That outer square already has a persistent block—choose an open intermediate square to extend your pattern!`,
+          'ai'
+        );
+        return;
+      }
+
+      state.board[gy][gx].block = 'user';
+      const analysis = analyzeMovePattern(gx, gy, 'user');
+      state.userPatternScore += analysis.score;
+      state.userMovesLeft -= 1;
+
+      const intercepted = checkChainIntercept(gx, gy);
+      generatePositiveFeedback(gx, gy, analysis, intercepted, state.userMovesLeft);
+      updateUI();
+
+      if (state.userMovesLeft === 0) {
+        state.phase = 'ai';
+        updateUI();
+        setTimeout(performAiTurn, 420);
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const cellPx = canvas.width / GRID_SIZE;
+      const gx = Math.floor(((e.clientX - rect.left) * (canvas.width / rect.width)) / cellPx);
+      const gy = Math.floor(((e.clientY - rect.top) * (canvas.height / rect.height)) / cellPx);
+      if (gx >= 0 && gx < GRID_SIZE && gy >= 0 && gy < GRID_SIZE) {
+        state.hoverCell = { x: gx, y: gy };
+      } else {
+        state.hoverCell = null;
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      state.hoverCell = null;
+    });
+
+    // --- Initialize Match (AI password stays completely hidden in memory) ---
+    async function initMatch() {
+      const userPass = document.getElementById('inpUserPass').value.trim() || 'UserSeed';
+      state.aiSecretPassword = generateHiddenAiSecret();
+
+      const hex = await sha256Hex(`${userPass}::${state.aiSecretPassword}`);
+
+      const ax = CORE_MIN + (parseInt(hex.slice(0, 4), 16) % 4);
+      const ay = CORE_MIN + (parseInt(hex.slice(4, 8), 16) % 4);
+      let bx = CORE_MIN + (parseInt(hex.slice(8, 12), 16) % 4);
+      let by = CORE_MIN + (parseInt(hex.slice(12, 16), 16) % 4);
+      if (ax === bx && ay === by) {
+        bx = CORE_MIN + ((bx - CORE_MIN + 2) % 4);
+        by = CORE_MIN + ((by - CORE_MIN + 1) % 4);
+      }
+
+      state.board = [];
+      for (let y = 0; y < GRID_SIZE; y++) {
+        const row = [];
+        for (let x = 0; x < GRID_SIZE; x++) {
+          row.push({
+            x,
+            y,
+            z: morton2D(x, y),
+            center: isCenterSquare(x, y),
+            block: null
+          });
+        }
+        state.board.push(row);
+      }
+
+      state.turn = 1;
+      state.phase = 'user';
+      state.outcome = null;
+      state.outcomeSummary = '';
+      state.userMovesLeft = 2;
+      state.userPatternScore = 0;
+      state.aiPatternScore = 0;
+      state.peekChainsOnly = false;
+      btnPeek.classList.remove('active');
+      btnPeek.textContent = 'Peek Chains Only';
+
+      state.chainA = [{ x: ax, y: ay, z: morton2D(ax, ay) }];
+      state.chainB = [{ x: bx, y: by, z: morton2D(bx, by) }];
+      state.chainAActive = true;
+      state.chainBActive = true;
+      state.revealedSegments = [];
+
+      hashBadge.textContent = `Dual-Seed SHA-256 Locked (AI Secret Hidden)`;
+
+      chatBox.innerHTML = '';
+      addChatMessage(
+        'System',
+        `Your password and the AI's hidden password have been combined and hashed. Neither chain is shown until your blocks intercept them!`,
+        'sys'
+      );
+      addChatMessage(
+        'AI Collaborator',
+        `Ready! I've locked in my secret seed. Place 2 blocks anywhere in the outer squares around the unknown 4×4 center core—when you intercept a chain or form strong patterns, I'll cheer you on and build with you!`,
+        'ai'
+      );
+      updateUI();
+    }
+
+    function updateUI() {
+      const turnBadge = document.getElementById('turnBadge');
+      if (state.peekChainsOnly) {
+        turnBadge.textContent = `Peeking Raw Chains Only (Grid Hidden)`;
+      } else if (state.phase === 'user') {
+        turnBadge.textContent = `Your Turn: ${state.userMovesLeft} Block${state.userMovesLeft === 1 ? '' : 's'} Left`;
+      } else if (state.phase === 'ai') {
+        turnBadge.textContent = `AI Pattern Engine Placing...`;
+      } else if (state.outcome === 'win') {
+        turnBadge.textContent = `You Win — Dual Chains Sealed!`;
+      } else {
+        turnBadge.textContent = `You Lost — Perimeter Breached`;
+      }
+
+      document.getElementById('statTurn').textContent = `T${state.turn} (${state.userMovesLeft}/2)`;
+      document.getElementById('statUserPattern').textContent = `${state.userPatternScore} pts`;
+      document.getElementById('statAiPattern').textContent = `${state.aiPatternScore} pts`;
+
+      const sealedCount = (state.chainAActive ? 0 : 1) + (state.chainBActive ? 0 : 1);
+      document.getElementById('statContain').textContent = `${sealedCount} / 2`;
+    }
+
+    // --- Canvas Renderer ---
+    function render(now) {
+      fitCanvasToViewport();
+      const dt = (now - state.lastFrame) / 1000;
+      state.lastFrame = now;
+      state.animTime += dt;
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const cellPx = W / GRID_SIZE;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // PEEK MODE: Show ONLY raw chain polylines on a pitch-black void—no grid lines, no coordinates, no center box, no blocks!
+      if (state.peekChainsOnly) {
+        function drawRawChainOnly(chain, color) {
+          if (!chain || chain.length === 0) return;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          chain.forEach((pt, idx) => {
+            const cx = pt.x * cellPx + cellPx / 2;
+            const cy = pt.y * cellPx + cellPx / 2;
+            if (idx === 0) ctx.moveTo(cx, cy);
+            else ctx.lineTo(cx, cy);
+          });
+          ctx.stroke();
+
+          const start = chain[0];
+          const head = chain[chain.length - 1];
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(start.x * cellPx + cellPx / 2, start.y * cellPx + cellPx / 2, 4, 0, Math.PI * 2);
+          ctx.arc(head.x * cellPx + cellPx / 2, head.y * cellPx + cellPx / 2, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawRawChainOnly(state.chainA, '#14f195');
+        drawRawChainOnly(state.chainB, '#ffb800');
+
+        requestAnimationFrame(render);
+        return;
+      }
+
+      // NORMAL BOARD MODE: Draw 16x16 small squares
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          const cell = state.board[y][x];
+          const px = x * cellPx;
+          const py = y * cellPx;
+
+          if (cell.center) {
+            ctx.fillStyle = '#140c29';
+          } else {
+            ctx.fillStyle = (x + y) % 2 === 0 ? '#080c17' : '#0b101e';
+          }
+          ctx.fillRect(px, py, cellPx, cellPx);
+
+          // Hover highlight
+          if (
+            state.hoverCell &&
+            state.hoverCell.x === x &&
+            state.hoverCell.y === y &&
+            !cell.center &&
+            !cell.block &&
+            state.phase === 'user'
+          ) {
+            ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
+            ctx.fillRect(px + 1, py + 1, cellPx - 2, cellPx - 2);
+          }
+
+          ctx.strokeStyle = cell.center ? 'rgba(176, 66, 255, 0.22)' : '#171f36';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, cellPx, cellPx);
+
+          // Draw Persistent Blocks
+          if (cell.block === 'user') {
+            ctx.fillStyle = 'rgba(0, 240, 255, 0.28)';
+            ctx.strokeStyle = '#00f0ff';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(px + 3, py + 3, cellPx - 6, cellPx - 6, 4);
+            ctx.fill();
+            ctx.stroke();
+          } else if (cell.block === 'ai') {
+            ctx.fillStyle = 'rgba(176, 66, 255, 0.30)';
+            ctx.strokeStyle = '#b042ff';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(px + 3, py + 3, cellPx - 6, cellPx - 6, 4);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Draw Revealed Chain Intercepts (or full chains once match finishes)
+      state.revealedSegments.forEach((seg) => {
+        ctx.strokeStyle = seg.chain === 'A' ? '#14f195' : '#ffb800';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(seg.fromX * cellPx + cellPx / 2, seg.fromY * cellPx + cellPx / 2);
+        ctx.lineTo(seg.toX * cellPx + cellPx / 2, seg.toY * cellPx + cellPx / 2);
+        ctx.stroke();
+
+        if (seg.blocked) {
+          ctx.fillStyle = '#ff3b6b';
+          ctx.beginPath();
+          ctx.arc(seg.toX * cellPx + cellPx / 2, seg.toY * cellPx + cellPx / 2, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Unknown 4x4 Center Core Border & Label (obscured while match is active)
+      const coreX = CORE_MIN * cellPx;
+      const coreY = CORE_MIN * cellPx;
+      const coreW = (CORE_MAX - CORE_MIN + 1) * cellPx;
+
+      if (state.phase !== 'gameover') {
+        ctx.fillStyle = 'rgba(15, 9, 32, 0.82)';
+        ctx.fillRect(coreX + 1, coreY + 1, coreW - 2, coreW - 2);
+      }
+
+      ctx.strokeStyle = '#b042ff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(coreX, coreY, coreW, coreW);
+      ctx.setLineDash([]);
+
+      if (state.phase !== 'gameover') {
+        ctx.fillStyle = '#d8b4fe';
+        ctx.font = `bold ${Math.max(9, Math.floor(cellPx * 0.36))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText('UNKNOWN', coreX + coreW / 2, coreY + coreW / 2 - 2);
+        ctx.fillText('4x4 CORE', coreX + coreW / 2, coreY + coreW / 2 + 10);
+      }
+
+      // Draw "You Win" or "You Lost" Banner directly on the Board when Match Finishes
+      if (state.phase === 'gameover' && state.outcome) {
+        const isWin = state.outcome === 'win';
+        const accent = isWin ? '#14f195' : '#ff3b6b';
+        const bgOverlay = isWin ? 'rgba(6, 22, 18, 0.84)' : 'rgba(26, 7, 14, 0.84)';
+
+        const bannerW = Math.min(W * 0.78, 340);
+        const bannerH = 92;
+        const bx = (W - bannerW) / 2;
+        const by = (H - bannerH) / 2;
+
+        ctx.fillStyle = bgOverlay;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bannerW, bannerH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        ctx.font = `bold ${Math.max(22, Math.floor(W * 0.068))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(isWin ? 'You Win' : 'You Lost', W / 2, by + 44);
+
+        ctx.fillStyle = '#e8edff';
+        ctx.font = `bold ${Math.max(10, Math.floor(W * 0.025))}px monospace`;
+        ctx.fillText(state.outcomeSummary, W / 2, by + 68);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // --- Chat Box Interaction ---
+    function handleUserChat() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+      chatInput.value = '';
+      addChatMessage('You', text, 'user');
+
+      const lower = text.toLowerCase();
+      let reply = '';
+      if (lower.includes('lost') || lower.includes('why') || lower.includes('how')) {
+        if (state.outcome === 'loss') {
+          reply = `You lost because ${state.outcomeSummary}—an unblocked diagonal or orthogonal corridor let that chain advance to the outer border. Check the full revealed path on the board to see where it slipped through!`;
+        } else if (state.outcome === 'win') {
+          reply = `You won because both Chain A and Chain B were boxed in with zero valid middle-out Morton Z-order neighbors left!`;
+        } else {
+          reply = `To win, seal off all 8-way neighbor steps for both chains before either reaches row/col 0 or 15!`;
+        }
+      } else if (lower.includes('password') || lower.includes('secret')) {
+        reply = `My seed password stays strictly private so the combined SHA-256 origin in the center 4×4 core remains unbiased and unpredictable!`;
+      } else if (lower.includes('peek') || lower.includes('chain') || lower.includes('morton')) {
+        reply = `Chains stay completely hidden until one of our blocks intercepts them—or when you toggle "Peek Chains Only," which shows pure unreferenced chain vectors without grid squares or coordinates!`;
+      } else if (lower.includes('pattern') || lower.includes('strategy') || lower.includes('tip')) {
+        reply = `You have ${state.userPatternScore} pattern pts! Building symmetric walls or L-corners around the ring outside the 4×4 core increases your pattern score and intercepts both chains faster.`;
+      } else {
+        reply = `You're doing great (${state.userPatternScore} pattern pts)! Keep connecting your 2 blocks per turn with the persistent blocks on the board to trap both chains.`;
+      }
+
+      setTimeout(() => addChatMessage('AI Collaborator', reply, 'ai'), 240);
+    }
+
+    document.getElementById('btnStartHash').addEventListener('click', initMatch);
+
+    btnPeek.addEventListener('click', () => {
+      state.peekChainsOnly = !state.peekChainsOnly;
+      btnPeek.classList.toggle('active', state.peekChainsOnly);
+      btnPeek.textContent = state.peekChainsOnly ? 'Exit Chain Peek' : 'Peek Chains Only';
+      updateUI();
+    });
+
+    document.getElementById('btnSendChat').addEventListener('click', handleUserChat);
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleUserChat();
+    });
+
+    // Boot
+    fitCanvasToViewport();
+    initMatch();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

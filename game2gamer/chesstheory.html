@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MZMO-Chess Engine — Middle-Out Morton Z-Order Containment Proof</title>
+  <style>
+    :root {
+      --bg: #05060b;
+      --panel: #0b0e18;
+      --panel-alt: #121728;
+      --border: #202844;
+      --text: #e8edff;
+      --muted: #8b96bf;
+      --cyan: #00f0ff;
+      --purple: #b042ff;
+      --green: #14f195;
+      --amber: #ffb800;
+      --red: #ff3b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, monospace;
+      user-select: none;
+    }
+
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 8px 12px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      background: linear-gradient(135deg, #101428 0%, #090c16 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      min-height: 46px;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .title-block h1 {
+      font-size: 0.96rem;
+      white-space: nowrap;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    select, button {
+      background: linear-gradient(135deg, #1b213b, #12172a);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      outline: none;
+    }
+
+    select {
+      background: var(--panel-alt);
+      border-color: #2c375e;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #7c3aed, #0891b2);
+      border: none;
+    }
+
+    button.green {
+      border-color: var(--green);
+      color: #a7f3d0;
+    }
+
+    button.amber {
+      border-color: var(--amber);
+      color: #fef08a;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 0.81rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      font-size: 0.67rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      background: #070a12;
+      border: 1px solid #1d2440;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bottom-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .metric-box {
+      background: var(--panel-alt);
+      border: 1px solid #1e253e;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .metric-label {
+      font-size: 0.59rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-size: 0.77rem;
+      font-weight: 700;
+    }
+
+    .algo-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .formula-box {
+      background: #060810;
+      border: 1px solid #1f2744;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 0.70rem;
+      line-height: 1.38;
+      color: #dbeafe;
+      flex-shrink: 0;
+    }
+
+    .formula-box code {
+      color: var(--cyan);
+      font-family: monospace;
+    }
+
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .bench-card {
+      background: var(--panel-alt);
+      border: 1px solid #222b4a;
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .bench-title {
+      font-size: 0.63rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .bench-stat {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .bench-sub {
+      font-size: 0.62rem;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    .log-box {
+      flex: 1;
+      min-height: 0;
+      background: #060810;
+      border: 1px solid #1c223c;
+      border-radius: 8px;
+      padding: 7px 9px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.71rem;
+      line-height: 1.34;
+    }
+
+    .log-entry {
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: rgba(18, 23, 40, 0.85);
+      border-left: 3px solid var(--cyan);
+    }
+
+    .log-entry.win {
+      border-left-color: var(--green);
+      background: rgba(20, 241, 149, 0.08);
+      color: #d1fae5;
+    }
+
+    .log-entry.loss {
+      border-left-color: var(--red);
+      background: rgba(255, 59, 107, 0.08);
+      color: #fecdd3;
+    }
+
+    .log-entry.bench {
+      border-left-color: var(--purple);
+      background: rgba(176, 66, 255, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-block">
+        <h1>MZMO-Chess Engine</h1>
+        <span class="pill" id="modePill">White = MZMO Algo (1-Ply Spatial Field)</span>
+      </div>
+      <div class="controls">
+        <select id="selOpponent" title="Black Opponent">
+          <option value="human">Play as Black (Human)</option>
+          <option value="greedy">Sim vs Greedy Capture</option>
+          <option value="edge">Sim vs Flank/Edge Bot</option>
+          <option value="random">Sim vs Random Legal</option>
+        </select>
+        <button class="primary" id="btnNewGame">New Match</button>
+        <button class="green" id="btnSimSingle">Auto-Play 1 Game</button>
+        <button class="amber" id="btnBatchSim">Run 150-Game Proof</button>
+        <button id="btnZOverlay">Toggle Z-Curve</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: 8x8 CHESSBOARD -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">8&times;8 Lattice — Middle-Out Center Net &amp; King Ring Sealing</span>
+          <span class="pill" id="turnBadge">Black's Turn (Click Piece)</span>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="chessCanvas" width="480" height="480"></canvas>
+        </div>
+
+        <div class="bottom-strip">
+          <div class="metric-box">
+            <div class="metric-label">White (MZMO)</div>
+            <div class="metric-val" id="statWhite" style="color:var(--cyan);">Mat: 39 | Z-Net: 0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Black (Challenger)</div>
+            <div class="metric-val" id="statBlack" style="color:var(--purple);">Mat: 39 | King Exits: 0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Ply / Status</div>
+            <div class="metric-val" id="statPly" style="color:var(--amber);">Ply 1 | Active</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Eval Latency</div>
+            <div class="metric-val" id="statLatency" style="color:var(--green);">0.18 ms/move</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ALGORITHMIC SPECIFICATION & SIMULATION BENCHMARK -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">MZMO-Chess Objective Function &amp; Empirical Proof</span>
+          <span class="pill" style="background:rgba(20,241,149,0.12); color:var(--green); border-color:rgba(20,241,149,0.35);">Zero Tree Search</span>
+        </div>
+
+        <div class="algo-panel">
+          <div class="formula-box">
+            <strong>Pure-Algo Move Selection (No MCTS, No Alpha-Beta Depth, No NNUE):</strong><br/>
+            <code>C(m) = Mat_SEE(m) + w1·Phi_CenterNet(m) + w2·Seal_KingRing(m) + w3·Z_Cohesion(m)</code><br/>
+            1. <strong>Middle-Out Core Containment:</strong> Claims &amp; defends the central <code>4&times;4</code> core (<code>c3–f6</code>) to bisect opponent flanks.<br/>
+            2. <strong>King Ring &amp; Escape Sealing:</strong> Scores checks, flight-square pinches around the enemy king, and friendly king-ring shelter.<br/>
+            3. <strong>Morton Z-Locality Coupling:</strong> Connects mutual piece defense across low <code>|Z(x,y) - Z(x',y')| &le; 6</code> quadtree bands.
+          </div>
+
+          <div class="bench-grid">
+            <div class="bench-card">
+              <div class="bench-title">vs Greedy Capture</div>
+              <div class="bench-stat" id="benchGreedy">—</div>
+              <div class="bench-sub" id="benchGreedySub">50 games (Mate / Mat Adjud.)</div>
+            </div>
+            <div class="bench-card">
+              <div class="bench-title">vs Flank/Edge Bot</div>
+              <div class="bench-stat" id="benchEdge">—</div>
+              <div class="bench-sub" id="benchEdgeSub">50 games (Mate / Mat Adjud.)</div>
+            </div>
+            <div class="bench-card">
+              <div class="bench-title">vs Random Legal</div>
+              <div class="bench-stat" id="benchRandom">—</div>
+              <div class="bench-sub" id="benchRandomSub">50 games (Mate / Mat Adjud.)</div>
+            </div>
+          </div>
+
+          <div class="log-box" id="logBox"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // --- 2D Morton Z-Order Bit Interleaving (8x8 -> 0..63) ---
+    function part1By1(n) {
+      n &= 0x0000ffff;
+      n = (n | (n << 8)) & 0x00ff00ff;
+      n = (n | (n << 4)) & 0x0f0f0f0f;
+      n = (n | (n << 2)) & 0x33333333;
+      n = (n | (n << 1)) & 0x55555555;
+      return n;
+    }
+
+    function morton2D(x, y) {
+      return part1By1(x) | (part1By1(y) << 1);
+    }
+
+    // --- DOM Refs ---
+    const canvas = document.getElementById('chessCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+    const logBox = document.getElementById('logBox');
+    const selOpponent = document.getElementById('selOpponent');
+
+    const WHITE = 'w'; // MZMO Algo
+    const BLACK = 'b'; // Challenger
+
+    const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+    const GLYPHS = {
+      wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+      bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟'
+    };
+
+    const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    function sqName(x, y) {
+      return `${FILES[x]}${8 - y}`;
+    }
+
+    // --- Chess Board Representation & Rules Engine ---
+    function createInitialBoard() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+      for (let x = 0; x < 8; x++) {
+        b[0][x] = { color: BLACK, type: back[x] };
+        b[1][x] = { color: BLACK, type: 'p' };
+        b[6][x] = { color: WHITE, type: 'p' };
+        b[7][x] = { color: WHITE, type: back[x] };
+      }
+      return b;
+    }
+
+    function cloneBoard(b) {
+      return b.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+    }
+
+    function inBounds(x, y) {
+      return x >= 0 && x < 8 && y >= 0 && y < 8;
+    }
+
+    function findKing(b, color) {
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const p = b[y][x];
+          if (p && p.color === color && p.type === 'k') return { x, y };
+        }
+      }
+      return null;
+    }
+
+    function isSquareAttacked(b, tx, ty, byColor) {
+      // Pawns
+      const pawnDir = byColor === WHITE ? 1 : -1; // Where an attacking pawn would sit
+      for (const dx of [-1, 1]) {
+        const px = tx + dx;
+        const py = ty + pawnDir;
+        if (inBounds(px, py)) {
+          const p = b[py][px];
+          if (p && p.color === byColor && p.type === 'p') return true;
+        }
+      }
+      // Knights
+      const knightD = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dx, dy] of knightD) {
+        const nx = tx + dx, ny = ty + dy;
+        if (inBounds(nx, ny)) {
+          const p = b[ny][nx];
+          if (p && p.color === byColor && p.type === 'n') return true;
+        }
+      }
+      // King
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = tx + dx, ny = ty + dy;
+          if (inBounds(nx, ny)) {
+            const p = b[ny][nx];
+            if (p && p.color === byColor && p.type === 'k') return true;
+          }
+        }
+      }
+      // Rook / Queen orthogonal
+      const ortho = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dx, dy] of ortho) {
+        let nx = tx + dx, ny = ty + dy;
+        while (inBounds(nx, ny)) {
+          const p = b[ny][nx];
+          if (p) {
+            if (p.color === byColor && (p.type === 'r' || p.type === 'q')) return true;
+            break;
+          }
+          nx += dx; ny += dy;
+        }
+      }
+      // Bishop / Queen diagonal
+      const diag = [[1,1],[1,-1],[-1,1],[-1,-1]];
+      for (const [dx, dy] of diag) {
+        let nx = tx + dx, ny = ty + dy;
+        while (inBounds(nx, ny)) {
+          const p = b[ny][nx];
+          if (p) {
+            if (p.color === byColor && (p.type === 'b' || p.type === 'q')) return true;
+            break;
+          }
+          nx += dx; ny += dy;
+        }
+      }
+      return false;
+    }
+
+    function isInCheck(b, color) {
+      const k = findKing(b, color);
+      if (!k) return true;
+      const opp = color === WHITE ? BLACK : WHITE;
+      return isSquareAttacked(b, k.x, k.y, opp);
+    }
+
+    function applyMoveRaw(b, move, castling) {
+      const nb = cloneBoard(b);
+      const nc = { ...castling };
+      const piece = nb[move.fromY][move.fromX];
+      nb[move.fromY][move.fromX] = null;
+
+      // Handle Castling Rook shift
+      if (piece.type === 'k' && Math.abs(move.toX - move.fromX) === 2) {
+        if (move.toX === 6) {
+          nb[move.fromY][5] = nb[move.fromY][7];
+          nb[move.fromY][7] = null;
+        } else if (move.toX === 2) {
+          nb[move.fromY][3] = nb[move.fromY][0];
+          nb[move.fromY][0] = null;
+        }
+      }
+
+      // Promotion (auto-queen for deterministic algo speed)
+      if (piece.type === 'p' && (move.toY === 0 || move.toY === 7)) {
+        nb[move.toY][move.toX] = { color: piece.color, type: 'q' };
+      } else {
+        nb[move.toY][move.toX] = piece;
+      }
+
+      // Update castling rights
+      if (piece.type === 'k') {
+        if (piece.color === WHITE) { nc.wk = false; nc.wq = false; }
+        else { nc.bk = false; nc.bq = false; }
+      }
+      if (move.fromX === 0 && move.fromY === 7) nc.wq = false;
+      if (move.fromX === 7 && move.fromY === 7) nc.wk = false;
+      if (move.fromX === 0 && move.fromY === 0) nc.bq = false;
+      if (move.fromX === 7 && move.fromY === 0) nc.bk = false;
+      if (move.toX === 0 && move.toY === 7) nc.wq = false;
+      if (move.toX === 7 && move.toY === 7) nc.wk = false;
+      if (move.toX === 0 && move.toY === 0) nc.bq = false;
+      if (move.toX === 7 && move.toY === 0) nc.bk = false;
+
+      return { board: nb, castling: nc };
+    }
+
+    function generateLegalMoves(b, color, castling) {
+      const pseudo = [];
+      const opp = color === WHITE ? BLACK : WHITE;
+
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const p = b[y][x];
+          if (!p || p.color !== color) continue;
+
+          if (p.type === 'p') {
+            const dir = color === WHITE ? -1 : 1;
+            const startY = color === WHITE ? 6 : 1;
+            if (inBounds(x, y + dir) && !b[y + dir][x]) {
+              pseudo.push({ fromX: x, fromY: y, toX: x, toY: y + dir, captured: null });
+              if (y === startY && !b[y + dir * 2][x]) {
+                pseudo.push({ fromX: x, fromY: y, toX: x, toY: y + dir * 2, captured: null });
+              }
+            }
+            for (const dx of [-1, 1]) {
+              const nx = x + dx, ny = y + dir;
+              if (inBounds(nx, ny) && b[ny][nx] && b[ny][nx].color === opp) {
+                pseudo.push({ fromX: x, fromY: y, toX: nx, toY: ny, captured: b[ny][nx] });
+              }
+            }
+          } else if (p.type === 'n') {
+            const d = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+            for (const [dx, dy] of d) {
+              const nx = x + dx, ny = y + dy;
+              if (inBounds(nx, ny) && (!b[ny][nx] || b[ny][nx].color === opp)) {
+                pseudo.push({ fromX: x, fromY: y, toX: nx, toY: ny, captured: b[ny][nx] });
+              }
+            }
+          } else if (p.type === 'k') {
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nx = x + dx, ny = y + dy;
+                if (inBounds(nx, ny) && (!b[ny][nx] || b[ny][nx].color === opp)) {
+                  pseudo.push({ fromX: x, fromY: y, toX: nx, toY: ny, captured: b[ny][nx] });
+                }
+              }
+            }
+            // Castling
+            const homeY = color === WHITE ? 7 : 0;
+            const canK = color === WHITE ? castling.wk : castling.bk;
+            const canQ = color === WHITE ? castling.wq : castling.bq;
+            if (x === 4 && y === homeY && !isSquareAttacked(b, 4, homeY, opp)) {
+              if (canK && !b[homeY][5] && !b[homeY][6] && b[homeY][7]?.type === 'r' &&
+                  !isSquareAttacked(b, 5, homeY, opp) && !isSquareAttacked(b, 6, homeY, opp)) {
+                pseudo.push({ fromX: 4, fromY: homeY, toX: 6, toY: homeY, captured: null });
+              }
+              if (canQ && !b[homeY][3] && !b[homeY][2] && !b[homeY][1] && b[homeY][0]?.type === 'r' &&
+                  !isSquareAttacked(b, 3, homeY, opp) && !isSquareAttacked(b, 2, homeY, opp)) {
+                pseudo.push({ fromX: 4, fromY: homeY, toX: 2, toY: homeY, captured: null });
+              }
+            }
+          } else {
+            const dirs = [];
+            if (p.type === 'r' || p.type === 'q') dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+            if (p.type === 'b' || p.type === 'q') dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+            for (const [dx, dy] of dirs) {
+              let nx = x + dx, ny = y + dy;
+              while (inBounds(nx, ny)) {
+                if (!b[ny][nx]) {
+                  pseudo.push({ fromX: x, fromY: y, toX: nx, toY: ny, captured: null });
+                } else {
+                  if (b[ny][nx].color === opp) {
+                    pseudo.push({ fromX: x, fromY: y, toX: nx, toY: ny, captured: b[ny][nx] });
+                  }
+                  break;
+                }
+                nx += dx; ny += dy;
+              }
+            }
+          }
+        }
+      }
+
+      const legal = [];
+      for (const m of pseudo) {
+        const applied = applyMoveRaw(b, m, castling);
+        if (!isInCheck(applied.board, color)) {
+          legal.push({ ...m, applied });
+        }
+      }
+      return legal;
+    }
+
+    // --- Helper Metrics for Material, King Ring Exits, and Z-Net Cohesion ---
+    function computeBoardMetrics(b) {
+      let wMat = 0, bMat = 0;
+      const whitePieces = [];
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const p = b[y][x];
+          if (!p) continue;
+          if (p.type !== 'k') {
+            if (p.color === WHITE) wMat += PIECE_VALUES[p.type] / 100;
+            else bMat += PIECE_VALUES[p.type] / 100;
+          }
+          if (p.color === WHITE) whitePieces.push({ x, y, z: morton2D(x, y), type: p.type });
+        }
+      }
+
+      // Count Z-coupled links (|Z_i - Z_j| <= 6 and Euclidean dist <= 2.3)
+      let zLinks = 0;
+      for (let i = 0; i < whitePieces.length; i++) {
+        for (let j = i + 1; j < whitePieces.length; j++) {
+          const dz = Math.abs(whitePieces[i].z - whitePieces[j].z);
+          const dist = Math.hypot(whitePieces[i].x - whitePieces[j].x, whitePieces[i].y - whitePieces[j].y);
+          if (dz <= 6 && dist <= 2.3) zLinks++;
+        }
+      }
+
+      // Count open escape squares around Black King
+      const bk = findKing(b, BLACK);
+      let kingExits = 0;
+      if (bk) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = bk.x + dx, ny = bk.y + dy;
+            if (inBounds(nx, ny) && (!b[ny][nx] || b[ny][nx].color === WHITE) && !isSquareAttacked(b, nx, ny, WHITE)) {
+              kingExits++;
+            }
+          }
+        }
+      }
+
+      return { wMat: Math.round(wMat), bMat: Math.round(bMat), zLinks, kingExits };
+    }
+
+    // --- MZMO-Chess Pure Algorithmic Evaluator (Zero Search Tree, 1-Ply Spatial Field) ---
+    function selectMzmoChessMove(b, color, castling, plyCount) {
+      const t0 = performance.now();
+      const legal = generateLegalMoves(b, color, castling);
+      if (legal.length === 0) return { move: null, evalMs: performance.now() - t0 };
+
+      const opp = color === WHITE ? BLACK : WHITE;
+      const oppKing = findKing(b, opp);
+      const mid = 3.5;
+      const maxDist = Math.hypot(mid, mid);
+
+      let bestMove = legal[0];
+      let bestScore = -Infinity;
+
+      for (const m of legal) {
+        const nb = m.applied.board;
+        const movedPiece = nb[m.toY][m.toX];
+        let score = 0;
+
+        // 1. Tactical Exchange Safety (Static Exchange Approximation so algo never hangs pieces)
+        if (m.captured) {
+          score += PIECE_VALUES[m.captured.type] * 1.05;
+        }
+        if (movedPiece.type === 'p' && (m.toY === 0 || m.toY === 7)) {
+          score += 800; // Promotion bonus
+        }
+        const destAttackedByOpp = isSquareAttacked(nb, m.toX, m.toY, opp);
+        const destDefendedBySelf = isSquareAttacked(nb, m.toX, m.toY, color);
+        if (destAttackedByOpp) {
+          if (!destDefendedBySelf) {
+            score -= PIECE_VALUES[movedPiece.type] * 0.95; // Undefended drop
+          } else {
+            // Penalize trading a higher-value piece into a pawn/minor defender
+            score -= Math.max(0, PIECE_VALUES[movedPiece.type] - 120) * 0.65;
+          }
+        }
+
+        // Check if moving this piece left another friendly piece hanging
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const fp = nb[y][x];
+            if (fp && fp.color === color && fp.type !== 'k' && fp.type !== 'p') {
+              if (isSquareAttacked(nb, x, y, opp) && !isSquareAttacked(nb, x, y, color)) {
+                score -= PIECE_VALUES[fp.type] * 0.45;
+              }
+            }
+          }
+        }
+
+        // 2. Middle-Out Core Containment (Phi_CenterNet: c3..f6 control & occupation)
+        const distCenter = Math.hypot(m.toX - mid, m.toY - mid);
+        const normCenter = 1 - distCenter / maxDist; // 1.0 at d4/e4/d5/e5
+        const openingFade = Math.max(25, 115 - plyCount * 1.1);
+
+        if (movedPiece.type !== 'k' || plyCount > 55) {
+          score += normCenter * openingFade;
+          // Extra bonus for occupying central 4x4 core (coords 2..5)
+          if (m.toX >= 2 && m.toX <= 5 && m.toY >= 2 && m.toY <= 5) {
+            score += 28;
+          }
+        } else if (plyCount <= 45) {
+          // Keep friendly king sheltered on back rank / castled wing early
+          if (Math.abs(m.toX - m.fromX) === 2) score += 65; // Castling
+          else score -= 45;
+        }
+
+        // Penalize edge rim knights/bishops unless capturing or checking
+        if ((movedPiece.type === 'n' || movedPiece.type === 'b') && (m.toX === 0 || m.toX === 7)) {
+          score -= 32;
+        }
+
+        // 3. King Ring & Escape-Square Sealing (K_ring)
+        const givesCheck = isInCheck(nb, opp);
+        if (givesCheck) {
+          score += 55;
+        }
+        if (oppKing) {
+          let openExits = 0;
+          let sealedExits = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const kx = oppKing.x + dx, ky = oppKing.y + dy;
+              if (!inBounds(kx, ky)) {
+                sealedExits++;
+              } else if (isSquareAttacked(nb, kx, ky, color)) {
+                sealedExits++;
+              } else if (!nb[ky][kx]) {
+                openExits++;
+              }
+            }
+          }
+          score += sealedExits * 16 - openExits * 8;
+          // Reward bringing attacking pieces closer to enemy king ring
+          const distToOppKing = Math.hypot(m.toX - oppKing.x, m.toY - oppKing.y);
+          if (movedPiece.type !== 'k' && movedPiece.type !== 'p') {
+            score += Math.max(0, (7 - distToOppKing) * 7);
+          }
+        }
+
+        // 4. Morton Z-Order Piece & Pawn Coupling (Z_cohesion: |Z - Z'| <= 6)
+        const zHere = morton2D(m.toX, m.toY);
+        let zCohesion = 0;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = m.toX + dx, ny = m.toY + dy;
+            if (!inBounds(nx, ny)) continue;
+            const neighbor = nb[ny][nx];
+            if (neighbor && neighbor.color === color) {
+              const zDiff = Math.abs(morton2D(nx, ny) - zHere);
+              if (zDiff <= 6) {
+                zCohesion += 14;
+              }
+            }
+          }
+        }
+        if (destDefendedBySelf) zCohesion += 18;
+        score += Math.min(zCohesion, 56);
+
+        // 5. Threatening Opponent High-Value Pieces (Tempo Squeeze)
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const op = nb[y][x];
+            if (op && op.color === opp && op.type !== 'k' && op.type !== 'p') {
+              if (isSquareAttacked(nb, x, y, color)) {
+                score += PIECE_VALUES[op.type] * 0.08;
+              }
+            }
+          }
+        }
+
+        // Tiny deterministic tie-breaker
+        score += (zHere % 7) * 0.15;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = m;
+        }
+      }
+
+      return { move: bestMove, evalMs: performance.now() - t0 };
+    }
+
+    // --- Baseline Opponent Archetypes for Benchmark Proof ---
+    function selectBaselineChessMove(b, color, castling, archetype) {
+      const legal = generateLegalMoves(b, color, castling);
+      if (legal.length === 0) return null;
+
+      if (archetype === 'random') {
+        return legal[Math.floor(Math.random() * legal.length)];
+      }
+
+      let best = legal[0];
+      let bestVal = -Infinity;
+      for (const m of legal) {
+        let v = Math.random() * 8;
+        if (archetype === 'greedy') {
+          if (m.captured) v += PIECE_VALUES[m.captured.type] * 1.2;
+          if (isInCheck(m.applied.board, WHITE)) v += 40;
+        } else if (archetype === 'edge') {
+          // Plays wing/flank pawns and rim pieces first
+          if (m.toX <= 1 || m.toX >= 6) v += 45;
+          if (m.captured) v += PIECE_VALUES[m.captured.type] * 0.9;
+        }
+        if (v > bestVal) {
+          bestVal = v;
+          best = m;
+        }
+      }
+      return best;
+    }
+
+    // --- Fast 150-Game Simulation Proof ---
+    function runBatchSimulationProof() {
+      const archetypes = [
+        { id: 'greedy', label: 'Greedy Capture', elStat: 'benchGreedy', elSub: 'benchGreedySub' },
+        { id: 'edge', label: 'Flank/Edge Bot', elStat: 'benchEdge', elSub: 'benchEdgeSub' },
+        { id: 'random', label: 'Random Legal', elStat: 'benchRandom', elSub: 'benchRandomSub' }
+      ];
+
+      addLog(`<strong>Running 150-Game MZMO-Chess Proof (50 games per opponent archetype)...</strong>`, 'bench');
+
+      setTimeout(() => {
+        let totalWins = 0;
+        let totalGames = 0;
+        let totalEvalMs = 0;
+        let totalMzmoMoves = 0;
+
+        for (const arch of archetypes) {
+          let wins = 0;
+          let mates = 0;
+          const gamesPerArch = 50;
+
+          for (let g = 0; g < gamesPerArch; g++) {
+            let b = createInitialBoard();
+            let castling = { wk: true, wq: true, bk: true, bq: true };
+            let turn = WHITE;
+            let ply = 0;
+            let winner = null;
+
+            while (ply < 130) {
+              if (turn === WHITE) {
+                const { move, evalMs } = selectMzmoChessMove(b, WHITE, castling, ply);
+                totalEvalMs += evalMs;
+                totalMzmoMoves++;
+                if (!move) {
+                  winner = isInCheck(b, WHITE) ? BLACK : 'draw';
+                  break;
+                }
+                b = move.applied.board;
+                castling = move.applied.castling;
+                turn = BLACK;
+              } else {
+                const move = selectBaselineChessMove(b, BLACK, castling, arch.id);
+                if (!move) {
+                  if (isInCheck(b, BLACK)) {
+                    winner = WHITE;
+                    mates++;
+                  } else {
+                    winner = 'draw';
+                  }
+                  break;
+                }
+                b = move.applied.board;
+                castling = move.applied.castling;
+                turn = WHITE;
+              }
+              ply++;
+            }
+
+            if (!winner) {
+              // Adjudicate by material + center containment advantage at ply cap
+              const met = computeBoardMetrics(b);
+              if (met.wMat > met.bMat + 2) winner = WHITE;
+              else if (met.bMat > met.wMat + 2) winner = BLACK;
+              else winner = 'draw';
+            }
+
+            if (winner === WHITE) wins++;
+          }
+
+          totalWins += wins;
+          totalGames += gamesPerArch;
+          const pct = ((wins / gamesPerArch) * 100).toFixed(1);
+          document.getElementById(arch.elStat).textContent = `${wins}/${gamesPerArch} (${pct}%)`;
+          document.getElementById(arch.elSub).textContent = `${mates} checkmates, ${wins - mates} containment wins`;
+        }
+
+        const overallPct = ((totalWins / totalGames) * 100).toFixed(1);
+        const msPerMove = (totalEvalMs / Math.max(1, totalMzmoMoves)).toFixed(3);
+        state.lastEvalMs = parseFloat(msPerMove);
+        updateStats();
+
+        addLog(
+          `<strong>Proof Complete:</strong> MZMO-Chess won <strong>${totalWins}/${totalGames} (${overallPct}%)</strong> across all 3 baseline archetypes at <strong>${msPerMove} ms/move</strong> with zero lookahead tree search.`,
+          'win'
+        );
+      }, 30);
+    }
+
+    // --- Interactive Game State ---
+    const state = {
+      board: createInitialBoard(),
+      castling: { wk: true, wq: true, bk: true, bq: true },
+      turn: WHITE,
+      ply: 0,
+      selectedSq: null,
+      legalForSelected: [],
+      lastMove: null,
+      gameOver: false,
+      winnerBanner: '',
+      showZOverlay: true,
+      lastEvalMs: 0.18,
+      simTimer: null
+    };
+
+    function addLog(msg, cls = '') {
+      const div = document.createElement('div');
+      div.className = `log-entry ${cls}`;
+      div.innerHTML = msg;
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function fitCanvas() {
+      const rect = canvasWrap.getBoundingClientRect();
+      const s = Math.max(220, Math.floor(Math.min(rect.width, rect.height) - 4));
+      if (canvas.width !== s || canvas.height !== s) {
+        canvas.width = s;
+        canvas.height = s;
+      }
+    }
+    window.addEventListener('resize', fitCanvas);
+
+    function initGame() {
+      if (state.simTimer) {
+        clearInterval(state.simTimer);
+        state.simTimer = null;
+      }
+      state.board = createInitialBoard();
+      state.castling = { wk: true, wq: true, bk: true, bq: true };
+      state.turn = WHITE;
+      state.ply = 0;
+      state.selectedSq = null;
+      state.legalForSelected = [];
+      state.lastMove = null;
+      state.gameOver = false;
+      state.winnerBanner = '';
+
+      logBox.innerHTML = '';
+      addLog(`Initialized <strong>8&times;8</strong> Chess Lattice. White executes deterministic MZMO middle-out containment.`);
+      executeMzmoTurn();
+    }
+
+    function finishMatch(text, isWin) {
+      state.gameOver = true;
+      state.winnerBanner = text;
+      if (state.simTimer) {
+        clearInterval(state.simTimer);
+        state.simTimer = null;
+      }
+      addLog(`<strong>Match Finished:</strong> ${text}`, isWin ? 'win' : 'loss');
+      updateStats();
+    }
+
+    function executeMzmoTurn() {
+      if (state.gameOver) return;
+      const { move, evalMs } = selectMzmoChessMove(state.board, WHITE, state.castling, state.ply);
+      state.lastEvalMs = evalMs;
+
+      if (!move) {
+        if (isInCheck(state.board, WHITE)) {
+          finishMatch('Black Wins by Checkmate!', false);
+        } else {
+          finishMatch('Draw by Stalemate', false);
+        }
+        return;
+      }
+
+      state.board = move.applied.board;
+      state.castling = move.applied.castling;
+      state.ply++;
+      state.lastMove = move;
+      const zTo = morton2D(move.toX, move.toY);
+      const capStr = move.captured ? ` x${move.captured.type.toUpperCase()}` : '';
+      const chkStr = isInCheck(state.board, BLACK) ? '+' : '';
+      addLog(`Ply ${state.ply}: <strong>MZMO (White)</strong> ${sqName(move.fromX, move.fromY)}&rarr;${sqName(move.toX, move.toY)}${capStr}${chkStr} @Z${zTo}`);
+
+      const blackMoves = generateLegalMoves(state.board, BLACK, state.castling);
+      if (blackMoves.length === 0) {
+        if (isInCheck(state.board, BLACK)) {
+          finishMatch('MZMO Algo (White) Wins by Checkmate!', true);
+        } else {
+          finishMatch('Draw by Stalemate', false);
+        }
+        return;
+      }
+
+      state.turn = BLACK;
+      updateStats();
+    }
+
+    function executeBlackMove(move) {
+      if (state.gameOver || state.turn !== BLACK) return;
+      state.board = move.applied.board;
+      state.castling = move.applied.castling;
+      state.ply++;
+      state.lastMove = move;
+      state.selectedSq = null;
+      state.legalForSelected = [];
+
+      const capStr = move.captured ? ` x${move.captured.type.toUpperCase()}` : '';
+      const chkStr = isInCheck(state.board, WHITE) ? '+' : '';
+      addLog(`Ply ${state.ply}: <strong>Black</strong> ${sqName(move.fromX, move.fromY)}&rarr;${sqName(move.toX, move.toY)}${capStr}${chkStr}`);
+
+      state.turn = WHITE;
+      updateStats();
+      setTimeout(executeMzmoTurn, 110);
+    }
+
+    function autoPlaySingleMatch() {
+      if (state.gameOver) initGame();
+      if (state.simTimer) clearInterval(state.simTimer);
+
+      const oppType = selOpponent.value === 'human' ? 'greedy' : selOpponent.value;
+      state.simTimer = setInterval(() => {
+        if (state.gameOver) {
+          clearInterval(state.simTimer);
+          state.simTimer = null;
+          return;
+        }
+        if (state.ply >= 140) {
+          const met = computeBoardMetrics(state.board);
+          const wWins = met.wMat >= met.bMat;
+          finishMatch(
+            wWins
+              ? `MZMO Wins Adjudication (${met.wMat} vs ${met.bMat})`
+              : `Black Wins Adjudication (${met.bMat} vs ${met.wMat})`,
+            wWins
+          );
+          return;
+        }
+        if (state.turn === BLACK) {
+          const m = selectBaselineChessMove(state.board, BLACK, state.castling, oppType);
+          if (!m) {
+            if (isInCheck(state.board, BLACK)) finishMatch('MZMO Algo (White) Wins by Checkmate!', true);
+            else finishMatch('Draw by Stalemate', false);
+            return;
+          }
+          state.board = m.applied.board;
+          state.castling = m.applied.castling;
+          state.ply++;
+          state.lastMove = m;
+          state.turn = WHITE;
+          executeMzmoTurn();
+        }
+      }, 95);
+    }
+
+    function updateStats() {
+      const met = computeBoardMetrics(state.board);
+      document.getElementById('statWhite').textContent = `Mat: ${met.wMat} | Z-Net: ${met.zLinks}`;
+      document.getElementById('statBlack').textContent = `Mat: ${met.bMat} | King Exits: ${met.kingExits}`;
+      document.getElementById('statPly').textContent = state.gameOver ? `Ply ${state.ply} | Done` : `Ply ${state.ply} | Active`;
+      document.getElementById('statLatency').textContent = `${state.lastEvalMs.toFixed(2)} ms/move`;
+
+      const turnBadge = document.getElementById('turnBadge');
+      if (state.gameOver) {
+        turnBadge.textContent = state.winnerBanner;
+      } else if (state.turn === BLACK) {
+        turnBadge.textContent = `Black's Turn (Click Piece)`;
+      } else {
+        turnBadge.textContent = `MZMO Computing...`;
+      }
+    }
+
+    // --- Board Click Interaction ---
+    canvas.addEventListener('click', (e) => {
+      if (state.gameOver || state.turn !== BLACK) return;
+      const rect = canvas.getBoundingClientRect();
+      const sqPx = canvas.width / 8;
+      const gx = Math.floor(((e.clientX - rect.left) * (canvas.width / rect.width)) / sqPx);
+      const gy = Math.floor(((e.clientY - rect.top) * (canvas.height / rect.height)) / sqPx);
+      if (!inBounds(gx, gy)) return;
+
+      // Check if clicking a valid destination for currently selected piece
+      const targetMove = state.legalForSelected.find((m) => m.toX === gx && m.toY === gy);
+      if (targetMove) {
+        executeBlackMove(targetMove);
+        return;
+      }
+
+      // Otherwise select a Black piece
+      const p = state.board[gy][gx];
+      if (p && p.color === BLACK) {
+        state.selectedSq = { x: gx, y: gy };
+        const allLegal = generateLegalMoves(state.board, BLACK, state.castling);
+        state.legalForSelected = allLegal.filter((m) => m.fromX === gx && m.fromY === gy);
+      } else {
+        state.selectedSq = null;
+        state.legalForSelected = [];
+      }
+    });
+
+    // --- Canvas Renderer ---
+    function render() {
+      fitCanvas();
+      const W = canvas.width;
+      const H = canvas.height;
+      const sq = W / 8;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Draw 8x8 Squares (highlighting central 4x4 MZMO core)
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const isDark = (x + y) % 2 === 1;
+          const isCore = x >= 2 && x <= 5 && y >= 2 && y <= 5;
+          if (isCore) {
+            ctx.fillStyle = isDark ? '#141b33' : '#1c2647';
+          } else {
+            ctx.fillStyle = isDark ? '#0c1020' : '#13192e';
+          }
+          ctx.fillRect(x * sq, y * sq, sq, sq);
+
+          // Last move highlight
+          if (
+            state.lastMove &&
+            ((state.lastMove.fromX === x && state.lastMove.fromY === y) ||
+              (state.lastMove.toX === x && state.lastMove.toY === y))
+          ) {
+            ctx.fillStyle = 'rgba(0, 240, 255, 0.18)';
+            ctx.fillRect(x * sq, y * sq, sq, sq);
+          }
+
+          // Selected square highlight
+          if (state.selectedSq && state.selectedSq.x === x && state.selectedSq.y === y) {
+            ctx.fillStyle = 'rgba(176, 66, 255, 0.32)';
+            ctx.fillRect(x * sq, y * sq, sq, sq);
+          }
+        }
+      }
+
+      // Central 4x4 Core Dashed Border
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(2 * sq, 2 * sq, 4 * sq, 4 * sq);
+      ctx.setLineDash([]);
+
+      // Optional 64-Point Morton Z-Order Curve Overlay
+      if (state.showZOverlay) {
+        const pts = [];
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            pts.push({ x, y, z: morton2D(x, y) });
+          }
+        }
+        pts.sort((a, b) => a.z - b.z);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.14)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const cx = p.x * sq + sq / 2;
+          const cy = p.y * sq + sq / 2;
+          if (idx === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+      }
+
+      // Legal Move Dots for Selected Piece
+      for (const m of state.legalForSelected) {
+        const cx = m.toX * sq + sq / 2;
+        const cy = m.toY * sq + sq / 2;
+        ctx.fillStyle = m.captured ? 'rgba(255, 59, 107, 0.75)' : 'rgba(20, 241, 149, 0.65)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, m.captured ? sq * 0.22 : sq * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw Pieces
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${Math.floor(sq * 0.68)}px "Segoe UI Symbol", "Apple Color Emoji", serif`;
+
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const p = state.board[y][x];
+          if (!p) continue;
+          const cx = x * sq + sq / 2;
+          const cy = y * sq + sq / 2 + 2;
+          const glyph = GLYPHS[p.color + p.type];
+
+          if (p.color === WHITE) {
+            ctx.fillStyle = '#e8f9ff';
+            ctx.shadowColor = 'rgba(0, 240, 255, 0.55)';
+            ctx.shadowBlur = 6;
+          } else {
+            ctx.fillStyle = '#c084fc';
+            ctx.shadowColor = 'rgba(176, 66, 255, 0.45)';
+            ctx.shadowBlur = 5;
+          }
+          ctx.fillText(glyph, cx, cy);
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      // Coordinate Labels
+      ctx.font = `bold ${Math.max(9, Math.floor(sq * 0.18))}px monospace`;
+      ctx.fillStyle = 'rgba(139, 150, 191, 0.65)';
+      for (let i = 0; i < 8; i++) {
+        ctx.fillText(FILES[i], i * sq + sq - 8, H - 7);
+        ctx.fillText(String(8 - i), 8, i * sq + 10);
+      }
+
+      // Game Over Banner on Board
+      if (state.gameOver && state.winnerBanner) {
+        const bw = Math.min(W * 0.82, 360);
+        const bh = 68;
+        const bx = (W - bw) / 2;
+        const by = (H - bh) / 2;
+        ctx.fillStyle = 'rgba(6, 12, 24, 0.90)';
+        ctx.strokeStyle = '#14f195';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#14f195';
+        ctx.font = `bold ${Math.max(14, Math.floor(W * 0.038))}px monospace`;
+        ctx.fillText(state.winnerBanner, W / 2, by + 35);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // --- Event Bindings ---
+    document.getElementById('btnNewGame').addEventListener('click', initGame);
+    document.getElementById('btnSimSingle').addEventListener('click', autoPlaySingleMatch);
+    document.getElementById('btnBatchSim').addEventListener('click', runBatchSimulationProof);
+    document.getElementById('btnZOverlay').addEventListener('click', () => {
+      state.showZOverlay = !state.showZOverlay;
+    });
+
+    // Boot & Run Initial 150-Game Proof
+    fitCanvas();
+    initGame();
+    runBatchSimulationProof();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HiveCircuit Real — 16GB Morton eMMC + Pruned Circular Deep Border eMMC</title>
+  <style>
+    :root {
+      --bg: #06070d;
+      --panel: #0d101b;
+      --panel-alt: #131728;
+      --border: #222842;
+      --text: #e6ebff;
+      --muted: #8b95bd;
+      --cyan: #00f0ff;
+      --purple: #b042ff;
+      --green: #14f195;
+      --amber: #ffb800;
+      --red: #ff3b6b;
+      --blue: #3b82f6;
+      --pink: #f472b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, monospace;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #101326 0%, #0b0d18 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      max-width: 890px;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--panel-alt);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #1d2238;
+    }
+
+    .control-group label {
+      font-size: 0.77rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .sub-readout {
+      font-size: 0.72rem;
+      color: var(--green);
+      margin-top: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--purple);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(135deg, #1a1f38, #13172b);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: linear-gradient(135deg, #6d28d9, #0891b2);
+      border: none;
+    }
+
+    button.danger {
+      border-color: var(--red);
+      color: #fecdd3;
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .board-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .board-title {
+      font-size: 0.97rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.71rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-mzmo {
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+    }
+
+    .badge-mobo {
+      background: rgba(255, 184, 0, 0.12);
+      color: var(--amber);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+    }
+
+    canvas {
+      width: 100%;
+      height: 500px;
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--panel-alt);
+      border: 1px solid #1d2238;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .stat-label {
+      font-size: 0.69rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 0.94rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.73rem;
+      color: var(--muted);
+      background: #0a0c16;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #191d30;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .comparison-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.28fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .arena-grid { grid-template-columns: 1fr; }
+      .comparison-panel { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .log-box {
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.75rem;
+      height: 205px;
+      overflow-y: auto;
+      color: #b7c2eb;
+    }
+
+    .log-line { margin-bottom: 4px; }
+    .log-cyan { color: var(--cyan); }
+    .log-purple { color: var(--purple); }
+    .log-amber { color: var(--amber); }
+    .log-red { color: var(--red); }
+    .log-green { color: var(--green); }
+    .log-pink { color: var(--pink); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e233b;
+      text-align: left;
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>HiveCircuit Real — Pruned Circular Deep Border eMMC + 16 GB Morton eMMC Array</h1>
+      <p>
+        Replaces the full rectangular border with a <strong>pruned circular border eMMC array</strong>: dead corner zones and low-probability sectors below the average-hit threshold are physically omitted, leaving only high-hit angular arcs &amp; depth rings (<code>D0..D7</code>, up to <strong>256 GB</strong>) aligned with the 2D spiral RAM micro-modules and <strong>16 GB Morton Z-order eMMC cells</strong>.
+      </p>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="btnToggle">Pause Simulation</button>
+      <button id="btnBurst">Fetch 32 Deep Border Files</button>
+      <button class="danger" id="btnReboot">Power Cycle (Wipe Volatile Cache)</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="control-group">
+      <label>Expandable Border eMMC <span id="lblBorderCap">128 GB (4 Depth Rings)</span></label>
+      <input type="range" id="rngBorderCap" min="5" max="8" step="1" value="7" />
+      <div class="sub-readout" id="lblBorderDetail">Active circular sectors &times; 4 depths (pruned dead zones)</div>
+    </div>
+    <div class="control-group">
+      <label>Avg-Hit Pruning Cutoff <span id="lblPruneCutoff">1.00x Avg Hit Rate</span></label>
+      <input type="range" id="rngPruneCutoff" min="0.4" max="1.6" step="0.1" value="1.0" />
+      <div class="sub-readout" id="lblPruneStats">Retained: 0 / 0 banks (Dead corners &amp; cold sectors removed)</div>
+    </div>
+    <div class="control-group">
+      <label>16 GB Morton eMMC Grid <span id="lblDim">16 &times; 16 (256 cells)</span></label>
+      <input type="range" id="rngDim" min="3" max="5" step="1" value="4" />
+      <div class="sub-readout" id="lblCapacity">16.0 GB Morton eMMC (64 MB/cell) + 512 MB Spiral RAM</div>
+    </div>
+    <div class="control-group">
+      <label>Rate, Speed &amp; Depth Bias <span id="lblTaskRate">10 req/tick @ 1.0x</span></label>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input type="range" id="rngTaskRate" min="1" max="26" value="10" style="width:34%;" title="Request Rate" />
+        <input type="range" id="rngSpeed" min="0.25" max="3" step="0.25" value="1" style="width:33%;" title="Simulation Speed" />
+        <input type="range" id="rngDepthBias" min="0" max="100" value="50" style="width:33%;" title="Depth Bias" />
+      </div>
+      <div class="sub-readout">
+        Cache/Border: <span id="lblMode" style="color:var(--cyan);">50% / 50%</span>
+        <input type="range" id="rngMode" min="10" max="90" value="50" style="width:38%; vertical-align:middle; margin-left:4px;" />
+        <span id="lblDepthBias" style="color:var(--pink); margin-left:4px;">D0–D3</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="arena-grid">
+    <!-- LEFT: HIVECIRCUIT PRUNED CIRCULAR BORDER + 16GB MORTON eMMC -->
+    <div class="board-card">
+      <div class="board-header">
+        <span class="board-title">1. HiveCircuit: Pruned Circular Border eMMC + 16 GB Morton</span>
+        <span class="badge badge-mzmo" id="badgeMzmoCap">Pruned Circular Border | 0 RAM Collisions</span>
+      </div>
+      <canvas id="canvasMzmo" width="640" height="500"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#b042ff;"></span>CPU Core (M)</div>
+        <div class="legend-item"><span class="dot" style="background:#ffb800;"></span>2D Spiral RAM (Volatile Cache)</div>
+        <div class="legend-item"><span class="dot" style="background:#3b82f6;"></span>16 GB Morton eMMC Cells</div>
+        <div class="legend-item"><span class="dot" style="background:#14f195;"></span>Active Circular Border Arcs (High-Hit)</div>
+        <div class="legend-item"><span class="dot" style="background:#f472b6;"></span>Deep Ring Sectors (D4–D7)</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Requests Served</div>
+          <div class="stat-value" id="mzmoDone" style="color:var(--green);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active Sector Util.</div>
+          <div class="stat-value" id="mzmoUtil" style="color:var(--amber);">0%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg Fetch Latency</div>
+          <div class="stat-value" id="mzmoLatency" style="color:var(--purple);">0.0 ns</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active Border Files</div>
+          <div class="stat-value" id="mzmoFiles" style="color:var(--cyan);">0 / 0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: STANDARD MOTHERBOARD -->
+    <div class="board-card">
+      <div class="board-header">
+        <span class="board-title">2. Basic Motherboard (IMC DIMMs + Shared eMMC Bus)</span>
+        <span class="badge badge-mobo" id="badgeMoboCap">Central Bus + Monolithic eMMC</span>
+      </div>
+      <canvas id="canvasMobo" width="640" height="500"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>CPU Socket + IMC</div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>DIMM RAM Banks (Volatile)</div>
+        <div class="legend-item"><span class="dot" style="background:#a855f7;"></span>Chipset / PCH Bridge</div>
+        <div class="legend-item"><span class="dot" style="background:#64748b;"></span>Single Monolithic eMMC Chip</div>
+        <div class="legend-item"><span class="dot" style="background:#ff3b6b;"></span>Bus Contention / FTL Stall</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Requests Served</div>
+          <div class="stat-value" id="moboDone" style="color:var(--amber);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Throughput</div>
+          <div class="stat-value" id="moboRate" style="color:var(--amber);">0.0 /s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg Fetch Latency</div>
+          <div class="stat-value" id="moboLatency" style="color:var(--red);">0.0 ns</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Bus/RAM Stalls</div>
+          <div class="stat-value" id="moboCollisions" style="color:var(--red);">0</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section class="comparison-panel">
+    <div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--cyan);">Circular Border Pruning &amp; Average-Hit Filtering</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Subsystem</th>
+            <th>Pruned Circular HiveCircuit</th>
+            <th>Basic Motherboard</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Circular vs. Rectangular Border</strong></td>
+            <td id="tblBorderMath">Circular concentric rings eliminate rectangular dead corners; sectors below the average-hit probability cutoff are pruned so only active arcs remain.</td>
+            <td id="tblMoboEmmc">Single monolithic eMMC package behind PCH; all file reads contend on one FTL queue.</td>
+          </tr>
+          <tr>
+            <td><strong>16 GB Morton eMMC Array</strong></td>
+            <td id="tblEmmcMath">16 &times; 16 = <strong>256 compact eMMC cells</strong> &times; <strong>64 MB/cell</strong> = <strong>16.0 GB</strong> spatial staging tier inside the circular border.</td>
+            <td>No intermediate spatial eMMC tier; every cold file load crosses PCIe/PCH directly into main DIMMs.</td>
+          </tr>
+          <tr>
+            <td><strong>Chord Jump-Skip Routing</strong></td>
+            <td>Spiral RAM micro-modules jump-skip straight along radial chords to active circular border arcs (<code>F(x,y)@Z:D#</code>) with high hit density.</td>
+            <td>Directory/inode lookup + LBA translation table walk required before every block DMA transfer.</td>
+          </tr>
+          <tr>
+            <td><strong>Live Benchmark</strong></td>
+            <td colspan="2" id="speedupSummary" style="color:var(--green); font-weight:700;">Calculating benchmark delta...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--purple);">Live Pruned Circular Border &amp; Cache Telemetry</h3>
+      <div class="log-box" id="eventLog"></div>
+    </div>
+  </section>
+
+  <script>
+    // --- Morton Z-Order (2D bit interleave) ---
+    function part1By1(n) {
+      n &= 0x0000ffff;
+      n = (n | (n << 8)) & 0x00ff00ff;
+      n = (n | (n << 4)) & 0x0f0f0f0f;
+      n = (n | (n << 2)) & 0x33333333;
+      n = (n | (n << 1)) & 0x55555555;
+      return n;
+    }
+    function morton2D(x, y) {
+      return part1By1(x) | (part1By1(y) << 1);
+    }
+
+    // --- DOM References ---
+    const canvasMzmo = document.getElementById('canvasMzmo');
+    const ctxM = canvasMzmo.getContext('2d');
+    const canvasMobo = document.getElementById('canvasMobo');
+    const ctxB = canvasMobo.getContext('2d');
+
+    const rngBorderCap = document.getElementById('rngBorderCap');
+    const rngPruneCutoff = document.getElementById('rngPruneCutoff');
+    const rngDim = document.getElementById('rngDim');
+    const rngDepthBias = document.getElementById('rngDepthBias');
+    const rngTaskRate = document.getElementById('rngTaskRate');
+    const rngSpeed = document.getElementById('rngSpeed');
+    const rngMode = document.getElementById('rngMode');
+
+    const lblBorderCap = document.getElementById('lblBorderCap');
+    const lblBorderDetail = document.getElementById('lblBorderDetail');
+    const lblPruneCutoff = document.getElementById('lblPruneCutoff');
+    const lblPruneStats = document.getElementById('lblPruneStats');
+    const lblDim = document.getElementById('lblDim');
+    const lblCapacity = document.getElementById('lblCapacity');
+    const lblDepthBias = document.getElementById('lblDepthBias');
+    const lblTaskRate = document.getElementById('lblTaskRate');
+    const lblMode = document.getElementById('lblMode');
+    const eventLog = document.getElementById('eventLog');
+
+    let running = true;
+    let simTime = 0;
+    let lastFrame = performance.now();
+    let tickAccumulator = 0;
+
+    const TARGET_TOTAL_MORTON_MB = 16384; // Fixed 16 GB Morton eMMC array
+
+    let geo = {
+      dim: 16,
+      totalCells: 256,
+      mbPerEmmcCell: 64,
+      moduleCount: 32,
+      mbPerRamModule: 16,
+      totalRamMB: 512,
+      nominalBorderGB: 128,
+      effectiveBorderGB: 0,
+      borderSectors: 36,
+      borderDepthLayers: 4,
+      rawTotalBanks: 144,
+      activeBorderNodes: [],
+      prunedCount: 0,
+      activeSectorSet: new Set(),
+      mortonPoints: [],
+      spiralModules: []
+    };
+
+    const state = {
+      mzmo: {
+        done: 0,
+        totalLatencyNs: 0,
+        cachedMB: 0,
+        deepFilesIndexed: 0,
+        pulses: [],
+        ramFlash: new Float32Array(64),
+        ramOccupied: new Uint8Array(64),
+        emmcFlash: new Float32Array(1024),
+        borderFlash: new Float32Array(512),
+        borderHitCounts: new Uint32Array(512),
+        deepFileRegistry: new Map()
+      },
+      mobo: {
+        done: 0,
+        totalLatencyNs: 0,
+        stalls: 0,
+        imcQueue: 0,
+        pchQueue: 0,
+        packets: [],
+        stallFlash: 0
+      }
+    };
+
+    const cxM = canvasMzmo.width / 2;
+    const cyM = canvasMzmo.height / 2;
+
+    // Keep inner Morton grid inside the inner circular border radius
+    function mortonToCanvas(pt) {
+      const halfSpan = 114;
+      return {
+        x: cxM + ((pt.x / (geo.dim - 1)) * 2 - 1) * halfSpan,
+        y: cyM + ((pt.y / (geo.dim - 1)) * 2 - 1) * halfSpan
+      };
+    }
+
+    function formatDeepCoordName(pt, depthIdx) {
+      const xs = String(pt.x).padStart(2, '0');
+      const ys = String(pt.y).padStart(2, '0');
+      return `F(${xs},${ys})@Z${pt.z}:D${depthIdx}`;
+    }
+
+    function rebuildTopology() {
+      const borderPower = parseInt(rngBorderCap.value, 10); // 5->32GB, 6->64GB, 7->128GB, 8->256GB
+      const nominalBorderGB = 1 << borderPower;
+      const borderSectors = 36;
+      const borderDepthLayers = Math.max(1, Math.round(nominalBorderGB / 32)); // 1, 2, 4, 8 rings
+      const rawTotalBanks = borderSectors * borderDepthLayers;
+      const gbPerRawBank = nominalBorderGB / rawTotalBanks;
+
+      const dimPower = parseInt(rngDim.value, 10); // 3->8x8, 4->16x16, 5->32x32
+      const dim = 1 << dimPower;
+      const totalCells = dim * dim;
+      const mbPerEmmcCell = TARGET_TOTAL_MORTON_MB / totalCells;
+
+      const moduleCount = Math.min(48, Math.max(16, totalCells / 8));
+      const mbPerRamModule = 16;
+      const totalRamMB = moduleCount * mbPerRamModule;
+
+      const pts = [];
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          pts.push({ x, y, z: morton2D(x, y) });
+        }
+      }
+      pts.sort((a, b) => a.z - b.z);
+
+      // Build 2D Spiral Volatile RAM Micro-Modules first so we can compute exact angular/radial hit density
+      const spiralModules = [];
+      const minR = 44;
+      const maxR = 136;
+      for (let i = 0; i < moduleCount; i++) {
+        const t = moduleCount > 1 ? i / (moduleCount - 1) : 0;
+        const turns = 1.85 + (dimPower - 3) * 0.4;
+        const ang = (t * Math.PI * 2 * turns + 0.2) % (Math.PI * 2);
+        const rad = minR + t * (maxR - minR);
+        const mx = cxM + Math.cos(ang) * rad;
+        const my = cyM + Math.sin(ang) * rad;
+
+        spiralModules.push({
+          id: i,
+          angle: ang,
+          radius: rad,
+          x: mx,
+          y: my,
+          nearestActiveNodeIdx: 0,
+          chordDist: 0,
+          slotPhase: i % 8
+        });
+      }
+
+      // Evaluate expected hit score for every candidate circular border bank (sector s, depth d)
+      // based on angular alignment with spiral micro-modules + depth-ring access weight
+      const depthBias = parseInt(rngDepthBias.value, 10) / 100;
+      const cutoffRatio = parseFloat(rngPruneCutoff.value); // e.g., 1.0 = keep >= average hit rate
+      const baseRingR = 166;
+      const ringStep = borderDepthLayers > 1 ? Math.min(9.5, 68 / (borderDepthLayers - 1)) : 0;
+
+      const candidates = [];
+      let totalExpectedWeight = 0;
+
+      for (let d = 0; d < borderDepthLayers; d++) {
+        const ringR = baseRingR + d * ringStep;
+        // Depth weight reflects whether traffic favors shallow vs deep rings
+        const normD = borderDepthLayers > 1 ? d / (borderDepthLayers - 1) : 0;
+        const depthAffinity = 1.0 - Math.abs(normD - depthBias) * 0.75;
+
+        for (let s = 0; s < borderSectors; s++) {
+          const theta = (s / borderSectors) * Math.PI * 2;
+          const bx = cxM + Math.cos(theta) * ringR;
+          const by = cyM + Math.sin(theta) * ringR;
+
+          // Sum angular proximity coupling from all spiral RAM micro-modules
+          let angularCoupling = 0;
+          for (let m = 0; m < spiralModules.length; m++) {
+            let dTheta = Math.abs(spiralModules[m].angle - theta);
+            if (dTheta > Math.PI) dTheta = Math.PI * 2 - dTheta;
+            // Gaussian angular kernel around spiral module exit trajectories
+            angularCoupling += Math.exp(-(dTheta * dTheta) / 0.14);
+          }
+
+          const expectedHits = angularCoupling * depthAffinity;
+          totalExpectedWeight += expectedHits;
+
+          const linkedZ = Math.min(
+            totalCells - 1,
+            Math.floor(((s + d * 0.25) / borderSectors) * totalCells) % totalCells
+          );
+
+          candidates.push({
+            rawId: d * borderSectors + s,
+            sector: s,
+            depth: d,
+            theta,
+            ringR,
+            x: bx,
+            y: by,
+            linkedZ,
+            expectedHits,
+            coordLabel: formatDeepCoordName(pts[linkedZ], d)
+          });
+        }
+      }
+
+      const avgExpectedHits = totalExpectedWeight / Math.max(1, candidates.length);
+      const minThreshold = avgExpectedHits * cutoffRatio;
+
+      // Prune all border banks whose expected hit rate falls below the average-hit threshold
+      let activeBorderNodes = candidates.filter((c) => c.expectedHits >= minThreshold);
+      // Guarantee at least 12 active high-hit banks remain even at extreme slider settings
+      if (activeBorderNodes.length < 12) {
+        activeBorderNodes = [...candidates]
+          .sort((a, b) => b.expectedHits - a.expectedHits)
+          .slice(0, 12);
+      }
+
+      activeBorderNodes.forEach((node, idx) => {
+        node.id = idx;
+      });
+
+      const prunedCount = candidates.length - activeBorderNodes.length;
+      const effectiveBorderGB = +(activeBorderNodes.length * gbPerRawBank).toFixed(1);
+      const activeSectorSet = new Set(activeBorderNodes.map((n) => n.sector));
+
+      // Bind each spiral micro-module to its closest surviving circular border node
+      spiralModules.forEach((mod) => {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        activeBorderNodes.forEach((bn, idx) => {
+          const dist = Math.hypot(mod.x - bn.x, mod.y - bn.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = idx;
+          }
+        });
+        mod.nearestActiveNodeIdx = bestIdx;
+        mod.chordDist = bestDist;
+      });
+
+      geo = {
+        dim,
+        totalCells,
+        mbPerEmmcCell,
+        moduleCount,
+        mbPerRamModule,
+        totalRamMB,
+        nominalBorderGB,
+        effectiveBorderGB,
+        borderSectors,
+        borderDepthLayers,
+        rawTotalBanks,
+        activeBorderNodes,
+        prunedCount,
+        activeSectorSet,
+        mortonPoints: pts,
+        spiralModules
+      };
+
+      // Reset volatile cache & counters on topology rebuild
+      state.mzmo.pulses = [];
+      state.mzmo.ramOccupied.fill(0);
+      state.mzmo.borderHitCounts.fill(0);
+      state.mzmo.cachedMB = 0;
+      state.mzmo.deepFileRegistry.clear();
+      state.mzmo.deepFilesIndexed = 0;
+
+      lblBorderCap.textContent = `${effectiveBorderGB} GB Active (${nominalBorderGB} GB raw)`;
+      lblBorderDetail.textContent = `${activeBorderNodes.length} high-hit circular banks across ${borderDepthLayers} ring${borderDepthLayers > 1 ? 's' : ''}`;
+      lblPruneCutoff.textContent = `${cutoffRatio.toFixed(2)}x Avg Hit Rate`;
+      lblPruneStats.textContent = `Kept ${activeBorderNodes.length}/${rawTotalBanks} banks (${prunedCount} low-hit banks removed)`;
+      lblDim.textContent = `${dim} × ${dim} (${totalCells} cells)`;
+      lblCapacity.textContent = `16.0 GB Morton eMMC (${mbPerEmmcCell} MB/cell) + ${totalRamMB} MB Spiral RAM`;
+
+      const totalCombinedGB = +(effectiveBorderGB + 16).toFixed(1);
+      document.getElementById('badgeMzmoCap').textContent =
+        `${effectiveBorderGB} GB Pruned Circular Border + 16 GB Morton | 0 Collisions`;
+      document.getElementById('badgeMoboCap').textContent =
+        `Central Bus + ${totalCombinedGB} GB Monolithic eMMC`;
+      document.getElementById('mzmoFiles').textContent = `0 / ${activeBorderNodes.length}`;
+
+      document.getElementById('tblBorderMath').innerHTML =
+        `Circular rings pruned at <strong>${cutoffRatio.toFixed(2)}x avg hit rate</strong>: kept <strong>${activeBorderNodes.length}/${rawTotalBanks}</strong> high-hit banks (<strong>${effectiveBorderGB} GB</strong>), eliminating dead corners &amp; cold sectors.`;
+      document.getElementById('tblEmmcMath').innerHTML =
+        `${dim} &times; ${dim} = <strong>${totalCells} compact eMMC cells</strong> &times; <strong>${mbPerEmmcCell} MB/cell</strong> = <strong>16.0 GB</strong> spatial staging tier inside the circular border.`;
+      document.getElementById('tblMoboEmmc').textContent =
+        `Single ${totalCombinedGB} GB monolithic eMMC package behind PCH; all file reads contend on one FTL queue.`;
+    }
+
+    function addLog(msg, cls = 'log-cyan') {
+      const div = document.createElement('div');
+      div.className = `log-line ${cls}`;
+      div.textContent = `[t=${simTime.toFixed(2)}s] ${msg}`;
+      eventLog.prepend(div);
+      if (eventLog.children.length > 45) {
+        eventLog.removeChild(eventLog.lastChild);
+      }
+    }
+
+    function spawnRequests(count) {
+      const cacheRatio = parseInt(rngMode.value, 10) / 100;
+      const activeNodes = geo.activeBorderNodes;
+      if (!activeNodes.length) return;
+
+      for (let i = 0; i < count; i++) {
+        const modIdx = (state.mzmo.done + state.mzmo.pulses.length + i) % geo.spiralModules.length;
+        const mod = geo.spiralModules[modIdx];
+        const isCacheHit = state.mzmo.ramOccupied[modIdx] === 1 && Math.random() < cacheRatio;
+
+        // Pick either the module's closest active circular node or a weighted high-hit active node
+        let targetNodeIdx = mod.nearestActiveNodeIdx;
+        if (Math.random() < 0.45) {
+          targetNodeIdx = (mod.nearestActiveNodeIdx + i) % activeNodes.length;
+        }
+        const bNode = activeNodes[targetNodeIdx];
+
+        const latencyNs = isCacheHit
+          ? 2.2 + mod.slotPhase * 0.16
+          : 6.8 + bNode.depth * 0.85 + (mod.chordDist / 180) * 1.6;
+
+        state.mzmo.pulses.push({
+          modIdx,
+          borderNodeIdx: bNode.id,
+          targetDepth: bNode.depth,
+          isCacheHit,
+          progress: 0,
+          speed: isCacheHit ? 0.078 : Math.max(0.038, 0.056 - bNode.depth * 0.002),
+          latencyNs
+        });
+
+        // Standard Motherboard equivalent
+        const isStorageFetch = !isCacheHit;
+        if (isStorageFetch) state.mobo.pchQueue++;
+        else state.mobo.imcQueue++;
+
+        const contention = state.mobo.imcQueue + state.mobo.pchQueue;
+        const stalled = contention > 6;
+        if (stalled) state.mobo.stalls++;
+
+        const moboLatency = (isStorageFetch ? (56.0 + bNode.depth * 2.5) : 24.0) + contention * 3.6 + (stalled ? 19.0 : 0);
+        if (state.mobo.packets.length < 90) {
+          state.mobo.packets.push({
+            route: isStorageFetch ? 'storage' : 'ram',
+            progress: 0,
+            speed: stalled ? 0.017 : 0.031,
+            stalled,
+            latencyNs: moboLatency
+          });
+        }
+      }
+    }
+
+    function stepSimulation(dt) {
+      const speedMult = parseFloat(rngSpeed.value);
+      const reqRate = parseInt(rngTaskRate.value, 10);
+      simTime += dt * speedMult;
+      tickAccumulator += dt * speedMult;
+
+      if (tickAccumulator >= 0.16) {
+        tickAccumulator = 0;
+        spawnRequests(reqRate);
+      }
+
+      for (let i = state.mzmo.pulses.length - 1; i >= 0; i--) {
+        const p = state.mzmo.pulses[i];
+        p.progress += p.speed * speedMult;
+        if (p.progress >= 1) {
+          const mod = geo.spiralModules[p.modIdx];
+          const bNode = geo.activeBorderNodes[p.borderNodeIdx];
+          state.mzmo.done++;
+          state.mzmo.totalLatencyNs += p.latencyNs;
+          state.mzmo.ramFlash[p.modIdx] = 1.0;
+
+          if (!p.isCacheHit && bNode) {
+            state.mzmo.borderFlash[bNode.id] = 1.0;
+            state.mzmo.borderHitCounts[bNode.id]++;
+            state.mzmo.emmcFlash[bNode.linkedZ] = 1.0;
+
+            if (state.mzmo.ramOccupied[p.modIdx] === 0) {
+              state.mzmo.ramOccupied[p.modIdx] = 1;
+              state.mzmo.cachedMB = Math.min(geo.totalRamMB, state.mzmo.cachedMB + geo.mbPerRamModule);
+            }
+            if (!state.mzmo.deepFileRegistry.has(bNode.coordLabel)) {
+              state.mzmo.deepFileRegistry.set(bNode.coordLabel, bNode.id);
+              state.mzmo.deepFilesIndexed = state.mzmo.deepFileRegistry.size;
+            }
+          }
+
+          if (state.mzmo.done % 110 === 0 && bNode) {
+            addLog(
+              p.isCacheHit
+                ? `Volatile Spiral Cache Hit: R${mod.id} (${p.latencyNs.toFixed(1)} ns)`
+                : `Circular Arc Jump-Skip [Ring D${bNode.depth}]: ${bNode.coordLabel} -> Morton eMMC[${bNode.linkedZ}] (${p.latencyNs.toFixed(1)} ns)`,
+              p.isCacheHit ? 'log-cyan' : (bNode.depth >= 4 ? 'log-pink' : 'log-green')
+            );
+          }
+          state.mzmo.pulses.splice(i, 1);
+        }
+      }
+
+      for (let i = 0; i < geo.moduleCount; i++) {
+        state.mzmo.ramFlash[i] = Math.max(0, state.mzmo.ramFlash[i] - 0.045 * speedMult);
+      }
+      for (let i = 0; i < geo.totalCells; i++) {
+        state.mzmo.emmcFlash[i] = Math.max(0, state.mzmo.emmcFlash[i] - 0.035 * speedMult);
+      }
+      for (let i = 0; i < geo.activeBorderNodes.length; i++) {
+        state.mzmo.borderFlash[i] = Math.max(0, state.mzmo.borderFlash[i] - 0.045 * speedMult);
+      }
+
+      // Standard Motherboard update
+      for (let i = state.mobo.packets.length - 1; i >= 0; i--) {
+        const pkt = state.mobo.packets[i];
+        pkt.progress += pkt.speed * speedMult;
+        if (pkt.progress >= 1) {
+          state.mobo.done++;
+          state.mobo.totalLatencyNs += pkt.latencyNs;
+          if (pkt.route === 'storage') state.mobo.pchQueue = Math.max(0, state.mobo.pchQueue - 1);
+          else state.mobo.imcQueue = Math.max(0, state.mobo.imcQueue - 1);
+          if (pkt.stalled) state.mobo.stallFlash = 1.0;
+
+          if (state.mobo.done % 95 === 0) {
+            addLog(
+              `Mobo ${pkt.route === 'storage' ? 'PCH->Monolithic eMMC FTL fetch' : 'IMC->DIMM read'} (${pkt.latencyNs.toFixed(1)} ns | Queue=${state.mobo.imcQueue + state.mobo.pchQueue})`,
+              pkt.stalled ? 'log-red' : 'log-amber'
+            );
+          }
+          state.mobo.packets.splice(i, 1);
+        }
+      }
+
+      if (Math.random() < 0.35 * speedMult) {
+        if (state.mobo.imcQueue > 0) state.mobo.imcQueue--;
+        if (state.mobo.pchQueue > 0) state.mobo.pchQueue--;
+      }
+      state.mobo.stallFlash = Math.max(0, state.mobo.stallFlash - 0.05 * speedMult);
+    }
+
+    // --- Draw Left Canvas: Pruned Circular Border eMMC + 16GB Morton eMMC ---
+    function drawMzmoBoard() {
+      const w = canvasMzmo.width;
+      const h = canvasMzmo.height;
+      ctxM.clearRect(0, 0, w, h);
+
+      // Subtle polar/grid guide
+      ctxM.strokeStyle = 'rgba(35, 42, 72, 0.25)';
+      ctxM.lineWidth = 1;
+      for (let x = 20; x < w; x += 24) {
+        ctxM.beginPath(); ctxM.moveTo(x, 0); ctxM.lineTo(x, h); ctxM.stroke();
+      }
+      for (let y = 20; y < h; y += 24) {
+        ctxM.beginPath(); ctxM.moveTo(0, y); ctxM.lineTo(w, y); ctxM.stroke();
+      }
+
+      // 1. Faint dashed reference circles showing where full circular rings sit before pruning
+      const baseRingR = 166;
+      const ringStep = geo.borderDepthLayers > 1 ? Math.min(9.5, 68 / (geo.borderDepthLayers - 1)) : 0;
+      for (let d = 0; d < geo.borderDepthLayers; d++) {
+        const r = baseRingR + d * ringStep;
+        ctxM.strokeStyle = 'rgba(100, 116, 139, 0.14)';
+        ctxM.lineWidth = 1;
+        ctxM.setLineDash([2, 5]);
+        ctxM.beginPath();
+        ctxM.arc(cxM, cyM, r, 0, Math.PI * 2);
+        ctxM.stroke();
+      }
+      ctxM.setLineDash([]);
+
+      // 2. Draw ONLY the surviving high-hit Circular Border Arcs & eMMC Nodes (pruned sectors omitted)
+      const arcHalfSpan = (Math.PI / geo.borderSectors) * 0.88;
+      const nodeRadius = geo.borderDepthLayers >= 8 ? 3.2 : 4.2;
+
+      geo.activeBorderNodes.forEach((bn) => {
+        const flash = state.mzmo.borderFlash[bn.id] || 0;
+        const isDeep = bn.depth >= 4;
+
+        // Draw active arc segment for this surviving border bank
+        ctxM.strokeStyle = flash > 0.05
+          ? '#ffffff'
+          : (isDeep ? 'rgba(244, 114, 182, 0.55)' : 'rgba(20, 241, 149, 0.55)');
+        ctxM.lineWidth = flash > 0.05 ? 3.2 : 2.2;
+        ctxM.beginPath();
+        ctxM.arc(cxM, cyM, bn.ringR, bn.theta - arcHalfSpan, bn.theta + arcHalfSpan);
+        ctxM.stroke();
+
+        // Draw circular eMMC bank node
+        ctxM.fillStyle = flash > 0.05
+          ? (isDeep ? '#f472b6' : '#14f195')
+          : (isDeep ? '#2a1533' : '#0b2620');
+        ctxM.strokeStyle = flash > 0.05 ? '#ffffff' : (isDeep ? '#f472b6' : '#14f195');
+        ctxM.lineWidth = 1.1;
+        ctxM.beginPath();
+        ctxM.arc(bn.x, bn.y, nodeRadius, 0, Math.PI * 2);
+        ctxM.fill();
+        ctxM.stroke();
+
+        // Label outer surviving coordinate sectors
+        if (bn.id % 5 === 0) {
+          const lx = cxM + Math.cos(bn.theta) * (bn.ringR + 14);
+          const ly = cyM + Math.sin(bn.theta) * (bn.ringR + 14);
+          ctxM.fillStyle = isDeep ? '#f9a8d4' : '#6ee7b7';
+          ctxM.font = '7.5px monospace';
+          ctxM.textAlign = 'center';
+          ctxM.fillText(bn.coordLabel, lx, ly + 3);
+        }
+      });
+
+      // 3. 16 GB Morton Z-Order eMMC Cells inside the circular border
+      const totalPts = geo.mortonPoints.length;
+      for (let i = 0; i < totalPts - 1; i++) {
+        const p1 = mortonToCanvas(geo.mortonPoints[i]);
+        const p2 = mortonToCanvas(geo.mortonPoints[i + 1]);
+        ctxM.strokeStyle = 'rgba(59, 130, 246, 0.2)';
+        ctxM.lineWidth = geo.dim >= 32 ? 0.8 : 1.2;
+        ctxM.beginPath();
+        ctxM.moveTo(p1.x, p1.y);
+        ctxM.lineTo(p2.x, p2.y);
+        ctxM.stroke();
+      }
+
+      const cellBox = geo.dim >= 32 ? 3.5 : geo.dim >= 16 ? 5.5 : 8.5;
+      for (let i = 0; i < totalPts; i++) {
+        const pt = mortonToCanvas(geo.mortonPoints[i]);
+        const flash = state.mzmo.emmcFlash[i] || 0;
+        ctxM.fillStyle = flash > 0.05
+          ? `rgba(96, 165, 250, ${0.45 + flash * 0.55})`
+          : 'rgba(37, 99, 235, 0.34)';
+        ctxM.fillRect(pt.x - cellBox / 2, pt.y - cellBox / 2, cellBox, cellBox);
+      }
+
+      // 4. 2D Spiral Volatile RAM Curve & Chord Links to Surviving Border Arcs
+      geo.spiralModules.forEach((mod) => {
+        const targetNode = geo.activeBorderNodes[mod.nearestActiveNodeIdx];
+        if (!targetNode) return;
+        ctxM.strokeStyle = 'rgba(244, 114, 182, 0.16)';
+        ctxM.lineWidth = 1;
+        ctxM.beginPath();
+        ctxM.moveTo(mod.x, mod.y);
+        ctxM.lineTo(targetNode.x, targetNode.y);
+        ctxM.stroke();
+      });
+
+      ctxM.strokeStyle = 'rgba(255, 184, 0, 0.34)';
+      ctxM.lineWidth = 1.5;
+      ctxM.setLineDash([4, 4]);
+      ctxM.beginPath();
+      const turns = 1.85 + (parseInt(rngDim.value, 10) - 3) * 0.4;
+      for (let s = 0; s <= 140; s++) {
+        const t = s / 140;
+        const ang = t * Math.PI * 2 * turns + 0.2;
+        const rad = 44 + t * (136 - 44);
+        const sx = cxM + Math.cos(ang) * rad;
+        const sy = cyM + Math.sin(ang) * rad;
+        if (s === 0) ctxM.moveTo(sx, sy);
+        else ctxM.lineTo(sx, sy);
+      }
+      ctxM.stroke();
+      ctxM.setLineDash([]);
+
+      // 5. Active Deep Coordinate Jump-Skip Pulses
+      state.mzmo.pulses.forEach((p) => {
+        const mod = geo.spiralModules[p.modIdx];
+        const bNode = geo.activeBorderNodes[p.borderNodeIdx];
+        if (!bNode) return;
+        const emmcPt = mortonToCanvas(geo.mortonPoints[bNode.linkedZ]);
+        let px, py;
+
+        if (p.isCacheHit) {
+          px = cxM + (mod.x - cxM) * p.progress;
+          py = cyM + (mod.y - cyM) * p.progress;
+        } else {
+          if (p.progress < 0.42) {
+            const k = p.progress / 0.42;
+            px = cxM + (mod.x - cxM) * k;
+            py = cyM + (mod.y - cyM) * k;
+          } else if (p.progress < 0.74) {
+            const k = (p.progress - 0.42) / 0.32;
+            px = mod.x + (bNode.x - mod.x) * k;
+            py = mod.y + (bNode.y - mod.y) * k;
+          } else {
+            const k = (p.progress - 0.74) / 0.26;
+            px = bNode.x + (emmcPt.x - bNode.x) * k;
+            py = bNode.y + (emmcPt.y - bNode.y) * k;
+          }
+        }
+
+        ctxM.fillStyle = p.isCacheHit ? '#00f0ff' : (p.targetDepth >= 4 ? '#f472b6' : '#14f195');
+        ctxM.beginPath();
+        ctxM.arc(px, py, 3.8, 0, Math.PI * 2);
+        ctxM.fill();
+      });
+
+      // 6. Volatile Spiral RAM Micro-Modules
+      const modW = geo.moduleCount > 32 ? 18 : 22;
+      const modH = geo.moduleCount > 32 ? 12 : 15;
+      geo.spiralModules.forEach((mod) => {
+        const flash = state.mzmo.ramFlash[mod.id] || 0;
+        const occupied = state.mzmo.ramOccupied[mod.id] === 1;
+        ctxM.fillStyle = flash > 0.05
+          ? `rgba(255, 220, 90, ${0.45 + flash * 0.55})`
+          : (occupied ? '#2b2210' : '#131729');
+        ctxM.strokeStyle = flash > 0.05 ? '#ffffff' : (occupied ? '#ffb800' : '#64748b');
+        ctxM.lineWidth = 1.3;
+        ctxM.beginPath();
+        ctxM.roundRect(mod.x - modW / 2, mod.y - modH / 2, modW, modH, 4);
+        ctxM.fill();
+        ctxM.stroke();
+
+        ctxM.fillStyle = occupied ? '#fef08a' : '#94a3b8';
+        ctxM.font = 'bold 7px monospace';
+        ctxM.textAlign = 'center';
+        ctxM.fillText(`R${mod.id}`, mod.x, mod.y + 2.5);
+      });
+
+      // 7. Central CPU Core
+      ctxM.fillStyle = '#1b1136';
+      ctxM.strokeStyle = '#b042ff';
+      ctxM.lineWidth = 2.5;
+      ctxM.beginPath();
+      ctxM.arc(cxM, cyM, 24, 0, Math.PI * 2);
+      ctxM.fill();
+      ctxM.stroke();
+
+      ctxM.fillStyle = '#f3e8ff';
+      ctxM.font = 'bold 8.5px monospace';
+      ctxM.textAlign = 'center';
+      ctxM.fillText('CPU CORE', cxM, cyM - 2);
+      ctxM.fillStyle = '#00f0ff';
+      ctxM.font = '7px monospace';
+      ctxM.fillText('ARC-JUMP', cxM, cyM + 8);
+
+      // Callouts
+      ctxM.textAlign = 'left';
+      ctxM.font = '9.5px monospace';
+      ctxM.fillStyle = '#14f195';
+      ctxM.fillText(
+        `Circular Border eMMC: ${geo.effectiveBorderGB} GB Active (${geo.activeBorderNodes.length}/${geo.rawTotalBanks} high-hit banks)`,
+        12,
+        15
+      );
+      ctxM.fillStyle = '#60a5fa';
+      ctxM.fillText(
+        `Inner Morton eMMC: 16.0 GB (${geo.totalCells} cells × ${geo.mbPerEmmcCell} MB) | Pruned Cold Banks: ${geo.prunedCount}`,
+        12,
+        h - 8
+      );
+    }
+
+    // --- Draw Right Canvas: Basic Motherboard ---
+    function drawMoboBoard() {
+      const w = canvasMobo.width;
+      const h = canvasMobo.height;
+      ctxB.clearRect(0, 0, w, h);
+
+      ctxB.strokeStyle = '#28304d';
+      ctxB.lineWidth = 2;
+      ctxB.strokeRect(24, 24, w - 48, h - 48);
+
+      const cpu = { x: 185, y: 155, w: 120, h: 110 };
+      const dimms = [
+        { x: 375, y: 70, w: 28, h: 165, label: 'DIMM A1' },
+        { x: 412, y: 70, w: 28, h: 165, label: 'DIMM A2' },
+        { x: 455, y: 70, w: 28, h: 165, label: 'DIMM B1' },
+        { x: 492, y: 70, w: 28, h: 165, label: 'DIMM B2' }
+      ];
+      const pch = { x: 205, y: 330, w: 85, h: 65 };
+      const emmc = { x: 395, y: 325, w: 145, h: 75 };
+
+      for (let i = 0; i < 6; i++) {
+        const ty = 115 + i * 14;
+        ctxB.strokeStyle = state.mobo.imcQueue > 5 ? 'rgba(255, 59, 107, 0.7)' : 'rgba(56, 189, 248, 0.45)';
+        ctxB.lineWidth = 2;
+        ctxB.beginPath();
+        ctxB.moveTo(cpu.x + cpu.w, ty);
+        ctxB.lineTo(dimms[0].x, ty);
+        ctxB.stroke();
+      }
+
+      ctxB.strokeStyle = state.mobo.pchQueue > 4 ? 'rgba(255, 59, 107, 0.75)' : 'rgba(168, 85, 247, 0.55)';
+      ctxB.lineWidth = 4;
+      ctxB.beginPath();
+      ctxB.moveTo(cpu.x + cpu.w / 2, cpu.y + cpu.h);
+      ctxB.lineTo(pch.x + pch.w / 2, pch.y);
+      ctxB.stroke();
+
+      ctxB.beginPath();
+      ctxB.moveTo(pch.x + pch.w, pch.y + pch.h / 2);
+      ctxB.lineTo(emmc.x, emmc.y + emmc.h / 2);
+      ctxB.stroke();
+
+      state.mobo.packets.forEach((pkt) => {
+        let px, py;
+        if (pkt.route === 'ram') {
+          px = (cpu.x + cpu.w) + (dimms[1].x - (cpu.x + cpu.w)) * pkt.progress;
+          py = 150 + Math.sin(pkt.progress * 10) * 18;
+        } else {
+          if (pkt.progress < 0.5) {
+            const k = pkt.progress / 0.5;
+            px = cpu.x + cpu.w / 2;
+            py = (cpu.y + cpu.h) + (pch.y - (cpu.y + cpu.h)) * k;
+          } else {
+            const k = (pkt.progress - 0.5) / 0.5;
+            px = (pch.x + pch.w) + (emmc.x - (pch.x + pch.w)) * k;
+            py = pch.y + pch.h / 2;
+          }
+        }
+        ctxB.fillStyle = pkt.stalled ? '#ff3b6b' : '#38bdf8';
+        ctxB.beginPath();
+        ctxB.arc(px, py, 4, 0, Math.PI * 2);
+        ctxB.fill();
+      });
+
+      ctxB.fillStyle = '#1f1a12';
+      ctxB.strokeStyle = '#f59e0b';
+      ctxB.lineWidth = 2.2;
+      ctxB.fillRect(cpu.x, cpu.y, cpu.w, cpu.h);
+      ctxB.strokeRect(cpu.x, cpu.y, cpu.w, cpu.h);
+      ctxB.fillStyle = '#fef3c7';
+      ctxB.font = 'bold 11px monospace';
+      ctxB.textAlign = 'center';
+      ctxB.fillText('CPU SOCKET', cpu.x + cpu.w / 2, cpu.y + 38);
+      ctxB.fillStyle = '#fbbf24';
+      ctxB.font = '9px monospace';
+      ctxB.fillText('Central IMC + Cache', cpu.x + cpu.w / 2, cpu.y + 55);
+      ctxB.fillStyle = state.mobo.imcQueue > 5 ? '#ff3b6b' : '#94a3b8';
+      ctxB.fillText(`IMC Queue: ${state.mobo.imcQueue}`, cpu.x + cpu.w / 2, cpu.y + 74);
+
+      dimms.forEach((d) => {
+        ctxB.fillStyle = '#0f1e2e';
+        ctxB.strokeStyle = '#38bdf8';
+        ctxB.lineWidth = 1.6;
+        ctxB.fillRect(d.x, d.y, d.w, d.h);
+        ctxB.strokeRect(d.x, d.y, d.w, d.h);
+        ctxB.save();
+        ctxB.translate(d.x + d.w / 2 + 3, d.y + d.h / 2);
+        ctxB.rotate(-Math.PI / 2);
+        ctxB.fillStyle = '#bae6fd';
+        ctxB.font = 'bold 9px monospace';
+        ctxB.fillText(d.label, 0, 0);
+        ctxB.restore();
+      });
+
+      ctxB.fillStyle = '#1e1530';
+      ctxB.strokeStyle = '#a855f7';
+      ctxB.lineWidth = 1.8;
+      ctxB.fillRect(pch.x, pch.y, pch.w, pch.h);
+      ctxB.strokeRect(pch.x, pch.y, pch.w, pch.h);
+      ctxB.fillStyle = '#e9d5ff';
+      ctxB.font = 'bold 10px monospace';
+      ctxB.fillText('PCH BRIDGE', pch.x + pch.w / 2, pch.y + 28);
+      ctxB.fillStyle = '#c084fc';
+      ctxB.font = '8px monospace';
+      ctxB.fillText(`DMA Q: ${state.mobo.pchQueue}`, pch.x + pch.w / 2, pch.y + 44);
+
+      const totalGB = +(geo.effectiveBorderGB + 16).toFixed(1);
+      ctxB.fillStyle = '#141926';
+      ctxB.strokeStyle = '#64748b';
+      ctxB.lineWidth = 1.8;
+      ctxB.fillRect(emmc.x, emmc.y, emmc.w, emmc.h);
+      ctxB.strokeRect(emmc.x, emmc.y, emmc.w, emmc.h);
+      ctxB.fillStyle = '#e2e8f0';
+      ctxB.font = 'bold 10px monospace';
+      ctxB.fillText(`${totalGB} GB eMMC CHIP`, emmc.x + emmc.w / 2, emmc.y + 30);
+      ctxB.fillStyle = '#94a3b8';
+      ctxB.font = '8px monospace';
+      ctxB.fillText('Single FTL / Block Bus', emmc.x + emmc.w / 2, emmc.y + 46);
+
+      ctxB.textAlign = 'left';
+      ctxB.font = '10px monospace';
+      ctxB.fillStyle = '#38bdf8';
+      ctxB.fillText('Shared Dual-Channel Trace Bus (Inode + LBA Table Walk)', 36, 44);
+      ctxB.fillStyle = '#ff3b6b';
+      ctxB.fillText(
+        state.mobo.stallFlash > 0.1 ? 'WARNING: Bus Contention / FTL Queue Stall!' : 'Bottleneck: Serialized IMC & Single-Chip eMMC Queue',
+        36,
+        h - 34
+      );
+    }
+
+    function updateMetrics() {
+      const elapsed = Math.max(0.1, simTime);
+      const mzmoAvgLat = state.mzmo.done > 0 ? state.mzmo.totalLatencyNs / state.mzmo.done : 0;
+
+      // Active sector utilization: percentage of surviving circular border banks hit at least once
+      let hitBanks = 0;
+      for (let i = 0; i < geo.activeBorderNodes.length; i++) {
+        if (state.mzmo.borderHitCounts[i] > 0) hitBanks++;
+      }
+      const utilPct = geo.activeBorderNodes.length > 0
+        ? Math.round((hitBanks / geo.activeBorderNodes.length) * 100)
+        : 0;
+
+      const moboRate = state.mobo.done / elapsed;
+      const moboAvgLat = state.mobo.done > 0 ? state.mobo.totalLatencyNs / state.mobo.done : 0;
+
+      document.getElementById('mzmoDone').textContent = state.mzmo.done.toLocaleString();
+      document.getElementById('mzmoUtil').textContent = `${utilPct}% (${hitBanks}/${geo.activeBorderNodes.length})`;
+      document.getElementById('mzmoLatency').textContent = `${mzmoAvgLat.toFixed(1)} ns`;
+      document.getElementById('mzmoFiles').textContent = `${state.mzmo.deepFilesIndexed} / ${geo.activeBorderNodes.length}`;
+
+      document.getElementById('moboDone').textContent = state.mobo.done.toLocaleString();
+      document.getElementById('moboRate').textContent = `${moboRate.toFixed(1)} /s`;
+      document.getElementById('moboLatency').textContent = `${moboAvgLat.toFixed(1)} ns`;
+      document.getElementById('moboCollisions').textContent = state.mobo.stalls.toLocaleString();
+
+      const latencyRatio = mzmoAvgLat > 0 ? (moboAvgLat / mzmoAvgLat).toFixed(2) : '1.00';
+      document.getElementById('speedupSummary').textContent =
+        `Pruned circular border (${geo.activeBorderNodes.length}/${geo.rawTotalBanks} high-hit banks = ${geo.effectiveBorderGB} GB) reaches ${utilPct}% bank utilization at ${latencyRatio}x lower latency.`;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      if (running) stepSimulation(dt);
+      drawMzmoBoard();
+      drawMoboBoard();
+      updateMetrics();
+      requestAnimationFrame(loop);
+    }
+
+    // --- Event Listeners ---
+    rngBorderCap.addEventListener('input', () => {
+      rebuildTopology();
+      addLog(
+        `Scaled circular border eMMC to ${geo.nominalBorderGB} GB raw -> ${geo.effectiveBorderGB} GB active (${geo.activeBorderNodes.length} high-hit banks kept, ${geo.prunedCount} pruned).`,
+        'log-green'
+      );
+    });
+
+    rngPruneCutoff.addEventListener('input', () => {
+      rebuildTopology();
+      addLog(
+        `Updated average-hit pruning cutoff to ${parseFloat(rngPruneCutoff.value).toFixed(2)}x -> retained ${geo.activeBorderNodes.length}/${geo.rawTotalBanks} circular border banks.`,
+        'log-pink'
+      );
+    });
+
+    rngDim.addEventListener('input', () => {
+      rebuildTopology();
+      addLog(
+        `Resized 16.0 GB Morton eMMC grid to ${geo.dim}x${geo.dim} (${geo.totalCells} cells × ${geo.mbPerEmmcCell} MB/cell).`,
+        'log-purple'
+      );
+    });
+
+    rngDepthBias.addEventListener('input', () => {
+      const b = parseInt(rngDepthBias.value, 10);
+      const maxD = geo.borderDepthLayers - 1;
+      lblDepthBias.textContent = b < 35 ? `D0` : (b > 65 ? `D${maxD}` : `D0–D${maxD}`);
+      rebuildTopology();
+    });
+
+    function updateRateSpeedLabel() {
+      lblTaskRate.textContent = `${rngTaskRate.value} req/tick @ ${parseFloat(rngSpeed.value).toFixed(2)}x`;
+    }
+    rngTaskRate.addEventListener('input', updateRateSpeedLabel);
+    rngSpeed.addEventListener('input', updateRateSpeedLabel);
+
+    rngMode.addEventListener('input', () => {
+      const cachePct = parseInt(rngMode.value, 10);
+      lblMode.textContent = `${cachePct}% / ${100 - cachePct}%`;
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      running = !running;
+      e.target.textContent = running ? 'Pause Simulation' : 'Resume Simulation';
+    });
+
+    document.getElementById('btnBurst').addEventListener('click', () => {
+      spawnRequests(32);
+      addLog(`Dispatched 32 file fetches across ${geo.activeBorderNodes.length} active circular border banks.`, 'log-pink');
+    });
+
+    document.getElementById('btnReboot').addEventListener('click', () => {
+      state.mzmo.ramOccupied.fill(0);
+      state.mzmo.ramFlash.fill(0);
+      state.mzmo.cachedMB = 0;
+      state.mzmo.pulses = [];
+      state.mobo.imcQueue = 0;
+      state.mobo.pchQueue = 0;
+      state.mobo.packets = [];
+      addLog(
+        `POWER CYCLE: Volatile Spiral RAM cache wiped (0 / ${geo.totalRamMB} MB). 16.0 GB Morton eMMC & ${geo.effectiveBorderGB} GB Pruned Circular Border eMMC (${state.mzmo.deepFilesIndexed} files) preserved!`,
+        'log-red'
+      );
+    });
+
+    // Init
+    rebuildTopology();
+    addLog(`Initialized Pruned Circular HiveCircuit: ${geo.effectiveBorderGB} GB active circular border (${geo.prunedCount} cold banks removed) + 16.0 GB Morton eMMC.`, 'log-cyan');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

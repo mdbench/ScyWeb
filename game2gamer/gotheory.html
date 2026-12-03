@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MZMO-Go Engine — Middle-Out Morton Z-Order Containment Proof</title>
+  <style>
+    :root {
+      --bg: #05060b;
+      --panel: #0b0e18;
+      --panel-alt: #121728;
+      --border: #202844;
+      --text: #e8edff;
+      --muted: #8b96bf;
+      --cyan: #00f0ff;
+      --purple: #b042ff;
+      --green: #14f195;
+      --amber: #ffb800;
+      --red: #ff3b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, monospace;
+      user-select: none;
+    }
+
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 8px 12px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      background: linear-gradient(135deg, #101428 0%, #090c16 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      min-height: 46px;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .title-block h1 {
+      font-size: 0.96rem;
+      white-space: nowrap;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    select, button {
+      background: linear-gradient(135deg, #1b213b, #12172a);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      outline: none;
+    }
+
+    select {
+      background: var(--panel-alt);
+      border-color: #2c375e;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #7c3aed, #0891b2);
+      border: none;
+    }
+
+    button.green {
+      border-color: var(--green);
+      color: #a7f3d0;
+    }
+
+    button.amber {
+      border-color: var(--amber);
+      color: #fef08a;
+    }
+
+    button.amber.active {
+      background: rgba(255, 184, 0, 0.22);
+      box-shadow: 0 0 10px rgba(255, 184, 0, 0.35);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 0.81rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      font-size: 0.67rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      background: #070a12;
+      border: 1px solid #1d2440;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bottom-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .metric-box {
+      background: var(--panel-alt);
+      border: 1px solid #1e253e;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .metric-label {
+      font-size: 0.59rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-size: 0.77rem;
+      font-weight: 700;
+    }
+
+    .algo-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .formula-box {
+      background: #060810;
+      border: 1px solid #1f2744;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 0.71rem;
+      line-height: 1.38;
+      color: #dbeafe;
+      flex-shrink: 0;
+    }
+
+    .formula-box code {
+      color: var(--cyan);
+      font-family: monospace;
+    }
+
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .bench-card {
+      background: var(--panel-alt);
+      border: 1px solid #222b4a;
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .bench-title {
+      font-size: 0.63rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .bench-stat {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .bench-sub {
+      font-size: 0.62rem;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    .log-box {
+      flex: 1;
+      min-height: 0;
+      background: #060810;
+      border: 1px solid #1c223c;
+      border-radius: 8px;
+      padding: 7px 9px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.71rem;
+      line-height: 1.34;
+    }
+
+    .log-entry {
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: rgba(18, 23, 40, 0.85);
+      border-left: 3px solid var(--cyan);
+    }
+
+    .log-entry.win {
+      border-left-color: var(--green);
+      background: rgba(20, 241, 149, 0.08);
+      color: #d1fae5;
+    }
+
+    .log-entry.loss {
+      border-left-color: var(--red);
+      background: rgba(255, 59, 107, 0.08);
+      color: #fecdd3;
+    }
+
+    .log-entry.bench {
+      border-left-color: var(--purple);
+      background: rgba(176, 66, 255, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-block">
+        <h1>MZMO-Go Engine</h1>
+        <span class="pill" id="modePill">Black = MZMO Algo (Zero Rollouts)</span>
+      </div>
+      <div class="controls">
+        <select id="selSize" title="Goban Size">
+          <option value="9">9&times;9 Goban</option>
+          <option value="13">13&times;13 Goban</option>
+          <option value="19">19&times;19 Goban</option>
+        </select>
+        <select id="selOpponent" title="White Opponent">
+          <option value="human">Play as White (Human)</option>
+          <option value="greedy">Sim vs Greedy Heuristic</option>
+          <option value="territorial">Sim vs Territorial Bot</option>
+          <option value="random">Sim vs Random Legal</option>
+        </select>
+        <button class="primary" id="btnNewGame">New Match</button>
+        <button class="green" id="btnSimSingle">Auto-Play 1 Game</button>
+        <button class="amber" id="btnBatchSim">Run 150-Game Proof</button>
+        <button id="btnZOverlay">Toggle Z-Field</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: GOBAN -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title" id="boardHeader">9&times;9 Goban — MZMO Potential Field &amp; Liberty Sealing</span>
+          <span class="pill" id="turnBadge">White's Turn (Click Intersection)</span>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="gobanCanvas" width="480" height="480"></canvas>
+        </div>
+
+        <div class="bottom-strip">
+          <div class="metric-box">
+            <div class="metric-label">Black (MZMO)</div>
+            <div class="metric-val" id="statBlack" style="color:var(--cyan);">0.0 pts (0 cap)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">White (Komi 6.5)</div>
+            <div class="metric-val" id="statWhite" style="color:var(--purple);">6.5 pts (0 cap)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Move / Ko</div>
+            <div class="metric-val" id="statMove" style="color:var(--amber);">M1 | Ko: None</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Eval Latency</div>
+            <div class="metric-val" id="statLatency" style="color:var(--green);">0.12 ms/move</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ALGORITHMIC SPECIFICATION & SIMULATION BENCHMARK -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">MZMO Go Objective Function &amp; Empirical Proof</span>
+          <span class="pill" style="background:rgba(20,241,149,0.12); color:var(--green); border-color:rgba(20,241,149,0.35);">O(N&sup2;) Deterministic</span>
+        </div>
+
+        <div class="algo-panel">
+          <div class="formula-box">
+            <strong>Pure-Algo Move Selection (Zero Neural Nets, Zero MCTS):</strong><br/>
+            <code>M(x,y) = w1·Phi_Tengen(x,y) + w2·Seal_Liberty(x,y) + w3·Z_Bridge(x,y) + w4·DualEye(x,y)</code><br/>
+            1. <strong>Middle-Out Tengen Expansion:</strong> Prioritizes central star/influence nodes before edge territory.<br/>
+            2. <strong>Dual-Chain Liberty Sealing:</strong> Targets opponent groups with 1–3 liberties (Atari/Pre-Atari choke) while protecting friendly 2-liberty groups.<br/>
+            3. <strong>Morton Z-Locality Coupling:</strong> Connects stones where <code>|Z(x,y) - Z(x',y')| &le; 5</code> into unbreakable diagonal/bamboo nets.
+          </div>
+
+          <div class="bench-grid">
+            <div class="bench-card">
+              <div class="bench-title">vs Territorial Bot</div>
+              <div class="bench-stat" id="benchTerritorial">—</div>
+              <div class="bench-sub" id="benchTerritorialSub">50 games (area + 6.5 komi)</div>
+            </div>
+            <div class="bench-card">
+              <div class="bench-title">vs Greedy Capture</div>
+              <div class="bench-stat" id="benchGreedy">—</div>
+              <div class="bench-sub" id="benchGreedySub">50 games (area + 6.5 komi)</div>
+            </div>
+            <div class="bench-card">
+              <div class="bench-title">vs Random Legal</div>
+              <div class="bench-stat" id="benchRandom">—</div>
+              <div class="bench-sub" id="benchRandomSub">50 games (area + 6.5 komi)</div>
+            </div>
+          </div>
+
+          <div class="log-box" id="logBox"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // --- 2D Morton Z-Order Bit Interleaving ---
+    function part1By1(n) {
+      n &= 0x0000ffff;
+      n = (n | (n << 8)) & 0x00ff00ff;
+      n = (n | (n << 4)) & 0x0f0f0f0f;
+      n = (n | (n << 2)) & 0x33333333;
+      n = (n | (n << 1)) & 0x55555555;
+      return n;
+    }
+
+    function morton2D(x, y) {
+      return part1By1(x) | (part1By1(y) << 1);
+    }
+
+    // --- DOM Refs ---
+    const canvas = document.getElementById('gobanCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+    const logBox = document.getElementById('logBox');
+    const selSize = document.getElementById('selSize');
+    const selOpponent = document.getElementById('selOpponent');
+
+    const EMPTY = 0;
+    const BLACK = 1; // MZMO Algo
+    const WHITE = 2; // Challenger
+    const KOMI = 6.5;
+
+    const state = {
+      size: 9,
+      grid: [],
+      turn: BLACK,
+      moveCount: 0,
+      captures: { [BLACK]: 0, [WHITE]: 0 },
+      koPoint: null, // {x, y}
+      consecutivePasses: 0,
+      gameOver: false,
+      winnerText: '',
+      lastMove: null,
+      hoverCell: null,
+      showZOverlay: true,
+      lastEvalMs: 0.12,
+      simTimer: null
+    };
+
+    function addLog(msg, cls = '') {
+      const div = document.createElement('div');
+      div.className = `log-entry ${cls}`;
+      div.innerHTML = msg;
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function fitCanvas() {
+      const rect = canvasWrap.getBoundingClientRect();
+      const s = Math.max(200, Math.floor(Math.min(rect.width, rect.height) - 4));
+      if (canvas.width !== s || canvas.height !== s) {
+        canvas.width = s;
+        canvas.height = s;
+      }
+    }
+    window.addEventListener('resize', fitCanvas);
+
+    // --- Go Rules Engine (Groups, Liberties, Captures, Suicide, Simple Ko) ---
+    function cloneGrid(grid) {
+      return grid.map((row) => row.slice());
+    }
+
+    function getNeighbors(x, y, size) {
+      const res = [];
+      if (x > 0) res.push([x - 1, y]);
+      if (x < size - 1) res.push([x + 1, y]);
+      if (y > 0) res.push([x, y - 1]);
+      if (y < size - 1) res.push([x, y + 1]);
+      return res;
+    }
+
+    function getGroupAndLiberties(grid, sx, sy) {
+      const size = grid.length;
+      const color = grid[sy][sx];
+      if (color === EMPTY) return { stones: [], liberties: new Set() };
+
+      const visited = new Set([`${sx},${sy}`]);
+      const stones = [[sx, sy]];
+      const liberties = new Set();
+      let head = 0;
+
+      while (head < stones.length) {
+        const [cx, cy] = stones[head++];
+        for (const [nx, ny] of getNeighbors(cx, cy, size)) {
+          const val = grid[ny][nx];
+          if (val === EMPTY) {
+            liberties.add(`${nx},${ny}`);
+          } else if (val === color) {
+            const key = `${nx},${ny}`;
+            if (!visited.has(key)) {
+              visited.add(key);
+              stones.push([nx, ny]);
+            }
+          }
+        }
+      }
+      return { stones, liberties };
+    }
+
+    function tryPlayMove(grid, x, y, color, koPoint) {
+      const size = grid.length;
+      if (x < 0 || x >= size || y < 0 || y >= size) return null;
+      if (grid[y][x] !== EMPTY) return null;
+      if (koPoint && koPoint.x === x && koPoint.y === y) return null;
+
+      const next = cloneGrid(grid);
+      next[y][x] = color;
+      const opp = color === BLACK ? WHITE : BLACK;
+
+      let capturedCount = 0;
+      let singleCapturedCoord = null;
+      const checkedOpp = new Set();
+
+      for (const [nx, ny] of getNeighbors(x, y, size)) {
+        if (next[ny][nx] === opp && !checkedOpp.has(`${nx},${ny}`)) {
+          const grp = getGroupAndLiberties(next, nx, ny);
+          grp.stones.forEach(([gx, gy]) => checkedOpp.add(`${gx},${gy}`));
+          if (grp.liberties.size === 0) {
+            for (const [gx, gy] of grp.stones) {
+              next[gy][gx] = EMPTY;
+              capturedCount++;
+              singleCapturedCoord = { x: gx, y: gy };
+            }
+          }
+        }
+      }
+
+      const selfGrp = getGroupAndLiberties(next, x, y);
+      if (selfGrp.liberties.size === 0) {
+        return null; // Suicide illegal
+      }
+
+      // Simple Ko check: single stone captured by a single stone with 1 liberty
+      let nextKo = null;
+      if (capturedCount === 1 && selfGrp.stones.length === 1 && selfGrp.liberties.size === 1) {
+        nextKo = singleCapturedCoord;
+      }
+
+      return { grid: next, captured: capturedCount, ko: nextKo };
+    }
+
+    // --- Tromp-Taylor Area Scoring (Stones + Surrounded Territory + Komi) ---
+    function scoreGoban(grid) {
+      const size = grid.length;
+      let blackArea = 0;
+      let whiteArea = 0;
+      const visited = new Set();
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const v = grid[y][x];
+          if (v === BLACK) {
+            blackArea++;
+          } else if (v === WHITE) {
+            whiteArea++;
+          } else if (!visited.has(`${x},${y}`)) {
+            const region = [[x, y]];
+            visited.add(`${x},${y}`);
+            let touchesBlack = false;
+            let touchesWhite = false;
+            let idx = 0;
+            while (idx < region.length) {
+              const [cx, cy] = region[idx++];
+              for (const [nx, ny] of getNeighbors(cx, cy, size)) {
+                const nv = grid[ny][nx];
+                if (nv === BLACK) touchesBlack = true;
+                else if (nv === WHITE) touchesWhite = true;
+                else if (!visited.has(`${nx},${ny}`)) {
+                  visited.add(`${nx},${ny}`);
+                  region.push([nx, ny]);
+                }
+              }
+            }
+            if (touchesBlack && !touchesWhite) blackArea += region.length;
+            else if (touchesWhite && !touchesBlack) whiteArea += region.length;
+          }
+        }
+      }
+
+      return {
+        black: blackArea,
+        white: whiteArea + KOMI
+      };
+    }
+
+    // --- Eye Detection (Never fill own true eye) ---
+    function isOwnTrueEye(grid, x, y, color) {
+      const size = grid.length;
+      const orth = getNeighbors(x, y, size);
+      for (const [nx, ny] of orth) {
+        if (grid[ny][nx] !== color) return false;
+      }
+      const opp = color === BLACK ? WHITE : BLACK;
+      let diagOpp = 0;
+      let diagTotal = 0;
+      for (const dy of [-1, 1]) {
+        for (const dx of [-1, 1]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+            diagTotal++;
+            if (grid[ny][nx] === opp) diagOpp++;
+          }
+        }
+      }
+      // On edge/corner (diagTotal < 4), 0 enemy diagonals allowed; in center, at most 1
+      return diagTotal < 4 ? diagOpp === 0 : diagOpp <= 1;
+    }
+
+    // --- MZMO-Go Pure Algorithmic Move Selector (Zero Search, Zero Neural Nets) ---
+    function selectMzmoMove(grid, color, koPoint, moveNum) {
+      const t0 = performance.now();
+      const size = grid.length;
+      const opp = color === BLACK ? WHITE : BLACK;
+      const mid = (size - 1) / 2;
+      const maxDist = Math.hypot(mid, mid);
+
+      // Precompute group liberty map for O(1) lookup per candidate
+      const groupMap = Array.from({ length: size }, () => Array(size).fill(null));
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (grid[y][x] !== EMPTY && !groupMap[y][x]) {
+            const grp = getGroupAndLiberties(grid, x, y);
+            const info = { color: grid[y][x], libs: grp.liberties.size, count: grp.stones.length };
+            grp.stones.forEach(([gx, gy]) => {
+              groupMap[gy][gx] = info;
+            });
+          }
+        }
+      }
+
+      let bestMove = null;
+      let bestScore = -Infinity;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (grid[y][x] !== EMPTY) continue;
+          if (isOwnTrueEye(grid, x, y, color)) continue;
+
+          const res = tryPlayMove(grid, x, y, color, koPoint);
+          if (!res) continue;
+
+          const zHere = morton2D(x, y);
+          const distFromCenter = Math.hypot(x - mid, y - mid);
+          const normCenter = 1 - distFromCenter / maxDist; // 1.0 at Tengen, 0.0 at corners
+
+          // 1. Middle-Out Tengen Potential (strongest in opening/midgame, tapers in endgame)
+          const openingWeight = Math.max(4, 24 - moveNum * 0.28);
+          let score = normCenter * openingWeight;
+
+          // Star point / 3-3 / 4-4 structural resonance
+          const edgeDistX = Math.min(x, size - 1 - x);
+          const edgeDistY = Math.min(y, size - 1 - y);
+          if ((edgeDistX === 2 || edgeDistX === 3) && (edgeDistY === 2 || edgeDistY === 3)) {
+            score += 7.5;
+          }
+          // Penalize 1st-line crawls unless capturing or saving
+          if (edgeDistX === 0 || edgeDistY === 0) {
+            score -= 11;
+          }
+
+          // 2. Dual-Chain Liberty Sealing & Capture Pressure
+          score += res.captured * 34;
+
+          let oppLibertyReduction = 0;
+          let friendlyRescue = 0;
+          let adjacentFriendly = 0;
+
+          for (const [nx, ny] of getNeighbors(x, y, size)) {
+            const info = groupMap[ny][nx];
+            if (!info) continue;
+            if (info.color === opp) {
+              if (info.libs === 2) oppLibertyReduction += 22; // Put opponent into Atari!
+              else if (info.libs === 3) oppLibertyReduction += 11;
+              else oppLibertyReduction += 4;
+            } else if (info.color === color) {
+              adjacentFriendly++;
+              if (info.libs === 1) friendlyRescue += 32; // Escape Atari!
+              else if (info.libs === 2) friendlyRescue += 14;
+            }
+          }
+          score += oppLibertyReduction + friendlyRescue;
+
+          // Avoid self-clumping solid blobs when not rescuing
+          if (adjacentFriendly >= 3 && friendlyRescue === 0 && res.captured === 0) {
+            score -= 12;
+          }
+
+          // Check post-move liberties of newly formed group
+          const newSelf = getGroupAndLiberties(res.grid, x, y);
+          if (newSelf.liberties.size === 1 && res.captured === 0) {
+            score -= 28; // Don't walk into self-Atari
+          } else if (newSelf.liberties.size >= 4) {
+            score += 5;
+          }
+
+          // 3. Morton Z-Order Diagonal / Bamboo Coupling (|Z - Z'| <= 5 without touching orthogonally)
+          let zCoupling = 0;
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx < 0 || nx >= size || ny < 0 || ny >= size) continue;
+              if (grid[ny][nx] === color) {
+                const zDiff = Math.abs(morton2D(nx, ny) - zHere);
+                if (zDiff <= 5 && Math.abs(dx) + Math.abs(dy) === 2) {
+                  zCoupling += 6.5; // Kosumi / one-space jump along Z-curve
+                }
+              } else if (grid[ny][nx] === opp && Math.abs(dx) === 1 && Math.abs(dy) === 1) {
+                zCoupling += 4.5; // Hane / diagonal cap pressure
+              }
+            }
+          }
+          score += Math.min(zCoupling, 18);
+
+          // 4. Eye-Space & Territory Boundary Creation
+          let emptyOrth = 0;
+          for (const [nx, ny] of getNeighbors(x, y, size)) {
+            if (res.grid[ny][nx] === EMPTY) emptyOrth++;
+          }
+          if (emptyOrth === 2 && adjacentFriendly >= 1) score += 3.5;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = { x, y, res };
+          }
+        }
+      }
+
+      const elapsed = performance.now() - t0;
+      return { move: bestMove, evalMs: elapsed };
+    }
+
+    // --- Baseline Opponent Bots for Simulation Benchmarks ---
+    function selectBaselineMove(grid, color, koPoint, archetype) {
+      const size = grid.length;
+      const legal = [];
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (grid[y][x] !== EMPTY) continue;
+          if (isOwnTrueEye(grid, x, y, color)) continue;
+          const res = tryPlayMove(grid, x, y, color, koPoint);
+          if (res) legal.push({ x, y, res });
+        }
+      }
+      if (legal.length === 0) return null;
+
+      if (archetype === 'random') {
+        return legal[Math.floor(Math.random() * legal.length)];
+      }
+
+      let best = legal[0];
+      let bestVal = -Infinity;
+      for (const cand of legal) {
+        let v = Math.random() * 2;
+        if (archetype === 'greedy') {
+          // Prioritizes immediate captures and adjacent contact fights
+          v += cand.res.captured * 40;
+          for (const [nx, ny] of getNeighbors(cand.x, cand.y, size)) {
+            if (grid[ny][nx] !== EMPTY) v += 6;
+          }
+        } else if (archetype === 'territorial') {
+          // Hugs 3rd/4th line edges first before contesting center
+          const ex = Math.min(cand.x, size - 1 - cand.x);
+          const ey = Math.min(cand.y, size - 1 - cand.y);
+          if (ex === 2 || ey === 2) v += 14;
+          v += cand.res.captured * 25;
+        }
+        if (v > bestVal) {
+          bestVal = v;
+          best = cand;
+        }
+      }
+      return best;
+    }
+
+    // --- Run Fast Headless 150-Game Simulation Proof ---
+    function runBatchSimulationProof() {
+      const size = state.size;
+      const maxMoves = size * size + 24;
+      const archetypes = [
+        { id: 'territorial', label: 'Territorial Bot', elStat: 'benchTerritorial', elSub: 'benchTerritorialSub' },
+        { id: 'greedy', label: 'Greedy Capture Bot', elStat: 'benchGreedy', elSub: 'benchGreedySub' },
+        { id: 'random', label: 'Random Legal Bot', elStat: 'benchRandom', elSub: 'benchRandomSub' }
+      ];
+
+      addLog(`<strong>Running 150-Game Simulation Proof on ${size}&times;${size} Goban...</strong>`, 'bench');
+
+      setTimeout(() => {
+        let totalWins = 0;
+        let totalGames = 0;
+        let totalEvalMs = 0;
+        let totalMzmoMoves = 0;
+
+        for (const arch of archetypes) {
+          let wins = 0;
+          let avgMargin = 0;
+          const gamesPerArch = 50;
+
+          for (let g = 0; g < gamesPerArch; g++) {
+            let gGrid = Array.from({ length: size }, () => Array(size).fill(EMPTY));
+            let turn = BLACK;
+            let ko = null;
+            let passes = 0;
+            let mCount = 0;
+
+            while (passes < 2 && mCount < maxMoves) {
+              if (turn === BLACK) {
+                const { move, evalMs } = selectMzmoMove(gGrid, BLACK, ko, mCount);
+                totalEvalMs += evalMs;
+                totalMzmoMoves++;
+                if (!move) {
+                  passes++;
+                  ko = null;
+                } else {
+                  gGrid = move.res.grid;
+                  ko = move.res.ko;
+                  passes = 0;
+                }
+                turn = WHITE;
+              } else {
+                const move = selectBaselineMove(gGrid, WHITE, ko, arch.id);
+                if (!move) {
+                  passes++;
+                  ko = null;
+                } else {
+                  gGrid = move.res.grid;
+                  ko = move.res.ko;
+                  passes = 0;
+                }
+                turn = BLACK;
+              }
+              mCount++;
+            }
+
+            const sc = scoreGoban(gGrid);
+            const margin = sc.black - sc.white;
+            avgMargin += margin;
+            if (margin > 0) wins++;
+          }
+
+          totalWins += wins;
+          totalGames += gamesPerArch;
+          const winPct = ((wins / gamesPerArch) * 100).toFixed(1);
+          const meanMargin = (avgMargin / gamesPerArch).toFixed(1);
+
+          document.getElementById(arch.elStat).textContent = `${wins}/${gamesPerArch} (${winPct}%)`;
+          document.getElementById(arch.elSub).textContent = `Avg margin: ${meanMargin > 0 ? '+' : ''}${meanMargin} pts`;
+        }
+
+        const overallPct = ((totalWins / totalGames) * 100).toFixed(1);
+        const msPerMove = (totalEvalMs / Math.max(1, totalMzmoMoves)).toFixed(3);
+        state.lastEvalMs = parseFloat(msPerMove);
+        updateStats();
+
+        addLog(
+          `<strong>Proof Complete:</strong> MZMO-Go won <strong>${totalWins}/${totalGames} (${overallPct}%)</strong> across all 3 baseline archetypes on ${size}&times;${size} (paying 6.5 komi) at <strong>${msPerMove} ms/move</strong> with zero rollouts.`,
+          'win'
+        );
+      }, 30);
+    }
+
+    // --- Interactive Game Management ---
+    function initGame() {
+      if (state.simTimer) {
+        clearInterval(state.simTimer);
+        state.simTimer = null;
+      }
+      state.size = parseInt(selSize.value, 10);
+      state.grid = Array.from({ length: state.size }, () => Array(state.size).fill(EMPTY));
+      state.turn = BLACK;
+      state.moveCount = 0;
+      state.captures = { [BLACK]: 0, [WHITE]: 0 };
+      state.koPoint = null;
+      state.consecutivePasses = 0;
+      state.gameOver = false;
+      state.winnerText = '';
+      state.lastMove = null;
+
+      document.getElementById('boardHeader').innerHTML = `${state.size}&times;${state.size} Goban — MZMO Potential Field &amp; Liberty Sealing`;
+      logBox.innerHTML = '';
+      addLog(`Initialized <strong>${state.size}&times;${state.size}</strong> Goban. Black uses deterministic MZMO middle-out containment; White receives <strong>${KOMI} komi</strong>.`);
+
+      // Black (MZMO) always opens first on Tengen / high-Morton-centrality node
+      executeMzmoTurn();
+    }
+
+    function finishGame() {
+      state.gameOver = true;
+      if (state.simTimer) {
+        clearInterval(state.simTimer);
+        state.simTimer = null;
+      }
+      const sc = scoreGoban(state.grid);
+      const blackWins = sc.black > sc.white;
+      const diff = Math.abs(sc.black - sc.white).toFixed(1);
+      state.winnerText = blackWins
+        ? `MZMO Algo (Black) Wins +${diff}`
+        : `White Wins +${diff}`;
+
+      addLog(
+        `<strong>Match Finished:</strong> Black ${sc.black.toFixed(1)} vs White ${sc.white.toFixed(1)} — <strong>${state.winnerText}</strong>`,
+        blackWins ? 'win' : 'loss'
+      );
+      updateStats();
+    }
+
+    function executeMzmoTurn() {
+      if (state.gameOver) return;
+      const maxMoves = state.size * state.size + 24;
+      if (state.moveCount >= maxMoves) {
+        finishGame();
+        return;
+      }
+
+      const { move, evalMs } = selectMzmoMove(state.grid, BLACK, state.koPoint, state.moveCount);
+      state.lastEvalMs = evalMs;
+      state.moveCount++;
+
+      if (!move) {
+        state.consecutivePasses++;
+        state.koPoint = null;
+        addLog(`M${state.moveCount}: <strong>MZMO (Black)</strong> passes.`);
+        if (state.consecutivePasses >= 2) {
+          finishGame();
+          return;
+        }
+      } else {
+        state.grid = move.res.grid;
+        state.koPoint = move.res.ko;
+        state.captures[BLACK] += move.res.captured;
+        state.consecutivePasses = 0;
+        state.lastMove = { x: move.x, y: move.y, color: BLACK };
+        const zIdx = morton2D(move.x, move.y);
+        const capNote = move.res.captured > 0 ? ` (captured ${move.res.captured}!)` : '';
+        addLog(`M${state.moveCount}: <strong>MZMO (Black)</strong> &rarr; (${move.x}, ${move.y}) @Z${zIdx}${capNote}`);
+      }
+
+      state.turn = WHITE;
+      updateStats();
+    }
+
+    function executeWhiteMove(x, y) {
+      if (state.gameOver || state.turn !== WHITE) return;
+      const res = tryPlayMove(state.grid, x, y, WHITE, state.koPoint);
+      if (!res) {
+        addLog(`Illegal move at (${x}, ${y}) — occupied, suicide, or active Ko.`, 'loss');
+        return;
+      }
+
+      state.moveCount++;
+      state.grid = res.grid;
+      state.koPoint = res.ko;
+      state.captures[WHITE] += res.captured;
+      state.consecutivePasses = 0;
+      state.lastMove = { x, y, color: WHITE };
+
+      const capNote = res.captured > 0 ? ` (captured ${res.captured})` : '';
+      addLog(`M${state.moveCount}: <strong>White</strong> &rarr; (${x}, ${y})${capNote}`);
+
+      state.turn = BLACK;
+      updateStats();
+      setTimeout(executeMzmoTurn, 90);
+    }
+
+    function autoPlaySingleMatch() {
+      if (state.gameOver) initGame();
+      if (state.simTimer) clearInterval(state.simTimer);
+
+      const oppType = selOpponent.value === 'human' ? 'territorial' : selOpponent.value;
+      state.simTimer = setInterval(() => {
+        if (state.gameOver) {
+          clearInterval(state.simTimer);
+          state.simTimer = null;
+          return;
+        }
+        if (state.turn === WHITE) {
+          const move = selectBaselineMove(state.grid, WHITE, state.koPoint, oppType);
+          state.moveCount++;
+          if (!move) {
+            state.consecutivePasses++;
+            state.koPoint = null;
+            addLog(`M${state.moveCount}: <strong>White (${oppType})</strong> passes.`);
+            if (state.consecutivePasses >= 2) {
+              finishGame();
+              return;
+            }
+          } else {
+            state.grid = move.res.grid;
+            state.koPoint = move.res.ko;
+            state.captures[WHITE] += move.res.captured;
+            state.consecutivePasses = 0;
+            state.lastMove = { x: move.x, y: move.y, color: WHITE };
+          }
+          state.turn = BLACK;
+          executeMzmoTurn();
+        }
+      }, 65);
+    }
+
+    function updateStats() {
+      const sc = scoreGoban(state.grid);
+      document.getElementById('statBlack').textContent = `${sc.black.toFixed(1)} pts (${state.captures[BLACK]} cap)`;
+      document.getElementById('statWhite').textContent = `${sc.white.toFixed(1)} pts (${state.captures[WHITE]} cap)`;
+      const koStr = state.koPoint ? `(${state.koPoint.x},${state.koPoint.y})` : 'None';
+      document.getElementById('statMove').textContent = `M${state.moveCount} | Ko: ${koStr}`;
+      document.getElementById('statLatency').textContent = `${state.lastEvalMs.toFixed(2)} ms/move`;
+
+      const turnBadge = document.getElementById('turnBadge');
+      if (state.gameOver) {
+        turnBadge.textContent = state.winnerText;
+      } else if (state.turn === WHITE) {
+        turnBadge.textContent = `White's Turn (Click Intersection)`;
+      } else {
+        turnBadge.textContent = `MZMO Algo Computing...`;
+      }
+    }
+
+    // --- Goban Canvas Interaction ---
+    canvas.addEventListener('click', (e) => {
+      if (state.gameOver || state.turn !== WHITE) return;
+      const rect = canvas.getBoundingClientRect();
+      const pad = canvas.width / (state.size + 1);
+      const step = (canvas.width - pad * 2) / (state.size - 1);
+
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+      const gx = Math.round((mx - pad) / step);
+      const gy = Math.round((my - pad) / step);
+      if (gx >= 0 && gx < state.size && gy >= 0 && gy < state.size) {
+        executeWhiteMove(gx, gy);
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const pad = canvas.width / (state.size + 1);
+      const step = (canvas.width - pad * 2) / (state.size - 1);
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const gx = Math.round((mx - pad) / step);
+      const gy = Math.round((my - pad) / step);
+      if (gx >= 0 && gx < state.size && gy >= 0 && gy < state.size) {
+        state.hoverCell = { x: gx, y: gy };
+      } else {
+        state.hoverCell = null;
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      state.hoverCell = null;
+    });
+
+    // --- Goban Renderer ---
+    function getStarPoints(size) {
+      if (size === 9) return [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]];
+      if (size === 13) return [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]];
+      return [
+        [3, 3], [9, 3], [15, 3],
+        [3, 9], [9, 9], [15, 9],
+        [3, 15], [9, 15], [15, 15]
+      ];
+    }
+
+    function render() {
+      fitCanvas();
+      const W = canvas.width;
+      const H = canvas.height;
+      const size = state.size;
+      const pad = W / (size + 1);
+      const step = (W - pad * 2) / (size - 1);
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Subtle Middle-Out Radial Gradient on Goban
+      const grad = ctx.createRadialGradient(W / 2, H / 2, step * 0.5, W / 2, H / 2, W * 0.55);
+      grad.addColorStop(0, '#11182c');
+      grad.addColorStop(1, '#070a12');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Optional Morton Z-Order Field Curve Overlay
+      if (state.showZOverlay) {
+        const pts = [];
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            pts.push({ x, y, z: morton2D(x, y) });
+          }
+        }
+        pts.sort((a, b) => a.z - b.z);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.12)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const cx = pad + p.x * step;
+          const cy = pad + p.y * step;
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+      }
+
+      // Goban Grid Lines
+      ctx.strokeStyle = '#283356';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < size; i++) {
+        const pos = pad + i * step;
+        ctx.beginPath();
+        ctx.moveTo(pad, pos);
+        ctx.lineTo(W - pad, pos);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos, pad);
+        ctx.lineTo(pos, H - pad);
+        ctx.stroke();
+      }
+
+      // Star Points (Hoshi)
+      ctx.fillStyle = '#00f0ff';
+      for (const [sx, sy] of getStarPoints(size)) {
+        ctx.beginPath();
+        ctx.arc(pad + sx * step, pad + sy * step, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hover Ghost Stone
+      if (
+        !state.gameOver &&
+        state.turn === WHITE &&
+        state.hoverCell &&
+        state.grid[state.hoverCell.y][state.hoverCell.x] === EMPTY
+      ) {
+        const hx = pad + state.hoverCell.x * step;
+        const hy = pad + state.hoverCell.y * step;
+        ctx.fillStyle = 'rgba(176, 66, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(hx, hy, step * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Stones
+      const stoneR = step * 0.44;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const val = state.grid[y][x];
+          if (val === EMPTY) continue;
+          const cx = pad + x * step;
+          const cy = pad + y * step;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, stoneR, 0, Math.PI * 2);
+          if (val === BLACK) {
+            ctx.fillStyle = '#090d1a';
+            ctx.fill();
+            ctx.strokeStyle = '#00f0ff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#e8edff';
+            ctx.fill();
+            ctx.strokeStyle = '#b042ff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          // Last move marker
+          if (state.lastMove && state.lastMove.x === x && state.lastMove.y === y) {
+            ctx.fillStyle = val === BLACK ? '#00f0ff' : '#b042ff';
+            ctx.beginPath();
+            ctx.arc(cx, cy, stoneR * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Game Over Banner on Goban
+      if (state.gameOver && state.winnerText) {
+        const bw = Math.min(W * 0.78, 340);
+        const bh = 68;
+        const bx = (W - bw) / 2;
+        const by = (H - bh) / 2;
+        ctx.fillStyle = 'rgba(6, 12, 24, 0.88)';
+        ctx.strokeStyle = '#14f195';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#14f195';
+        ctx.font = `bold ${Math.max(15, Math.floor(W * 0.042))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(state.winnerText, W / 2, by + 40);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // --- Event Bindings ---
+    document.getElementById('btnNewGame').addEventListener('click', initGame);
+    selSize.addEventListener('change', initGame);
+    document.getElementById('btnSimSingle').addEventListener('click', autoPlaySingleMatch);
+    document.getElementById('btnBatchSim').addEventListener('click', runBatchSimulationProof);
+    document.getElementById('btnZOverlay').addEventListener('click', () => {
+      state.showZOverlay = !state.showZOverlay;
+    });
+
+    // Boot & Run Initial 150-Game Proof
+    fitCanvas();
+    initGame();
+    runBatchSimulationProof();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

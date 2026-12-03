@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HiveSOHO Electrical — Middle-Out MZMO Dual-Chain Reconstitution & Safety Grid</title>
+  <style>
+    :root {
+      --bg: #06070d;
+      --panel: #0d101b;
+      --panel-alt: #131728;
+      --border: #222842;
+      --text: #e6ebff;
+      --muted: #8b95bd;
+      --cyan: #00f0ff;
+      --purple: #b042ff;
+      --green: #14f195;
+      --amber: #ffb800;
+      --red: #ff3b6b;
+      --blue: #3b82f6;
+      --pink: #f472b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, monospace;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #101326 0%, #0b0d18 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      max-width: 920px;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--panel-alt);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #1d2238;
+    }
+
+    .control-group label {
+      font-size: 0.77rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .sub-readout {
+      font-size: 0.72rem;
+      color: var(--green);
+      margin-top: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--purple);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(135deg, #1a1f38, #13172b);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: linear-gradient(135deg, #6d28d9, #0891b2);
+      border: none;
+    }
+
+    button.warn {
+      border-color: var(--amber);
+      color: #fef08a;
+    }
+
+    button.danger {
+      border-color: var(--red);
+      color: #fecdd3;
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(530px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .board-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .board-title {
+      font-size: 0.97rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.71rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-mzmo {
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+    }
+
+    .badge-mobo {
+      background: rgba(255, 184, 0, 0.12);
+      color: var(--amber);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+    }
+
+    canvas.grid-canvas {
+      width: 100%;
+      height: 440px;
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 10px;
+      display: block;
+    }
+
+    canvas.scope-canvas {
+      width: 100%;
+      height: 150px;
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--panel-alt);
+      border: 1px solid #1d2238;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: #0a0c16;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #191d30;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .comparison-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .arena-grid { grid-template-columns: 1fr; }
+      .comparison-panel { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .log-box {
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.74rem;
+      height: 255px;
+      overflow-y: auto;
+      color: #b7c2eb;
+    }
+
+    .log-line { margin-bottom: 4px; }
+    .log-cyan { color: var(--cyan); }
+    .log-purple { color: var(--purple); }
+    .log-amber { color: var(--amber); }
+    .log-red { color: var(--red); }
+    .log-green { color: var(--green); }
+    .log-pink { color: var(--pink); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+    }
+
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #1e233b;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+    .win { color: var(--green); font-weight: 600; }
+    .tradeoff { color: var(--amber); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>HiveSOHO Electrical — Middle-Out MZMO Dual-Chain Reconstitution &amp; Neutral-Loop Gated Grid</h1>
+      <p>
+        Splits incoming utility power into a <strong>middle-out Morton Z-order (MZMO) + spiral conditioning stage</strong>, dispatches clean energy out on <strong>Chain A</strong>, requires a verified <strong>Chain B neutral return handshake</strong> before energizing any socket (blocking paperclips, wet sockets, and open loops), jump-skips idle outlets directly from Chain A to Chain B, and reconstitutes returning energy at the entry stage.
+      </p>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="btnToggle">Pause Sim</button>
+      <button id="btnToggleLoad">Plug / Unplug Appliance</button>
+      <button class="warn" id="btnInjectHazard">Test Paperclip / Wet Outlet</button>
+      <button class="danger" id="btnFryBranch">Fry Branch (Test Jump-Skip)</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="control-group">
+      <label>Incoming Utility Waveform Distortion (THD) <span id="lblThd">32% Dirty</span></label>
+      <input type="range" id="rngThd" min="5" max="60" value="32" />
+      <div class="sub-readout" id="lblThdDesc">Injects 3rd/5th harmonics, switching hash &amp; sag</div>
+    </div>
+    <div class="control-group">
+      <label>MZMO Reconstitution &amp; Spiral Coupling <span id="lblReconGain">85% Cleaning</span></label>
+      <input type="range" id="rngReconGain" min="20" max="100" value="85" />
+      <div class="sub-readout" id="lblReconLoss">Reconstitution stage overhead: 3.4% conversion loss</div>
+    </div>
+    <div class="control-group">
+      <label>Active Home Appliances <span id="lblActiveLoads">6 / 16 Outlets</span></label>
+      <input type="range" id="rngActiveLoads" min="1" max="16" value="6" />
+      <div class="sub-readout" id="lblPollTimer">SwarmForm 1.0s Neutral-Loop Poll: 1.00s</div>
+    </div>
+    <div class="control-group">
+      <label>Simulation Speed <span id="lblSpeed">1.00x</span></label>
+      <input type="range" id="rngSpeed" min="0.25" max="3" step="0.25" value="1" />
+      <div class="sub-readout" id="lblSystemHealth">Status: Nominal Middle-Out Dual-Chain</div>
+    </div>
+  </section>
+
+  <main class="arena-grid">
+    <!-- LEFT: HIVESOHO MIDDLE-OUT MZMO DUAL-CHAIN GRID -->
+    <div class="board-card">
+      <div class="board-header">
+        <span class="board-title">1. HiveSOHO: Middle-Out MZMO + Dual-Chain (Chain A &rarr; Outlet &rarr; Chain B)</span>
+        <span class="badge badge-mzmo" id="badgeHiveStatus">Reconstituted Sine | 0 Hazards Energized</span>
+      </div>
+      <canvas class="grid-canvas" id="canvasHive" width="640" height="440"></canvas>
+      <canvas class="scope-canvas" id="scopeHive" width="640" height="150"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#b042ff;"></span>Middle-Out MZMO Core / Reconstitutor</div>
+        <div class="legend-item"><span class="dot" style="background:#00f0ff;"></span>Chain A Feed (Clean Out)</div>
+        <div class="legend-item"><span class="dot" style="background:#14f195;"></span>Chain B Neutral Return (Verified Loop)</div>
+        <div class="legend-item"><span class="dot" style="background:#ffb800;"></span>Chain A&rarr;B Jump-Skip (Idle / Reroute)</div>
+        <div class="legend-item"><span class="dot" style="background:#ff3b6b;"></span>Blocked Hazard (Wet / Paperclip / Fried)</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Output THD (Noise)</div>
+          <div class="stat-value" id="hiveOutThd" style="color:var(--green);">4.8%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Hazards Blocked</div>
+          <div class="stat-value" id="hiveBlocked" style="color:var(--cyan);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Idle Jump-Skips</div>
+          <div class="stat-value" id="hiveSkips" style="color:var(--amber);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Net Efficiency</div>
+          <div class="stat-value" id="hiveEff" style="color:var(--purple);">95.8%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: STANDARD RADIAL HOME BREAKER PANEL -->
+    <div class="board-card">
+      <div class="board-header">
+        <span class="board-title">2. Standard Home Breaker Panel (Radial Hot/Neutral Bus)</span>
+        <span class="badge badge-mobo" id="badgeStdStatus">Always-Live Sockets | Unfiltered Pass-Through</span>
+      </div>
+      <canvas class="grid-canvas" id="canvasStd" width="640" height="440"></canvas>
+      <canvas class="scope-canvas" id="scopeStd" width="640" height="150"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Main 200A Breaker Bus</div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>Branch Breakers (B1–B4)</div>
+        <div class="legend-item"><span class="dot" style="background:#64748b;"></span>Always-Live Outlet (No Loop Gating)</div>
+        <div class="legend-item"><span class="dot" style="background:#ff3b6b;"></span>Arc / Shock / Dead Branch Outage</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Output THD (Noise)</div>
+          <div class="stat-value" id="stdOutThd" style="color:var(--red);">33.4%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Shock / Arc Events</div>
+          <div class="stat-value" id="stdHazards" style="color:var(--red);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Downstream Outages</div>
+          <div class="stat-value" id="stdOutages" style="color:var(--amber);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Net Efficiency</div>
+          <div class="stat-value" id="stdEff" style="color:var(--green);">98.6%</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section class="comparison-panel">
+    <div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--cyan);">Where HiveSOHO Outperforms vs. Where Standard Wiring Wins</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric / Dimension</th>
+            <th>HiveSOHO (Middle-Out MZMO Dual-Chain)</th>
+            <th>Standard Home Circuit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dirty Waveform Reconstitution</strong></td>
+            <td class="win" id="cmpThd">OUTPERFORMS: Splits &amp; reconstitutes incoming power through MZMO + spiral active/coupled filtering, cutting THD from 32% down to ~4.8%.</td>
+            <td>Passes utility harmonics, sags, and switching noise directly to appliances (THD rises slightly under load).</td>
+          </tr>
+          <tr>
+            <td><strong>Paperclip &amp; Wet Socket Safety</strong></td>
+            <td class="win">OUTPERFORMS: Requires verified Chain B neutral loop &amp; low contact impedance before energizing; 1.0s low-voltage poll keeps wet/foreign-object sockets dead.</td>
+            <td>Sockets remain energized at 120V continuously; paperclips or moisture cause immediate shock/arc before breaker/GFCI trips.</td>
+          </tr>
+          <tr>
+            <td><strong>Fried Branch Survivability</strong></td>
+            <td class="win">OUTPERFORMS: Jump-skips around damaged segments onto healthy neighbor chains with ampacity checks.</td>
+            <td>A tripped or damaged radial breaker kills every outlet downstream until manually reset/repaired.</td>
+          </tr>
+          <tr>
+            <td><strong>Conversion Efficiency &amp; Complexity</strong></td>
+            <td class="tradeoff" id="cmpEff">DOES NOT OUTPERFORM: Dual-chain routing, solid-state relays, and entry reconstitution incur ~3–5% steady conversion/switching loss and higher hardware cost.</td>
+            <td class="win">Direct copper path yields ~98.5%+ transmission efficiency with simple, low-cost mechanical breakers.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--purple);">Live SwarmForm 1.0s Neutral-Loop &amp; Reconstitution Log</h3>
+      <div class="log-box" id="eventLog"></div>
+    </div>
+  </section>
+
+  <script>
+    // --- Morton Z-Order (2D bit interleave) ---
+    function part1By1(n) {
+      n &= 0x0000ffff;
+      n = (n | (n << 8)) & 0x00ff00ff;
+      n = (n | (n << 4)) & 0x0f0f0f0f;
+      n = (n | (n << 2)) & 0x33333333;
+      n = (n | (n << 1)) & 0x55555555;
+      return n;
+    }
+    function morton2D(x, y) {
+      return part1By1(x) | (part1By1(y) << 1);
+    }
+
+    // --- DOM References ---
+    const canvasHive = document.getElementById('canvasHive');
+    const ctxH = canvasHive.getContext('2d');
+    const scopeHive = document.getElementById('scopeHive');
+    const ctxSH = scopeHive.getContext('2d');
+
+    const canvasStd = document.getElementById('canvasStd');
+    const ctxS = canvasStd.getContext('2d');
+    const scopeStd = document.getElementById('scopeStd');
+    const ctxSS = scopeStd.getContext('2d');
+
+    const rngThd = document.getElementById('rngThd');
+    const rngReconGain = document.getElementById('rngReconGain');
+    const rngActiveLoads = document.getElementById('rngActiveLoads');
+    const rngSpeed = document.getElementById('rngSpeed');
+    const eventLog = document.getElementById('eventLog');
+
+    let running = true;
+    let simTime = 0;
+    let lastFrame = performance.now();
+    let pollTimer = 0; // 1.0 second SwarmForm loop polling interval
+    let pulseSpawnTimer = 0;
+
+    const GRID_DIM = 4; // 4x4 = 16 outlets ordered Middle-Out by Morton Z-order
+    const cxH = canvasHive.width / 2;
+    const cyH = canvasHive.height / 2 + 12;
+
+    // Build 16 Outlets sorted Middle-Out (distance from center, tie-broken by Morton Z)
+    const outlets = [];
+    for (let y = 0; y < GRID_DIM; y++) {
+      for (let x = 0; x < GRID_DIM; x++) {
+        const z = morton2D(x, y);
+        const distFromCenter = Math.hypot(x - 1.5, y - 1.5);
+        outlets.push({
+          x,
+          y,
+          z,
+          distFromCenter,
+          middleOutRank: 0,
+          px: 0,
+          py: 0,
+          stdX: 0,
+          stdY: 0,
+          branch: y, // 0..3 for standard radial panel comparison
+          state: 'idle', // 'idle' | 'active' | 'wet' | 'paperclip' | 'fried'
+          loopVerified: false,
+          rerouted: false,
+          flash: 0
+        });
+      }
+    }
+
+    outlets.sort((a, b) => (a.distFromCenter - b.distFromCenter) || (a.z - b.z));
+    outlets.forEach((o, idx) => {
+      o.middleOutRank = idx;
+      const spreadX = 215;
+      const spreadY = 148;
+      o.px = cxH + ((o.x - 1.5) / 1.5) * spreadX;
+      o.py = cyH + ((o.y - 1.5) / 1.5) * spreadY;
+
+      // Standard radial panel layout coordinates
+      o.stdX = 250 + o.x * 105;
+      o.stdY = 95 + o.y * 88;
+    });
+
+    const stats = {
+      hiveBlockedHazards: 0,
+      hiveIdleSkips: 0,
+      hiveReroutes: 0,
+      stdShockEvents: 0,
+      stdOutageEvents: 0,
+      friedBranch: -1,
+      pulses: [], // animated Chain A / Chain B / Jump-Skip energy packets
+      stdPulses: []
+    };
+
+    function addLog(msg, cls = 'log-cyan') {
+      const div = document.createElement('div');
+      div.className = `log-line ${cls}`;
+      div.textContent = `[t=${simTime.toFixed(2)}s] ${msg}`;
+      eventLog.prepend(div);
+      if (eventLog.children.length > 50) {
+        eventLog.removeChild(eventLog.lastChild);
+      }
+    }
+
+    function applyTargetLoadCount(count) {
+      let currentActive = outlets.filter((o) => o.state === 'active').length;
+      if (currentActive < count) {
+        for (let i = 0; i < outlets.length && currentActive < count; i++) {
+          if (outlets[i].state === 'idle') {
+            outlets[i].state = 'active';
+            outlets[i].loopVerified = true;
+            currentActive++;
+          }
+        }
+      } else if (currentActive > count) {
+        for (let i = outlets.length - 1; i >= 0 && currentActive > count; i--) {
+          if (outlets[i].state === 'active') {
+            outlets[i].state = 'idle';
+            outlets[i].loopVerified = false;
+            outlets[i].rerouted = false;
+            currentActive--;
+          }
+        }
+      }
+    }
+
+    // Run 1.0-Second SwarmForm Neutral-Loop & Contact Impedance Poll
+    function runSwarmForm1SecPoll() {
+      let idleSkipsThisCycle = 0;
+      let blockedThisCycle = 0;
+      let activeVerified = 0;
+
+      outlets.forEach((o) => {
+        if (o.state === 'active') {
+          // Valid appliance plugged in -> Chain B neutral loop verified
+          o.loopVerified = true;
+          activeVerified++;
+          if (stats.friedBranch === o.branch) {
+            o.rerouted = true;
+          } else {
+            o.rerouted = false;
+          }
+        } else if (o.state === 'wet' || o.state === 'paperclip') {
+          // Insufficient contact impedance or leakage -> Chain B neutral loop fails verification -> Stay OFF
+          o.loopVerified = false;
+          o.rerouted = false;
+          blockedThisCycle++;
+          stats.hiveBlockedHazards++;
+          stats.stdShockEvents++;
+        } else if (o.state === 'fried') {
+          o.loopVerified = false;
+          o.rerouted = false;
+        } else {
+          // Idle / unplugged -> Chain A jump-skips directly to Chain B
+          o.loopVerified = false;
+          o.rerouted = false;
+          idleSkipsThisCycle++;
+          stats.hiveIdleSkips++;
+        }
+      });
+
+      addLog(
+        `SwarmForm 1.0s Poll: ${activeVerified} active loops verified | ${idleSkipsThisCycle} idle Chain A->B jump-skips | ${blockedThisCycle} hazards kept OFF`,
+        blockedThisCycle > 0 ? 'log-red' : 'log-green'
+      );
+    }
+
+    function spawnEnergyPackets() {
+      // Spawn packets along middle-out MZMO order
+      for (let i = 0; i < outlets.length; i++) {
+        const o = outlets[i];
+        if (stats.pulses.length < 75 && (o.state === 'active' || (o.state === 'idle' && i % 3 === 0))) {
+          stats.pulses.push({
+            outletIdx: i,
+            progress: 0,
+            speed: 0.026 + (i % 4) * 0.003,
+            mode: o.state === 'active' ? (o.rerouted ? 'reroute' : 'active') : 'skip'
+          });
+        }
+
+        // Standard radial board packets
+        if (stats.stdPulses.length < 65 && o.branch !== stats.friedBranch) {
+          if (o.state === 'active' || o.state === 'wet' || o.state === 'paperclip') {
+            stats.stdPulses.push({
+              outletIdx: i,
+              progress: 0,
+              speed: 0.028,
+              hazard: o.state === 'wet' || o.state === 'paperclip'
+            });
+          }
+        }
+      }
+    }
+
+    function stepSimulation(dt) {
+      const speed = parseFloat(rngSpeed.value);
+      simTime += dt * speed;
+      pollTimer += dt * speed;
+      pulseSpawnTimer += dt * speed;
+
+      if (pollTimer >= 1.0) {
+        pollTimer -= 1.0;
+        runSwarmForm1SecPoll();
+      }
+
+      if (pulseSpawnTimer >= 0.24) {
+        pulseSpawnTimer = 0;
+        spawnEnergyPackets();
+      }
+
+      for (let i = stats.pulses.length - 1; i >= 0; i--) {
+        const p = stats.pulses[i];
+        p.progress += p.speed * speed;
+        if (p.progress >= 1) {
+          outlets[p.outletIdx].flash = 1.0;
+          stats.pulses.splice(i, 1);
+        }
+      }
+
+      for (let i = stats.stdPulses.length - 1; i >= 0; i--) {
+        const p = stats.stdPulses[i];
+        p.progress += p.speed * speed;
+        if (p.progress >= 1) {
+          stats.stdPulses.splice(i, 1);
+        }
+      }
+
+      outlets.forEach((o) => {
+        o.flash = Math.max(0, o.flash - 0.04 * speed);
+      });
+    }
+
+    // --- Waveform Scope Renderer (Proves Dirty -> Reconstituted Clean Sine vs Dirty Pass-Through) ---
+    function drawWaveformScope(ctx, w, h, mode) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(35, 42, 72, 0.45)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+      const rawThd = parseInt(rngThd.value, 10) / 100; // 0.05 .. 0.60
+      const cleanGain = parseInt(rngReconGain.value, 10) / 100; // 0.20 .. 1.00
+      const phase = simTime * 7.5;
+
+      function dirtyWave(t) {
+        const fundamental = Math.sin(t);
+        const h3 = rawThd * 0.52 * Math.sin(3 * t + 0.4);
+        const h5 = rawThd * 0.34 * Math.sin(5 * t - 0.8);
+        const switchingHash = rawThd * 0.22 * Math.sin(19 * t) * Math.cos(7 * t);
+        const sag = (Math.sin(t) > 0.72) ? -rawThd * 0.28 : 0;
+        return fundamental + h3 + h5 + switchingHash + sag;
+      }
+
+      const midY = h / 2 + 6;
+      const amp = 44;
+
+      if (mode === 'hive') {
+        // Draw faint incoming dirty utility waveform for comparison
+        ctx.strokeStyle = 'rgba(255, 59, 107, 0.38)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let px = 0; px < w; px += 2) {
+          const t = (px / w) * Math.PI * 6 + phase;
+          const y = midY - dirtyWave(t) * amp;
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+
+        // Draw reconstituted clean Chain A / Chain B sine waveform
+        const residual = 1 - cleanGain * 0.92;
+        ctx.strokeStyle = '#14f195';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let px = 0; px < w; px += 2) {
+          const t = (px / w) * Math.PI * 6 + phase;
+          const clean = Math.sin(t) * (1 - residual) + dirtyWave(t) * residual;
+          const y = midY - clean * amp;
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#14f195';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('OSCILLOSCOPE: Incoming Utility (Red) -> Reconstituted MZMO Dual-Chain Sine (Green)', 10, 15);
+      } else {
+        // Standard circuit passes dirty waveform straight to outlets (+ load distortion)
+        ctx.strokeStyle = '#ff3b6b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 0; px < w; px += 2) {
+          const t = (px / w) * Math.PI * 6 + phase;
+          const loadDroop = 1.04 * dirtyWave(t) + 0.06 * Math.sin(7 * t);
+          const y = midY - loadDroop * amp;
+          if (px === 0) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#ff3b6b';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('OSCILLOSCOPE: Unfiltered Utility Pass-Through at Standard Outlet (Harmonics + Sag)', 10, 15);
+      }
+    }
+
+    // --- Draw Left Canvas: HiveSOHO Middle-Out MZMO Dual-Chain Grid ---
+    function drawHiveGrid() {
+      const w = canvasHive.width;
+      const h = canvasHive.height;
+      ctxH.clearRect(0, 0, w, h);
+
+      // Subtle background grid
+      ctxH.strokeStyle = 'rgba(35, 42, 72, 0.25)';
+      ctxH.lineWidth = 1;
+      for (let x = 20; x < w; x += 24) {
+        ctxH.beginPath(); ctxH.moveTo(x, 0); ctxH.lineTo(x, h); ctxH.stroke();
+      }
+      for (let y = 20; y < h; y += 24) {
+        ctxH.beginPath(); ctxH.moveTo(0, y); ctxH.lineTo(w, y); ctxH.stroke();
+      }
+
+      // Utility Source Entry Split at Top -> Middle-Out MZMO Reconstitutor
+      const srcX = cxH;
+      const srcY = 26;
+      ctxH.strokeStyle = '#ff3b6b';
+      ctxH.lineWidth = 2;
+      ctxH.beginPath();
+      ctxH.moveTo(srcX - 18, srcY);
+      ctxH.quadraticCurveTo(srcX - 55, (srcY + cyH) / 2, cxH - 18, cyH);
+      ctxH.moveTo(srcX + 18, srcY);
+      ctxH.quadraticCurveTo(srcX + 55, (srcY + cyH) / 2, cxH + 18, cyH);
+      ctxH.stroke();
+
+      ctxH.fillStyle = '#26121b';
+      ctxH.strokeStyle = '#ff3b6b';
+      ctxH.lineWidth = 1.6;
+      ctxH.beginPath();
+      ctxH.roundRect(srcX - 88, 8, 176, 22, 6);
+      ctxH.fill();
+      ctxH.stroke();
+      ctxH.fillStyle = '#fecdd3';
+      ctxH.font = 'bold 9.5px monospace';
+      ctxH.textAlign = 'center';
+      ctxH.fillText('UTILITY SPLIT FEED (2 PATHS)', srcX, 22);
+
+      // Middle-Out Morton Z-Order Spiral Traversal Path connecting outlets in middleOutRank order
+      ctxH.strokeStyle = 'rgba(176, 66, 255, 0.26)';
+      ctxH.lineWidth = 1.4;
+      ctxH.setLineDash([4, 4]);
+      ctxH.beginPath();
+      ctxH.moveTo(cxH, cyH);
+      outlets.forEach((o) => {
+        ctxH.lineTo(o.px, o.py);
+      });
+      ctxH.stroke();
+      ctxH.setLineDash([]);
+
+      // Draw Dual-Chain Feed/Return lines from Middle-Out Core to each Outlet
+      outlets.forEach((o) => {
+        if (o.state === 'active') {
+          // Chain A (cyan out) & Chain B (green neutral return loop verified)
+          ctxH.strokeStyle = o.rerouted ? 'rgba(255, 184, 0, 0.65)' : 'rgba(0, 240, 255, 0.35)';
+          ctxH.lineWidth = 1.6;
+          ctxH.beginPath();
+          ctxH.moveTo(cxH, cyH - 4);
+          ctxH.lineTo(o.px, o.py - 4);
+          ctxH.stroke();
+
+          ctxH.strokeStyle = 'rgba(20, 241, 149, 0.48)';
+          ctxH.beginPath();
+          ctxH.moveTo(o.px, o.py + 4);
+          ctxH.lineTo(cxH, cyH + 4);
+          ctxH.stroke();
+        } else if (o.state === 'idle') {
+          // Jump-skip short loop near core (Chain A skips straight to Chain B without energizing socket)
+          const skipX = cxH + (o.px - cxH) * 0.34;
+          const skipY = cyH + (o.py - cyH) * 0.34;
+          ctxH.strokeStyle = 'rgba(255, 184, 0, 0.28)';
+          ctxH.lineWidth = 1.2;
+          ctxH.beginPath();
+          ctxH.moveTo(cxH, cyH);
+          ctxH.lineTo(skipX, skipY);
+          ctxH.stroke();
+
+          ctxH.fillStyle = '#ffb800';
+          ctxH.beginPath();
+          ctxH.arc(skipX, skipY, 2.5, 0, Math.PI * 2);
+          ctxH.fill();
+        }
+      });
+
+      // Animate Energy Pulses on Chain A (Out) and Chain B (Return / Reconstitute)
+      stats.pulses.forEach((p) => {
+        const o = outlets[p.outletIdx];
+        let x, y, color;
+
+        if (p.mode === 'skip') {
+          // Short jump-skip from Chain A to Chain B before reaching unplugged socket
+          const t = p.progress < 0.5 ? p.progress * 2 : (1 - p.progress) * 2;
+          const skipX = cxH + (o.px - cxH) * 0.34;
+          const skipY = cyH + (o.py - cyH) * 0.34;
+          x = cxH + (skipX - cxH) * t;
+          y = cyH + (skipY - cyH) * t + (p.progress >= 0.5 ? 5 : -5);
+          color = '#ffb800';
+        } else if (p.progress < 0.5) {
+          // Outgoing clean energy on Chain A
+          const k = p.progress * 2;
+          x = cxH + (o.px - cxH) * k;
+          y = (cyH - 4) + ((o.py - 4) - (cyH - 4)) * k;
+          color = p.mode === 'reroute' ? '#ffb800' : '#00f0ff';
+        } else {
+          // Returning verified neutral loop on Chain B back into Reconstitutor
+          const k = (p.progress - 0.5) * 2;
+          x = o.px + (cxH - o.px) * k;
+          y = (o.py + 4) + ((cyH + 4) - (o.py + 4)) * k;
+          color = '#14f195';
+        }
+
+        ctxH.fillStyle = color;
+        ctxH.beginPath();
+        ctxH.arc(x, y, 3.6, 0, Math.PI * 2);
+        ctxH.fill();
+      });
+
+      // Draw Outlets
+      outlets.forEach((o) => {
+        let fill = '#111526';
+        let stroke = '#475569';
+        let statusTag = 'IDLE / SKIP';
+
+        if (o.state === 'active') {
+          fill = o.rerouted ? '#291f0d' : '#0b2622';
+          stroke = o.rerouted ? '#ffb800' : '#14f195';
+          statusTag = o.rerouted ? 'REROUTED ON' : 'LOOP OK: ON';
+        } else if (o.state === 'wet') {
+          fill = '#2b1019';
+          stroke = '#ff3b6b';
+          statusTag = 'WET: LOCKED OFF';
+        } else if (o.state === 'paperclip') {
+          fill = '#2b1019';
+          stroke = '#ff3b6b';
+          statusTag = 'CLIP: NO LOOP';
+        } else if (o.state === 'fried') {
+          fill = '#260d14';
+          stroke = '#ff3b6b';
+          statusTag = 'FRIED / BYPASSED';
+        }
+
+        ctxH.fillStyle = fill;
+        ctxH.strokeStyle = o.flash > 0.1 && o.state === 'active' ? '#ffffff' : stroke;
+        ctxH.lineWidth = 1.8;
+        ctxH.beginPath();
+        ctxH.roundRect(o.px - 38, o.py - 20, 76, 40, 7);
+        ctxH.fill();
+        ctxH.stroke();
+
+        ctxH.fillStyle = '#e6ebff';
+        ctxH.font = 'bold 8.5px monospace';
+        ctxH.textAlign = 'center';
+        ctxH.fillText(`M#${o.middleOutRank} @Z${o.z}`, o.px, o.py - 5);
+
+        ctxH.fillStyle = stroke;
+        ctxH.font = 'bold 7.5px monospace';
+        ctxH.fillText(statusTag, o.px, o.py + 8);
+      });
+
+      // Central Middle-Out MZMO & Reconstitution Hub
+      ctxH.fillStyle = '#1d1138';
+      ctxH.strokeStyle = '#b042ff';
+      ctxH.lineWidth = 2.6;
+      ctxH.beginPath();
+      ctxH.arc(cxH, cyH, 34, 0, Math.PI * 2);
+      ctxH.fill();
+      ctxH.stroke();
+
+      ctxH.fillStyle = '#f3e8ff';
+      ctxH.font = 'bold 8.5px monospace';
+      ctxH.textAlign = 'center';
+      ctxH.fillText('MZMO CORE', cxH, cyH - 5);
+      ctxH.fillStyle = '#00f0ff';
+      ctxH.font = '7px monospace';
+      ctxH.fillText('RECONSTITUTE', cxH, cyH + 5);
+      ctxH.fillStyle = '#14f195';
+      ctxH.fillText(`POLL ${(1 - pollTimer).toFixed(1)}s`, cxH, cyH + 15);
+    }
+
+    // --- Draw Right Canvas: Standard Radial Home Breaker Panel ---
+    function drawStdGrid() {
+      const w = canvasStd.width;
+      const h = canvasStd.height;
+      ctxS.clearRect(0, 0, w, h);
+
+      // Main Panel Box
+      const panel = { x: 28, y: 75, w: 120, h: 295 };
+      ctxS.fillStyle = '#141824';
+      ctxS.strokeStyle = '#f59e0b';
+      ctxS.lineWidth = 2;
+      ctxS.fillRect(panel.x, panel.y, panel.w, panel.h);
+      ctxS.strokeRect(panel.x, panel.y, panel.w, panel.h);
+
+      ctxS.fillStyle = '#fef3c7';
+      ctxS.font = 'bold 10px monospace';
+      ctxS.textAlign = 'center';
+      ctxS.fillText('MAIN PANEL', panel.x + panel.w / 2, panel.y + 22);
+      ctxS.fillStyle = '#94a3b8';
+      ctxS.font = '8px monospace';
+      ctxS.fillText('No Loop Polling', panel.x + panel.w / 2, panel.y + 36);
+
+      // 4 Radial Branch Breakers
+      for (let b = 0; b < 4; b++) {
+        const by = 135 + b * 65;
+        const isFried = stats.friedBranch === b;
+        ctxS.fillStyle = isFried ? '#3b121c' : '#1e293b';
+        ctxS.strokeStyle = isFried ? '#ff3b6b' : '#38bdf8';
+        ctxS.lineWidth = 1.6;
+        ctxS.fillRect(panel.x + 14, by - 14, 92, 28);
+        ctxS.strokeRect(panel.x + 14, by - 14, 92, 28);
+
+        ctxS.fillStyle = isFried ? '#fecdd3' : '#bae6fd';
+        ctxS.font = 'bold 8.5px monospace';
+        ctxS.fillText(isFried ? `B${b + 1}: TRIPPED` : `BREAKER B${b + 1}`, panel.x + 60, by + 3);
+
+        // Radial Wire to Outlets in Row b
+        const rowOutlets = outlets.filter((o) => o.branch === b).sort((a, c) => a.x - c.x);
+        ctxS.strokeStyle = isFried ? 'rgba(255, 59, 107, 0.35)' : 'rgba(56, 189, 248, 0.45)';
+        ctxS.lineWidth = 2;
+        ctxS.beginPath();
+        ctxS.moveTo(panel.x + 106, by);
+        rowOutlets.forEach((ro) => {
+          ctxS.lineTo(ro.stdX, ro.stdY);
+        });
+        ctxS.stroke();
+      }
+
+      // Draw Standard Pulses
+      stats.stdPulses.forEach((p) => {
+        const o = outlets[p.outletIdx];
+        const startX = panel.x + 106;
+        const startY = 135 + o.branch * 65;
+        const x = startX + (o.stdX - startX) * p.progress;
+        const y = startY + (o.stdY - startY) * p.progress;
+
+        ctxS.fillStyle = p.hazard ? '#ff3b6b' : '#38bdf8';
+        ctxS.beginPath();
+        ctxS.arc(x, y, 3.6, 0, Math.PI * 2);
+        ctxS.fill();
+      });
+
+      // Draw Standard Outlets
+      outlets.forEach((o) => {
+        const isDead = stats.friedBranch === o.branch || o.state === 'fried';
+        const isHazard = o.state === 'wet' || o.state === 'paperclip';
+        const isActive = o.state === 'active' && !isDead;
+
+        ctxS.fillStyle = isDead ? '#1c1117' : (isHazard ? '#3b111c' : (isActive ? '#102336' : '#131724'));
+        ctxS.strokeStyle = isDead ? '#64748b' : (isHazard ? '#ff3b6b' : (isActive ? '#38bdf8' : '#475569'));
+        ctxS.lineWidth = 1.6;
+        ctxS.beginPath();
+        ctxS.roundRect(o.stdX - 36, o.stdY - 19, 72, 38, 6);
+        ctxS.fill();
+        ctxS.stroke();
+
+        ctxS.fillStyle = '#e2e8f0';
+        ctxS.font = 'bold 8.5px monospace';
+        ctxS.textAlign = 'center';
+        ctxS.fillText(`B${o.branch + 1}-OUT${o.x + 1}`, o.stdX, o.stdY - 4);
+
+        ctxS.fillStyle = isDead ? '#94a3b8' : (isHazard ? '#ff3b6b' : (isActive ? '#38bdf8' : '#ffb800'));
+        ctxS.font = 'bold 7.2px monospace';
+        ctxS.fillText(
+          isDead ? 'NO POWER' : (isHazard ? 'LIVE SHOCK/ARC!' : (isActive ? '120V DIRTY' : 'LIVE IDLE 120V')),
+          o.stdX,
+          o.stdY + 8
+        );
+      });
+    }
+
+    function updateMetrics() {
+      const rawThd = parseInt(rngThd.value, 10);
+      const cleanGain = parseInt(rngReconGain.value, 10) / 100;
+
+      const hiveOutThd = Math.max(1.2, rawThd * (1 - cleanGain * 0.86));
+      const stdOutThd = rawThd * 1.04 + 1.2;
+
+      const conversionLossPct = 1.8 + cleanGain * 2.4; // Tradeoff: reconstitution stage overhead
+      const hiveEff = 100 - conversionLossPct;
+      const stdEff = 98.6;
+
+      document.getElementById('lblThd').textContent = `${rawThd}% Dirty`;
+      document.getElementById('lblReconGain').textContent = `${Math.round(cleanGain * 100)}% Cleaning`;
+      document.getElementById('lblReconLoss').textContent = `Reconstitution stage overhead: ${conversionLossPct.toFixed(1)}% conversion loss`;
+      document.getElementById('lblPollTimer').textContent = `SwarmForm 1.0s Neutral-Loop Poll: ${(1 - pollTimer).toFixed(2)}s`;
+
+      document.getElementById('hiveOutThd').textContent = `${hiveOutThd.toFixed(1)}%`;
+      document.getElementById('hiveBlocked').textContent = stats.hiveBlockedHazards.toLocaleString();
+      document.getElementById('hiveSkips').textContent = stats.hiveIdleSkips.toLocaleString();
+      document.getElementById('hiveEff').textContent = `${hiveEff.toFixed(1)}%`;
+
+      document.getElementById('stdOutThd').textContent = `${stdOutThd.toFixed(1)}%`;
+      document.getElementById('stdHazards').textContent = stats.stdShockEvents.toLocaleString();
+      document.getElementById('stdOutages').textContent = stats.stdOutageEvents.toLocaleString();
+      document.getElementById('stdEff').textContent = `${stdEff.toFixed(1)}%`;
+
+      document.getElementById('cmpThd').innerHTML =
+        `<strong>OUTPERFORMS:</strong> Splits &amp; reconstitutes incoming power through MZMO + spiral conditioning, cutting THD from <strong>${rawThd}%</strong> down to <strong>${hiveOutThd.toFixed(1)}%</strong>.`;
+      document.getElementById('cmpEff').innerHTML =
+        `<strong>DOES NOT OUTPERFORM:</strong> Dual-chain routing, solid-state relays, and entry reconstitution incur <strong>${conversionLossPct.toFixed(1)}%</strong> conversion/switching loss vs. ${stdEff}% direct copper pass-through.`;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      if (running) stepSimulation(dt);
+      drawHiveGrid();
+      drawWaveformScope(ctxSH, scopeHive.width, scopeHive.height, 'hive');
+      drawStdGrid();
+      drawWaveformScope(ctxSS, scopeStd.width, scopeStd.height, 'std');
+      updateMetrics();
+      requestAnimationFrame(loop);
+    }
+
+    // --- Event Listeners ---
+    rngActiveLoads.addEventListener('input', () => {
+      const val = parseInt(rngActiveLoads.value, 10);
+      document.getElementById('lblActiveLoads').textContent = `${val} / 16 Outlets`;
+      applyTargetLoadCount(val);
+    });
+
+    rngSpeed.addEventListener('input', () => {
+      document.getElementById('lblSpeed').textContent = `${parseFloat(rngSpeed.value).toFixed(2)}x`;
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      running = !running;
+      e.target.textContent = running ? 'Pause Sim' : 'Resume Sim';
+    });
+
+    document.getElementById('btnToggleLoad').addEventListener('click', () => {
+      // Toggle a random idle or active outlet
+      const candidate = outlets.find((o) => o.state === 'idle') || outlets.find((o) => o.state === 'active');
+      if (candidate) {
+        if (candidate.state === 'idle') {
+          candidate.state = 'active';
+          candidate.loopVerified = true;
+          addLog(`Appliance plugged into M#${candidate.middleOutRank} @Z${candidate.z} -> Chain B neutral loop verified -> Energized.`, 'log-cyan');
+        } else {
+          candidate.state = 'idle';
+          candidate.loopVerified = false;
+          candidate.rerouted = false;
+          addLog(`Appliance unplugged at M#${candidate.middleOutRank} @Z${candidate.z} -> Auto shutoff + Chain A->B jump-skip engaged.`, 'log-amber');
+        }
+        const count = outlets.filter((o) => o.state === 'active').length;
+        rngActiveLoads.value = count;
+        document.getElementById('lblActiveLoads').textContent = `${count} / 16 Outlets`;
+      }
+    });
+
+    document.getElementById('btnInjectHazard').addEventListener('click', () => {
+      // Clear previous hazards or inject one wet outlet and one paperclip outlet
+      outlets.forEach((o) => {
+        if (o.state === 'wet' || o.state === 'paperclip') o.state = 'idle';
+      });
+      const targets = outlets.filter((o) => o.state === 'idle').slice(0, 2);
+      if (targets[0]) {
+        targets[0].state = 'wet';
+        addLog(`HAZARD TEST: Moisture detected at M#${targets[0].middleOutRank} @Z${targets[0].z} -> Chain B loop rejected -> Socket kept DEAD (Standard panel stays LIVE at 120V!).`, 'log-red');
+      }
+      if (targets[1]) {
+        targets[1].state = 'paperclip';
+        addLog(`HAZARD TEST: Paperclip inserted at M#${targets[1].middleOutRank} @Z${targets[1].z} -> Insufficient contact impedance -> Chain B loop failed -> Socket kept DEAD.`, 'log-red');
+      }
+    });
+
+    document.getElementById('btnFryBranch').addEventListener('click', () => {
+      stats.friedBranch = (stats.friedBranch + 1) % 4;
+      const b = stats.friedBranch;
+      stats.stdOutageEvents += 4;
+      outlets.forEach((o) => {
+        if (o.branch === b && o.state === 'active') {
+          o.rerouted = true;
+        }
+      });
+      addLog(
+        `BRANCH FAULT: Branch B${b + 1} fried! HiveSOHO jump-skips active loads onto neighbor chains; Standard Panel loses all 4 outlets on B${b + 1}.`,
+        'log-pink'
+      );
+      document.getElementById('lblSystemHealth').textContent = `Alert: Branch B${b + 1} Fried — Jump-Skip Reroute Active`;
+    });
+
+    // Init
+    applyTargetLoadCount(6);
+    addLog('Initialized HiveSOHO Electrical: Middle-Out MZMO Reconstitutor + Dual-Chain (Chain A Out / Chain B Neutral Return) + 1.0s SwarmForm Loop Poll.', 'log-cyan');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

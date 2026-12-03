@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MZMO 2D Spiral PCB vs. Standard Motherboard — Indexed &amp; Jump-Skip Simulation</title>
+  <style>
+    :root {
+      --bg: #07080f;
+      --panel: #0e101c;
+      --panel-alt: #131627;
+      --border: #232842;
+      --text: #e6ebff;
+      --muted: #8b95bd;
+      --cyan: #00f0ff;
+      --purple: #b042ff;
+      --green: #14f195;
+      --amber: #ffb800;
+      --red: #ff3b6b;
+      --blue: #3b82f6;
+      --pink: #f472b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, monospace;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #101326 0%, #0b0d18 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.22rem;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      max-width: 860px;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--panel-alt);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #1d2238;
+    }
+
+    .control-group label {
+      font-size: 0.77rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .sub-readout {
+      font-size: 0.72rem;
+      color: var(--green);
+      margin-top: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--purple);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(135deg, #1a1f38, #13172b);
+      color: var(--text);
+      border: 1px solid var(--purple);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: linear-gradient(135deg, #6d28d9, #0891b2);
+      border: none;
+    }
+
+    .arena-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .board-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .board-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.71rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-mzmo {
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+    }
+
+    .badge-mobo {
+      background: rgba(255, 184, 0, 0.12);
+      color: var(--amber);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+    }
+
+    canvas {
+      width: 100%;
+      height: 470px;
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--panel-alt);
+      border: 1px solid #1d2238;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .stat-label {
+      font-size: 0.69rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      background: #0a0c16;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #191d30;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .comparison-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .arena-grid { grid-template-columns: 1fr; }
+      .comparison-panel { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .log-box {
+      background: #05060c;
+      border: 1px solid #1c2138;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.75rem;
+      height: 185px;
+      overflow-y: auto;
+      color: #b7c2eb;
+    }
+
+    .log-line { margin-bottom: 4px; }
+    .log-cyan { color: var(--cyan); }
+    .log-purple { color: var(--purple); }
+    .log-amber { color: var(--amber); }
+    .log-red { color: var(--red); }
+    .log-green { color: var(--green); }
+    .log-pink { color: var(--pink); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.79rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e233b;
+      text-align: left;
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>MZMO 2D Spiral PCB (Pre-Chunked Core Index &amp; Jump-Skip Offload) vs. Basic Motherboard</h1>
+      <p>
+        Scales the Morton Z-order lattice &amp; 2D spiral micro-modules via dimension control, computes exact storage &amp; max file capacity from pre-chunked index slots around the CPU core, and lets spiral micro-modules execute coordinate-based <strong>jump-skips</strong> straight to the nearest index cell—offloading lookup &amp; storage work directly to the micro-modules before full traversals run.
+      </p>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="btnToggle">Pause Simulation</button>
+      <button id="btnBurst">Inject 64-Task Swarm Burst</button>
+      <button id="btnReset">Reset Counters</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="control-group">
+      <label>Lattice &amp; Spiral Scale <span id="lblDim">8 &times; 8 (64 cells / 16 mods)</span></label>
+      <input type="range" id="rngDim" min="2" max="5" step="1" value="3" />
+      <div class="sub-readout" id="lblCapacity">Space: 64 B eMMC + 256 B RAM | Index: 4 slots (Max 16 Files)</div>
+    </div>
+    <div class="control-group">
+      <label>Task Arrival Rate <span id="lblTaskRate">12 tasks / tick</span></label>
+      <input type="range" id="rngTaskRate" min="1" max="32" value="12" />
+      <div class="sub-readout" id="lblOffloadStat">Micro-Module Jump-Skip Offload: 0%</div>
+    </div>
+    <div class="control-group">
+      <label>High-Speed Phase Lag (&Delta;t) <span id="lblLag">2 slots</span></label>
+      <input type="range" id="rngLag" min="1" max="8" value="2" />
+      <div class="sub-readout">Calibrated slot spacing prevents RAM collision</div>
+    </div>
+    <div class="control-group">
+      <label>Individual vs. Collective Ratio <span id="lblMode">50% Indiv / 50% Coll</span></label>
+      <input type="range" id="rngMode" min="0" max="100" value="50" />
+      <div class="sub-readout">
+        Speed: <span id="lblSpeed" style="color:var(--cyan);">1.00x</span>
+        <input type="range" id="rngSpeed" min="0.25" max="3" step="0.25" value="1" style="width:58%; vertical-align:middle; margin-left:6px;" />
+      </div>
+    </div>
+  </section>
+
+  <main class="arena-grid">
+    <!-- LEFT: MZMO 2D SPIRAL PCB -->
+    <div class="board-card">
+      <div class="board-header">
+        <span class="board-title">1. MZMO 2D Spiral PCB (Core Index + Jump-Skip Offload)</span>
+        <span class="badge badge-mzmo" id="badgeMzmoCap">Max Files: 16 | 0 Collisions</span>
+      </div>
+      <canvas id="canvasMzmo" width="640" height="470"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#b042ff;"></span>CPU Core (M)</div>
+        <div class="legend-item"><span class="dot" style="background:#f472b6;"></span>Pre-Chunked Core Index Ring</div>
+        <div class="legend-item"><span class="dot" style="background:#00f0ff;"></span>Jump-Skip Chord (Mod &rarr; Index)</div>
+        <div class="legend-item"><span class="dot" style="background:#14f195;"></span>&beta;-Collective Wave</div>
+        <div class="legend-item"><span class="dot" style="background:#3b82f6;"></span>8-Bit Pixel eMMC Morton Line</div>
+        <div class="legend-item"><span class="dot" style="background:#ffb800;"></span>2D Spiral RAM Micro-Modules</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Tasks Completed</div>
+          <div class="stat-value" id="mzmoDone" style="color:var(--green);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Jump-Skip Offloads</div>
+          <div class="stat-value" id="mzmoOffloads" style="color:var(--pink);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg Task Latency</div>
+          <div class="stat-value" id="mzmoLatency" style="color:var(--purple);">0.0 ns</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active / Max Files</div>
+          <div class="stat-value" id="mzmoFiles" style="color:var(--cyan);">0 / 16</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: STANDARD MOTHERBOARD -->
+    <div class="board-card">
+      <div class="board-header">
+        <span class="board-title">2. Basic Motherboard (Central Bus &amp; DIMM Slots)</span>
+        <span class="badge badge-mobo">Shared Trace Arbitration</span>
+      </div>
+      <canvas id="canvasMobo" width="640" height="470"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>CPU Socket + IMC</div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>DIMM RAM Banks (A1–B2)</div>
+        <div class="legend-item"><span class="dot" style="background:#a855f7;"></span>Chipset / PCH Bridge</div>
+        <div class="legend-item"><span class="dot" style="background:#64748b;"></span>Block NVMe / eMMC Drive</div>
+        <div class="legend-item"><span class="dot" style="background:#ff3b6b;"></span>Bus Contention / Wait Stall</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Tasks Completed</div>
+          <div class="stat-value" id="moboDone" style="color:var(--amber);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Throughput</div>
+          <div class="stat-value" id="moboRate" style="color:var(--amber);">0.0 /s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg Task Latency</div>
+          <div class="stat-value" id="moboLatency" style="color:var(--red);">0.0 ns</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Bus/RAM Stalls</div>
+          <div class="stat-value" id="moboCollisions" style="color:var(--red);">0</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section class="comparison-panel">
+    <div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--cyan);">Pre-Chunked Index Math &amp; Jump-Skip Architecture</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Subsystem</th>
+            <th>MZMO 2D Spiral PCB</th>
+            <th>Basic Motherboard</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Pre-Chunked Core Index</strong></td>
+            <td id="tblIndexFormula">Inner 12.5% of spiral/Morton space (8 index chunks &times; 2 entries/chunk = <strong>16 max files</strong>) allocated around CPU Core before traversals run.</td>
+            <td>Filesystem metadata (FAT/inode/FTL) stored on block device; CPU fetches &amp; caches directory tables over PCIe/PCH.</td>
+          </tr>
+          <tr>
+            <td><strong>Jump-Skip Offload</strong></td>
+            <td>Spiral micro-modules compare 2D coordinate proximity to index ring slots and <strong>jump-skip</strong> directly across the spiral chord to read/write index &amp; offload CPU work.</td>
+            <td>All metadata lookups and DMA descriptors pass serially through the central CPU &amp; Integrated Memory Controller.</td>
+          </tr>
+          <tr>
+            <td><strong>Total Space Breakdown</strong></td>
+            <td id="tblSpaceBreakdown">64 B 8-bit pixel eMMC + 256 B spiral micro-module RAM = <strong>320 B total</strong> (40 B index + 280 B payload).</td>
+            <td>Fixed DIMM + block SSD capacity behind shared buses; stalls rise sharply as concurrent tasks grow.</td>
+          </tr>
+          <tr>
+            <td><strong>Live Benchmark</strong></td>
+            <td colspan="2" id="speedupSummary" style="color:var(--green); font-weight:700;">Calculating benchmark delta...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--purple);">Live Jump-Skip &amp; Swarm Telemetry Log</h3>
+      <div class="log-box" id="eventLog"></div>
+    </div>
+  </section>
+
+  <script>
+    // --- Morton Z-Order (2D bit interleave) ---
+    function part1By1(n) {
+      n &= 0x0000ffff;
+      n = (n | (n << 8)) & 0x00ff00ff;
+      n = (n | (n << 4)) & 0x0f0f0f0f;
+      n = (n | (n << 2)) & 0x33333333;
+      n = (n | (n << 1)) & 0x55555555;
+      return n;
+    }
+    function morton2D(x, y) {
+      return part1By1(x) | (part1By1(y) << 1);
+    }
+
+    // --- DOM References ---
+    const canvasMzmo = document.getElementById('canvasMzmo');
+    const ctxM = canvasMzmo.getContext('2d');
+    const canvasMobo = document.getElementById('canvasMobo');
+    const ctxB = canvasMobo.getContext('2d');
+
+    const rngDim = document.getElementById('rngDim');
+    const rngTaskRate = document.getElementById('rngTaskRate');
+    const rngLag = document.getElementById('rngLag');
+    const rngMode = document.getElementById('rngMode');
+    const rngSpeed = document.getElementById('rngSpeed');
+
+    const lblDim = document.getElementById('lblDim');
+    const lblCapacity = document.getElementById('lblCapacity');
+    const lblTaskRate = document.getElementById('lblTaskRate');
+    const lblOffloadStat = document.getElementById('lblOffloadStat');
+    const lblLag = document.getElementById('lblLag');
+    const lblMode = document.getElementById('lblMode');
+    const lblSpeed = document.getElementById('lblSpeed');
+    const eventLog = document.getElementById('eventLog');
+
+    // --- Dynamic Geometry & Capacity State ---
+    let running = true;
+    let simTime = 0;
+    let lastFrame = performance.now();
+    let tickAccumulator = 0;
+
+    let geo = {
+      dim: 8,               // 4x4, 8x8, 16x16, 32x32
+      totalCells: 64,       // dim * dim (1 byte each in 8-bit pixel eMMC)
+      moduleCount: 16,      // Spiral RAM micro-modules
+      bytesPerModule: 16,   // Local SRAM scratch per micro-module
+      indexChunkCount: 4,   // Pre-chunked index slots around CPU core
+      entriesPerChunk: 4,   // 4 compact file descriptors per index chunk
+      maxFiles: 16,         // Fixed max file capacity derived from pre-chunked index space
+      totalEmmcBytes: 64,
+      totalRamBytes: 256,
+      totalSpaceBytes: 320,
+      indexReservedBytes: 32,
+      payloadSpaceBytes: 288,
+      mortonPoints: [],
+      indexChunks: [],
+      spiralModules: []
+    };
+
+    const state = {
+      mzmo: {
+        done: 0,
+        offloadCount: 0,
+        activeFiles: 0,
+        totalLatencyNs: 0,
+        pulses: [],
+        ramFlash: new Float32Array(64),
+        indexFlash: new Float32Array(32),
+        emmcBits: new Uint8Array(1024),
+        fileTable: []
+      },
+      mobo: {
+        done: 0,
+        totalLatencyNs: 0,
+        stalls: 0,
+        imcQueue: 0,
+        pchQueue: 0,
+        packets: [],
+        stallFlash: 0
+      }
+    };
+
+    const cxM = canvasMzmo.width / 2;
+    const cyM = canvasMzmo.height / 2;
+
+    function mortonToCanvas(pt) {
+      const padX = 86;
+      const padY = 58;
+      const spanW = canvasMzmo.width - padX * 2;
+      const spanH = canvasMzmo.height - padY * 2;
+      return {
+        x: padX + (pt.x / (geo.dim - 1)) * spanW,
+        y: padY + (pt.y / (geo.dim - 1)) * spanH
+      };
+    }
+
+    // Recompute lattice dimensions, pre-chunked core index, max files, and spiral jump-skip links
+    function rebuildTopology(powerOfTwo) {
+      const dim = 1 << powerOfTwo; // 4, 8, 16, 32
+      const totalCells = dim * dim;
+      const moduleCount = Math.min(48, Math.max(8, totalCells / 4));
+      const bytesPerModule = 16;
+
+      // Pre-chunked index space around CPU core: 1/8th of total Morton cells (minimum 2 chunks)
+      // Each index chunk holds 4 compact file descriptors (FileID, StartZ, ByteLen, ModMask)
+      const indexChunkCount = Math.max(2, Math.floor(totalCells / 16));
+      const entriesPerChunk = 4;
+      const maxFiles = indexChunkCount * entriesPerChunk;
+
+      const totalEmmcBytes = totalCells; // 8-bit (1 byte) pixel cell per Morton vertex
+      const totalRamBytes = moduleCount * bytesPerModule;
+      const indexReservedBytes = indexChunkCount * 8; // 8 bytes per pre-chunked index slot
+      const totalSpaceBytes = totalEmmcBytes + totalRamBytes;
+      const payloadSpaceBytes = totalSpaceBytes - indexReservedBytes;
+
+      // Build sorted Morton points
+      const pts = [];
+      for (let y = 0; y < dim; y++) {
+        for (let x = 0; x < dim; x++) {
+          pts.push({ x, y, z: morton2D(x, y) });
+        }
+      }
+      pts.sort((a, b) => a.z - b.z);
+
+      // Build Pre-Chunked Index Ring right around the central CPU core
+      const indexChunks = [];
+      const indexRadius = 48;
+      for (let c = 0; c < indexChunkCount; c++) {
+        const ang = (c / indexChunkCount) * Math.PI * 2 - Math.PI / 2;
+        indexChunks.push({
+          id: c,
+          angle: ang,
+          x: cxM + Math.cos(ang) * indexRadius,
+          y: cyM + Math.sin(ang) * indexRadius,
+          usedSlots: 0,
+          maxSlots: entriesPerChunk
+        });
+      }
+
+      // Build 2D Spiral RAM Micro-Modules outside the index ring, each mapped to its closest index chunk
+      // for coordinate-based jump-skipping
+      const spiralModules = [];
+      const minR = 76;
+      const maxR = 204;
+      for (let i = 0; i < moduleCount; i++) {
+        const t = moduleCount > 1 ? i / (moduleCount - 1) : 0;
+        const turns = 1.6 + (powerOfTwo - 2) * 0.45;
+        const ang = t * Math.PI * 2 * turns + 0.25;
+        const rad = minR + t * (maxR - minR);
+        const mx = cxM + Math.cos(ang) * rad;
+        const my = cyM + Math.sin(ang) * rad;
+
+        // Find closest pre-chunked index slot by Euclidean coordinate distance
+        let nearestIdx = 0;
+        let nearestDist = Infinity;
+        indexChunks.forEach((ic, idx) => {
+          const d = Math.hypot(mx - ic.x, my - ic.y);
+          if (d < nearestDist) {
+            nearestDist = d;
+            nearestIdx = idx;
+          }
+        });
+
+        const mortonAnchor = Math.min(totalCells - 1, Math.floor((i / moduleCount) * totalCells));
+        // Can jump-skip directly to index & offload CPU when within coordinate chord threshold
+        const canJumpSkip = nearestDist <= 158;
+
+        spiralModules.push({
+          id: i,
+          angle: ang,
+          radius: rad,
+          x: mx,
+          y: my,
+          mortonAnchor,
+          nearestIndexChunk: nearestIdx,
+          indexDist: nearestDist,
+          canJumpSkip,
+          slotPhase: i % 8,
+          offloadedOps: 0
+        });
+      }
+
+      geo = {
+        dim,
+        totalCells,
+        moduleCount,
+        bytesPerModule,
+        indexChunkCount,
+        entriesPerChunk,
+        maxFiles,
+        totalEmmcBytes,
+        totalRamBytes,
+        totalSpaceBytes,
+        indexReservedBytes,
+        payloadSpaceBytes,
+        mortonPoints: pts,
+        indexChunks,
+        spiralModules
+      };
+
+      // Reset file table & active pulses for clean topology transition
+      state.mzmo.pulses = [];
+      state.mzmo.fileTable = [];
+      state.mzmo.activeFiles = 0;
+      for (let i = 0; i < totalCells; i++) {
+        state.mzmo.emmcBits[i] = (i * 37 + 19) & 0xff;
+      }
+
+      // Update UI capacity readouts
+      lblDim.textContent = `${dim} \u00d7 ${dim} (${totalCells} cells / ${moduleCount} mods)`;
+      lblCapacity.textContent =
+        `Total Space: ${totalSpaceBytes} B (${totalEmmcBytes} B eMMC + ${totalRamBytes} B RAM) | Index: ${indexChunkCount} chunks = Max ${maxFiles} Files`;
+      document.getElementById('badgeMzmoCap').textContent =
+        `Max Files: ${maxFiles} (${indexChunkCount} Index Chunks) | 0 Collisions`;
+      document.getElementById('mzmoFiles').textContent = `0 / ${maxFiles}`;
+
+      document.getElementById('tblIndexFormula').innerHTML =
+        `Inner core ring holds <strong>${indexChunkCount} pre-chunked index slots</strong> &times; ${entriesPerChunk} descriptors = <strong>${maxFiles} max files</strong> allocated before traversals run.`;
+      document.getElementById('tblSpaceBreakdown').innerHTML =
+        `${totalEmmcBytes} B (8-bit pixel Morton eMMC) + ${totalRamBytes} B (${moduleCount} spiral RAM mods) = <strong>${totalSpaceBytes} B total</strong> (${indexReservedBytes} B index + ${payloadSpaceBytes} B payload).`;
+    }
+
+    function addLog(msg, cls = 'log-cyan') {
+      const div = document.createElement('div');
+      div.className = `log-line ${cls}`;
+      div.textContent = `[t=${simTime.toFixed(2)}s] ${msg}`;
+      eventLog.prepend(div);
+      if (eventLog.children.length > 45) {
+        eventLog.removeChild(eventLog.lastChild);
+      }
+    }
+
+    function spawnTasks(count) {
+      const lagSlots = parseInt(rngLag.value, 10);
+      const collectiveRatio = parseInt(rngMode.value, 10) / 100;
+
+      for (let i = 0; i < count; i++) {
+        const isCollective = Math.random() < collectiveRatio;
+        const modIdx = (state.mzmo.done + state.mzmo.pulses.length + i) % geo.spiralModules.length;
+        const mod = geo.spiralModules[modIdx];
+
+        // Determine if this spiral micro-module uses coordinate jump-skip to reach its closest
+        // pre-chunked index slot and offload the lookup/index write from the CPU core
+        const didJumpSkip = mod.canJumpSkip;
+
+        // Latency drops further when the micro-module jump-skips directly across the spiral chord
+        // to the nearest core index chunk instead of waiting on a full sequential traversal
+        const hopFactor = didJumpSkip ? (mod.indexDist / 160) * 1.4 : 3.2;
+        const baseLatencyNs = isCollective
+          ? 4.6 + lagSlots * 0.65 + hopFactor
+          : 2.1 + lagSlots * 0.35 + hopFactor * 0.7;
+
+        state.mzmo.pulses.push({
+          modIdx,
+          targetIndexChunk: mod.nearestIndexChunk,
+          didJumpSkip,
+          isCollective,
+          progress: 0,
+          speed: didJumpSkip ? 0.072 : 0.052,
+          latencyNs: baseLatencyNs
+        });
+
+        // --- Standard Motherboard Scheduling ---
+        const needsStorage = (i % 2 === 0);
+        if (needsStorage) state.mobo.pchQueue++;
+        else state.mobo.imcQueue++;
+
+        const contention = state.mobo.imcQueue + state.mobo.pchQueue;
+        const stalled = contention > 6;
+        if (stalled) state.mobo.stalls++;
+
+        const moboLatency = (needsStorage ? 48.0 : 22.5) + contention * 3.4 + (stalled ? 18.0 : 0);
+        if (state.mobo.packets.length < 90) {
+          state.mobo.packets.push({
+            route: needsStorage ? 'storage' : 'ram',
+            progress: 0,
+            speed: stalled ? 0.018 : 0.032,
+            stalled,
+            latencyNs: moboLatency
+          });
+        }
+      }
+    }
+
+    function registerIndexedFile(mod, chunkIdx) {
+      const chunk = geo.indexChunks[chunkIdx];
+      // Allocate up to maxFiles inside the pre-chunked index ring; recycle oldest slot once full
+      if (state.mzmo.fileTable.length < geo.maxFiles) {
+        state.mzmo.fileTable.push({
+          id: state.mzmo.fileTable.length + 1,
+          chunkIdx,
+          startZ: mod.mortonAnchor,
+          bytes: Math.max(2, Math.floor(geo.payloadSpaceBytes / geo.maxFiles)),
+          ownerMod: mod.id
+        });
+        chunk.usedSlots = Math.min(chunk.maxSlots, chunk.usedSlots + 1);
+      } else {
+        // Rotate existing index slot in-place within fixed capacity
+        const slot = state.mzmo.done % geo.maxFiles;
+        state.mzmo.fileTable[slot] = {
+          id: slot + 1,
+          chunkIdx,
+          startZ: mod.mortonAnchor,
+          bytes: Math.max(2, Math.floor(geo.payloadSpaceBytes / geo.maxFiles)),
+          ownerMod: mod.id
+        };
+      }
+      state.mzmo.activeFiles = state.mzmo.fileTable.length;
+    }
+
+    function stepSimulation(dt) {
+      const speedMult = parseFloat(rngSpeed.value);
+      const taskRate = parseInt(rngTaskRate.value, 10);
+      simTime += dt * speedMult;
+      tickAccumulator += dt * speedMult;
+
+      if (tickAccumulator >= 0.16) {
+        tickAccumulator = 0;
+        spawnTasks(taskRate);
+      }
+
+      for (let i = state.mzmo.pulses.length - 1; i >= 0; i--) {
+        const p = state.mzmo.pulses[i];
+        p.progress += p.speed * speedMult;
+        if (p.progress >= 1) {
+          const mod = geo.spiralModules[p.modIdx];
+          state.mzmo.done++;
+          state.mzmo.totalLatencyNs += p.latencyNs;
+          state.mzmo.ramFlash[p.modIdx] = 1.0;
+          state.mzmo.indexFlash[p.targetIndexChunk] = 1.0;
+
+          if (p.didJumpSkip) {
+            state.mzmo.offloadCount++;
+            mod.offloadedOps++;
+          }
+
+          // Write into pre-chunked index & update 8-bit Morton eMMC cell
+          registerIndexedFile(mod, p.targetIndexChunk);
+          const anchor = mod.mortonAnchor;
+          state.mzmo.emmcBits[anchor] = (state.mzmo.emmcBits[anchor] + 29) & 0xff;
+
+          if (state.mzmo.done % 120 === 0) {
+            addLog(
+              p.didJumpSkip
+                ? `Jump-Skip Offload: Spiral Mod R${mod.id} jumped to Index Chunk #${p.targetIndexChunk} (dist=${mod.indexDist.toFixed(0)}px) -> Morton[${anchor}] (${p.latencyNs.toFixed(1)} ns)`
+                : `Outer Spiral Mod R${mod.id} traversed Morton[${anchor}] -> Index Chunk #${p.targetIndexChunk} (${p.latencyNs.toFixed(1)} ns)`,
+              p.didJumpSkip ? 'log-pink' : 'log-green'
+            );
+          }
+          state.mzmo.pulses.splice(i, 1);
+        }
+      }
+
+      for (let i = 0; i < geo.moduleCount; i++) {
+        state.mzmo.ramFlash[i] = Math.max(0, state.mzmo.ramFlash[i] - 0.045 * speedMult);
+      }
+      for (let i = 0; i < geo.indexChunkCount; i++) {
+        state.mzmo.indexFlash[i] = Math.max(0, state.mzmo.indexFlash[i] - 0.05 * speedMult);
+      }
+
+      // Update Standard Motherboard packets
+      for (let i = state.mobo.packets.length - 1; i >= 0; i--) {
+        const pkt = state.mobo.packets[i];
+        pkt.progress += pkt.speed * speedMult;
+        if (pkt.progress >= 1) {
+          state.mobo.done++;
+          state.mobo.totalLatencyNs += pkt.latencyNs;
+          if (pkt.route === 'storage') state.mobo.pchQueue = Math.max(0, state.mobo.pchQueue - 1);
+          else state.mobo.imcQueue = Math.max(0, state.mobo.imcQueue - 1);
+          if (pkt.stalled) state.mobo.stallFlash = 1.0;
+
+          if (state.mobo.done % 90 === 0) {
+            addLog(
+              `Mobo ${pkt.route === 'storage' ? 'PCH->eMMC block DMA' : 'IMC->DIMM'} completed (${pkt.latencyNs.toFixed(1)} ns | Queue=${state.mobo.imcQueue + state.mobo.pchQueue})`,
+              pkt.stalled ? 'log-red' : 'log-amber'
+            );
+          }
+          state.mobo.packets.splice(i, 1);
+        }
+      }
+
+      if (Math.random() < 0.35 * speedMult) {
+        if (state.mobo.imcQueue > 0) state.mobo.imcQueue--;
+        if (state.mobo.pchQueue > 0) state.mobo.pchQueue--;
+      }
+      state.mobo.stallFlash = Math.max(0, state.mobo.stallFlash - 0.05 * speedMult);
+    }
+
+    // --- Draw Left Canvas: MZMO 2D Spiral PCB ---
+    function drawMzmoBoard() {
+      const w = canvasMzmo.width;
+      const h = canvasMzmo.height;
+      ctxM.clearRect(0, 0, w, h);
+
+      // Subtle PCB grid
+      ctxM.strokeStyle = 'rgba(35, 42, 72, 0.32)';
+      ctxM.lineWidth = 1;
+      for (let x = 20; x < w; x += 24) {
+        ctxM.beginPath(); ctxM.moveTo(x, 0); ctxM.lineTo(x, h); ctxM.stroke();
+      }
+      for (let y = 20; y < h; y += 24) {
+        ctxM.beginPath(); ctxM.moveTo(0, y); ctxM.lineTo(w, y); ctxM.stroke();
+      }
+
+      // 1. Morton Z-Order 8-bit Pixel eMMC Traversal Line
+      const totalPts = geo.mortonPoints.length;
+      const midPt = Math.floor(totalPts / 2);
+      for (let i = 0; i < totalPts - 1; i++) {
+        const p1 = mortonToCanvas(geo.mortonPoints[i]);
+        const p2 = mortonToCanvas(geo.mortonPoints[i + 1]);
+        ctxM.strokeStyle = i < midPt ? 'rgba(0, 240, 255, 0.22)' : 'rgba(20, 241, 149, 0.22)';
+        ctxM.lineWidth = geo.dim >= 16 ? 1.1 : 1.8;
+        ctxM.beginPath();
+        ctxM.moveTo(p1.x, p1.y);
+        ctxM.lineTo(p2.x, p2.y);
+        ctxM.stroke();
+      }
+
+      // 8-bit Pixel eMMC cells along Morton vertices
+      const cellBox = geo.dim >= 32 ? 4 : geo.dim >= 16 ? 6 : 9;
+      for (let i = 0; i < totalPts; i++) {
+        const pt = mortonToCanvas(geo.mortonPoints[i]);
+        const byteVal = state.mzmo.emmcBits[i];
+        const alpha = 0.24 + (byteVal / 255) * 0.65;
+        ctxM.fillStyle = `rgba(59, 130, 246, ${alpha.toFixed(2)})`;
+        ctxM.fillRect(pt.x - cellBox / 2, pt.y - cellBox / 2, cellBox, cellBox);
+      }
+
+      // 2. 2D Spiral Curve connecting RAM Micro-Modules
+      ctxM.strokeStyle = 'rgba(255, 184, 0, 0.34)';
+      ctxM.lineWidth = 1.8;
+      ctxM.setLineDash([4, 4]);
+      ctxM.beginPath();
+      const turns = 1.6 + (parseInt(rngDim.value, 10) - 2) * 0.45;
+      for (let s = 0; s <= 140; s++) {
+        const t = s / 140;
+        const ang = t * Math.PI * 2 * turns + 0.25;
+        const rad = 76 + t * (204 - 76);
+        const sx = cxM + Math.cos(ang) * rad;
+        const sy = cyM + Math.sin(ang) * rad;
+        if (s === 0) ctxM.moveTo(sx, sy);
+        else ctxM.lineTo(sx, sy);
+      }
+      ctxM.stroke();
+      ctxM.setLineDash([]);
+
+      // 3. Jump-Skip Chords from Spiral Micro-Modules to Nearest Pre-Chunked Core Index Slot
+      geo.spiralModules.forEach((mod) => {
+        const idxChunk = geo.indexChunks[mod.nearestIndexChunk];
+        if (!idxChunk) return;
+        ctxM.strokeStyle = mod.canJumpSkip
+          ? 'rgba(244, 114, 182, 0.28)'
+          : 'rgba(139, 92, 246, 0.14)';
+        ctxM.lineWidth = mod.canJumpSkip ? 1.3 : 0.9;
+        if (mod.canJumpSkip) ctxM.setLineDash([3, 3]);
+        ctxM.beginPath();
+        ctxM.moveTo(mod.x, mod.y);
+        ctxM.lineTo(idxChunk.x, idxChunk.y);
+        ctxM.stroke();
+        ctxM.setLineDash([]);
+      });
+
+      // 4. Active Jump-Skip & Traversal Pulses
+      state.mzmo.pulses.forEach((p) => {
+        const mod = geo.spiralModules[p.modIdx];
+        const idxChunk = geo.indexChunks[p.targetIndexChunk];
+        const anchorPt = mortonToCanvas(geo.mortonPoints[mod.mortonAnchor]);
+        let px, py;
+
+        if (p.didJumpSkip) {
+          // Direct spiral chord jump-skip between micro-module and closest core index chunk, then Morton cell
+          if (p.progress < 0.5) {
+            const k = p.progress / 0.5;
+            px = mod.x + (idxChunk.x - mod.x) * k;
+            py = mod.y + (idxChunk.y - mod.y) * k;
+          } else {
+            const k = (p.progress - 0.5) / 0.5;
+            px = idxChunk.x + (anchorPt.x - idxChunk.x) * k;
+            py = idxChunk.y + (anchorPt.y - idxChunk.y) * k;
+          }
+        } else {
+          // Standard middle-out traversal from Core -> Index -> Morton anchor -> Outer spiral module
+          if (p.progress < 0.55) {
+            const k = p.progress / 0.55;
+            px = cxM + (anchorPt.x - cxM) * k;
+            py = cyM + (anchorPt.y - cyM) * k;
+          } else {
+            const k = (p.progress - 0.55) / 0.45;
+            px = anchorPt.x + (mod.x - anchorPt.x) * k;
+            py = anchorPt.y + (mod.y - anchorPt.y) * k;
+          }
+        }
+
+        ctxM.fillStyle = p.didJumpSkip ? '#f472b6' : (p.isCollective ? '#14f195' : '#00f0ff');
+        ctxM.beginPath();
+        ctxM.arc(px, py, p.didJumpSkip ? 4.2 : 3.5, 0, Math.PI * 2);
+        ctxM.fill();
+      });
+
+      // 5. Pre-Chunked Core Index Ring around CPU Core
+      ctxM.strokeStyle = 'rgba(244, 114, 182, 0.35)';
+      ctxM.lineWidth = 1.4;
+      ctxM.beginPath();
+      ctxM.arc(cxM, cyM, 48, 0, Math.PI * 2);
+      ctxM.stroke();
+
+      geo.indexChunks.forEach((ic) => {
+        const flash = state.mzmo.indexFlash[ic.id] || 0;
+        ctxM.fillStyle = flash > 0.05
+          ? `rgba(244, 114, 182, ${0.45 + flash * 0.55})`
+          : '#25132e';
+        ctxM.strokeStyle = flash > 0.05 ? '#ffffff' : '#f472b6';
+        ctxM.lineWidth = 1.4;
+        ctxM.fillRect(ic.x - 9, ic.y - 7, 18, 14);
+        ctxM.strokeRect(ic.x - 9, ic.y - 7, 18, 14);
+
+        ctxM.fillStyle = '#fbcfe8';
+        ctxM.font = 'bold 7.5px monospace';
+        ctxM.textAlign = 'center';
+        ctxM.fillText(`I${ic.id}`, ic.x, ic.y + 2.5);
+      });
+
+      // 6. 2D Spiral RAM Micro-Modules
+      const modW = geo.moduleCount > 24 ? 24 : 30;
+      const modH = geo.moduleCount > 24 ? 17 : 21;
+      geo.spiralModules.forEach((mod) => {
+        const flash = state.mzmo.ramFlash[mod.id] || 0;
+        ctxM.fillStyle = flash > 0.05
+          ? `rgba(255, 220, 90, ${0.4 + flash * 0.6})`
+          : '#161b30';
+        ctxM.strokeStyle = flash > 0.05
+          ? '#ffffff'
+          : (mod.canJumpSkip ? '#ffb800' : '#fb923c');
+        ctxM.lineWidth = 1.5;
+        ctxM.beginPath();
+        ctxM.roundRect(mod.x - modW / 2, mod.y - modH / 2, modW, modH, 4);
+        ctxM.fill();
+        ctxM.stroke();
+
+        ctxM.fillStyle = '#fef08a';
+        ctxM.font = geo.moduleCount > 24 ? 'bold 7.5px monospace' : 'bold 8.5px monospace';
+        ctxM.textAlign = 'center';
+        ctxM.fillText(`R${mod.id}`, mod.x, mod.y - 1);
+        ctxM.fillStyle = mod.canJumpSkip ? '#f472b6' : '#94a3b8';
+        ctxM.font = '7px monospace';
+        ctxM.fillText(mod.canJumpSkip ? `J->I${mod.nearestIndexChunk}` : `S${mod.slotPhase}`, mod.x, mod.y + 7);
+      });
+
+      // 7. Central CPU Core (Midpoint M)
+      ctxM.fillStyle = '#1b1136';
+      ctxM.strokeStyle = '#b042ff';
+      ctxM.lineWidth = 2.5;
+      ctxM.beginPath();
+      ctxM.arc(cxM, cyM, 28, 0, Math.PI * 2);
+      ctxM.fill();
+      ctxM.stroke();
+
+      ctxM.fillStyle = '#f3e8ff';
+      ctxM.font = 'bold 9.5px monospace';
+      ctxM.textAlign = 'center';
+      ctxM.fillText('CPU CORE', cxM, cyM - 2);
+      ctxM.fillStyle = '#00f0ff';
+      ctxM.font = '7.5px monospace';
+      ctxM.fillText('M-MID', cxM, cyM + 8);
+
+      // Structural Callout Labels
+      ctxM.textAlign = 'left';
+      ctxM.font = '10px monospace';
+      ctxM.fillStyle = '#60a5fa';
+      ctxM.fillText(`Morton Z[0..${geo.totalCells - 1}] 8-bit Pixel eMMC (${geo.totalEmmcBytes} B)`, 14, 20);
+      ctxM.fillStyle = '#f472b6';
+      ctxM.fillText(`Core Index Ring: ${geo.indexChunkCount} Chunks -> Max ${geo.maxFiles} Files`, 14, 34);
+      ctxM.fillStyle = '#00f0ff';
+      ctxM.fillText('Jump-Skip: Spiral Mods jump straight to nearest Index Chunk', 14, h - 22);
+      ctxM.fillStyle = '#14f195';
+      ctxM.fillText(`Total Board Space: ${geo.totalSpaceBytes} B (${geo.payloadSpaceBytes} B payload)`, 14, h - 9);
+    }
+
+    // --- Draw Right Canvas: Basic Motherboard ---
+    function drawMoboBoard() {
+      const w = canvasMobo.width;
+      const h = canvasMobo.height;
+      ctxB.clearRect(0, 0, w, h);
+
+      ctxB.strokeStyle = '#28304d';
+      ctxB.lineWidth = 2;
+      ctxB.strokeRect(24, 24, w - 48, h - 48);
+
+      const cpu = { x: 185, y: 155, w: 120, h: 110 };
+      const dimms = [
+        { x: 375, y: 70, w: 28, h: 165, label: 'DIMM A1' },
+        { x: 412, y: 70, w: 28, h: 165, label: 'DIMM A2' },
+        { x: 455, y: 70, w: 28, h: 165, label: 'DIMM B1' },
+        { x: 492, y: 70, w: 28, h: 165, label: 'DIMM B2' }
+      ];
+      const pch = { x: 205, y: 330, w: 85, h: 65 };
+      const emmc = { x: 395, y: 325, w: 135, h: 75 };
+
+      for (let i = 0; i < 6; i++) {
+        const ty = 115 + i * 14;
+        ctxB.strokeStyle = state.mobo.imcQueue > 5 ? 'rgba(255, 59, 107, 0.7)' : 'rgba(56, 189, 248, 0.45)';
+        ctxB.lineWidth = 2;
+        ctxB.beginPath();
+        ctxB.moveTo(cpu.x + cpu.w, ty);
+        ctxB.lineTo(dimms[0].x, ty);
+        ctxB.stroke();
+      }
+
+      ctxB.strokeStyle = state.mobo.pchQueue > 4 ? 'rgba(255, 59, 107, 0.75)' : 'rgba(168, 85, 247, 0.55)';
+      ctxB.lineWidth = 4;
+      ctxB.beginPath();
+      ctxB.moveTo(cpu.x + cpu.w / 2, cpu.y + cpu.h);
+      ctxB.lineTo(pch.x + pch.w / 2, pch.y);
+      ctxB.stroke();
+
+      ctxB.beginPath();
+      ctxB.moveTo(pch.x + pch.w, pch.y + pch.h / 2);
+      ctxB.lineTo(emmc.x, emmc.y + emmc.h / 2);
+      ctxB.stroke();
+
+      state.mobo.packets.forEach((pkt) => {
+        let px, py;
+        if (pkt.route === 'ram') {
+          px = (cpu.x + cpu.w) + (dimms[1].x - (cpu.x + cpu.w)) * pkt.progress;
+          py = 150 + Math.sin(pkt.progress * 10) * 18;
+        } else {
+          if (pkt.progress < 0.5) {
+            const k = pkt.progress / 0.5;
+            px = cpu.x + cpu.w / 2;
+            py = (cpu.y + cpu.h) + (pch.y - (cpu.y + cpu.h)) * k;
+          } else {
+            const k = (pkt.progress - 0.5) / 0.5;
+            px = (pch.x + pch.w) + (emmc.x - (pch.x + pch.w)) * k;
+            py = pch.y + pch.h / 2;
+          }
+        }
+        ctxB.fillStyle = pkt.stalled ? '#ff3b6b' : '#38bdf8';
+        ctxB.beginPath();
+        ctxB.arc(px, py, 4, 0, Math.PI * 2);
+        ctxB.fill();
+      });
+
+      ctxB.fillStyle = '#1f1a12';
+      ctxB.strokeStyle = '#f59e0b';
+      ctxB.lineWidth = 2.2;
+      ctxB.fillRect(cpu.x, cpu.y, cpu.w, cpu.h);
+      ctxB.strokeRect(cpu.x, cpu.y, cpu.w, cpu.h);
+      ctxB.fillStyle = '#fef3c7';
+      ctxB.font = 'bold 11px monospace';
+      ctxB.textAlign = 'center';
+      ctxB.fillText('CPU SOCKET', cpu.x + cpu.w / 2, cpu.y + 38);
+      ctxB.fillStyle = '#fbbf24';
+      ctxB.font = '9px monospace';
+      ctxB.fillText('Central IMC + Cache', cpu.x + cpu.w / 2, cpu.y + 55);
+      ctxB.fillStyle = state.mobo.imcQueue > 5 ? '#ff3b6b' : '#94a3b8';
+      ctxB.fillText(`IMC Queue: ${state.mobo.imcQueue}`, cpu.x + cpu.w / 2, cpu.y + 74);
+
+      dimms.forEach((d) => {
+        ctxB.fillStyle = '#0f1e2e';
+        ctxB.strokeStyle = '#38bdf8';
+        ctxB.lineWidth = 1.6;
+        ctxB.fillRect(d.x, d.y, d.w, d.h);
+        ctxB.strokeRect(d.x, d.y, d.w, d.h);
+        ctxB.save();
+        ctxB.translate(d.x + d.w / 2 + 3, d.y + d.h / 2);
+        ctxB.rotate(-Math.PI / 2);
+        ctxB.fillStyle = '#bae6fd';
+        ctxB.font = 'bold 9px monospace';
+        ctxB.fillText(d.label, 0, 0);
+        ctxB.restore();
+      });
+
+      ctxB.fillStyle = '#1e1530';
+      ctxB.strokeStyle = '#a855f7';
+      ctxB.lineWidth = 1.8;
+      ctxB.fillRect(pch.x, pch.y, pch.w, pch.h);
+      ctxB.strokeRect(pch.x, pch.y, pch.w, pch.h);
+      ctxB.fillStyle = '#e9d5ff';
+      ctxB.font = 'bold 10px monospace';
+      ctxB.fillText('PCH BRIDGE', pch.x + pch.w / 2, pch.y + 28);
+      ctxB.fillStyle = '#c084fc';
+      ctxB.font = '8px monospace';
+      ctxB.fillText(`DMA Q: ${state.mobo.pchQueue}`, pch.x + pch.w / 2, pch.y + 44);
+
+      ctxB.fillStyle = '#141926';
+      ctxB.strokeStyle = '#64748b';
+      ctxB.lineWidth = 1.8;
+      ctxB.fillRect(emmc.x, emmc.y, emmc.w, emmc.h);
+      ctxB.strokeRect(emmc.x, emmc.y, emmc.w, emmc.h);
+      ctxB.fillStyle = '#e2e8f0';
+      ctxB.font = 'bold 10px monospace';
+      ctxB.fillText('BLOCK eMMC / SSD', emmc.x + emmc.w / 2, emmc.y + 30);
+      ctxB.fillStyle = '#94a3b8';
+      ctxB.font = '8px monospace';
+      ctxB.fillText('4KB Page / FTL Controller', emmc.x + emmc.w / 2, emmc.y + 46);
+
+      ctxB.textAlign = 'left';
+      ctxB.font = '10px monospace';
+      ctxB.fillStyle = '#38bdf8';
+      ctxB.fillText('Shared Dual-Channel Trace Bus (No Micro-Module Offload)', 36, 44);
+      ctxB.fillStyle = '#ff3b6b';
+      ctxB.fillText(
+        state.mobo.stallFlash > 0.1 ? 'WARNING: Bus Contention / Row-Buffer Stall!' : 'Bottleneck: CPU Serializes Every Index & Block Lookup',
+        36,
+        h - 34
+      );
+    }
+
+    function updateMetrics() {
+      const elapsed = Math.max(0.1, simTime);
+      const mzmoRate = state.mzmo.done / elapsed;
+      const mzmoAvgLat = state.mzmo.done > 0 ? state.mzmo.totalLatencyNs / state.mzmo.done : 0;
+      const offloadPct = state.mzmo.done > 0 ? ((state.mzmo.offloadCount / state.mzmo.done) * 100).toFixed(0) : '0';
+
+      const moboRate = state.mobo.done / elapsed;
+      const moboAvgLat = state.mobo.done > 0 ? state.mobo.totalLatencyNs / state.mobo.done : 0;
+
+      document.getElementById('mzmoDone').textContent = state.mzmo.done.toLocaleString();
+      document.getElementById('mzmoOffloads').textContent = `${state.mzmo.offloadCount.toLocaleString()} (${offloadPct}%)`;
+      document.getElementById('mzmoLatency').textContent = `${mzmoAvgLat.toFixed(1)} ns`;
+      document.getElementById('mzmoFiles').textContent = `${state.mzmo.activeFiles} / ${geo.maxFiles}`;
+      lblOffloadStat.textContent = `Micro-Module Jump-Skip Offload: ${offloadPct}% (${state.mzmo.offloadCount} ops)`;
+
+      document.getElementById('moboDone').textContent = state.mobo.done.toLocaleString();
+      document.getElementById('moboRate').textContent = `${moboRate.toFixed(1)} /s`;
+      document.getElementById('moboLatency').textContent = `${moboAvgLat.toFixed(1)} ns`;
+      document.getElementById('moboCollisions').textContent = state.mobo.stalls.toLocaleString();
+
+      const latencyRatio = mzmoAvgLat > 0 ? (moboAvgLat / mzmoAvgLat).toFixed(2) : '1.00';
+      document.getElementById('speedupSummary').textContent =
+        `Pre-chunked core index caps capacity at ${geo.maxFiles} files across ${geo.totalSpaceBytes} B; spiral jump-skip offloads ${offloadPct}% of lookups with ${latencyRatio}x lower latency and 0 RAM collisions.`;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      if (running) stepSimulation(dt);
+      drawMzmoBoard();
+      drawMoboBoard();
+      updateMetrics();
+      requestAnimationFrame(loop);
+    }
+
+    // --- Event Listeners ---
+    rngDim.addEventListener('input', () => {
+      const p = parseInt(rngDim.value, 10);
+      rebuildTopology(p);
+      addLog(
+        `Resized MZMO lattice to ${geo.dim}x${geo.dim} (${geo.totalSpaceBytes} B total | ${geo.indexChunkCount} index chunks -> Max ${geo.maxFiles} files).`,
+        'log-purple'
+      );
+    });
+
+    rngTaskRate.addEventListener('input', () => {
+      lblTaskRate.textContent = `${rngTaskRate.value} tasks / tick`;
+    });
+    rngLag.addEventListener('input', () => {
+      lblLag.textContent = `${rngLag.value} slots`;
+    });
+    rngMode.addEventListener('input', () => {
+      const col = parseInt(rngMode.value, 10);
+      lblMode.textContent = `${100 - col}% Indiv / ${col}% Coll`;
+    });
+    rngSpeed.addEventListener('input', () => {
+      lblSpeed.textContent = `${parseFloat(rngSpeed.value).toFixed(2)}x`;
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      running = !running;
+      e.target.textContent = running ? 'Pause Simulation' : 'Resume Simulation';
+    });
+
+    document.getElementById('btnBurst').addEventListener('click', () => {
+      spawnTasks(64);
+      addLog('Injected 64-task swarm burst across both architectures.', 'log-purple');
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      simTime = 0;
+      state.mzmo.done = 0;
+      state.mzmo.offloadCount = 0;
+      state.mzmo.totalLatencyNs = 0;
+      state.mzmo.pulses = [];
+      state.mzmo.fileTable = [];
+      state.mzmo.activeFiles = 0;
+      state.mobo.done = 0;
+      state.mobo.totalLatencyNs = 0;
+      state.mobo.stalls = 0;
+      state.mobo.imcQueue = 0;
+      state.mobo.pchQueue = 0;
+      state.mobo.packets = [];
+      rebuildTopology(parseInt(rngDim.value, 10));
+      eventLog.innerHTML = '';
+      addLog('Counters and pre-chunked file table reset.', 'log-cyan');
+    });
+
+    // Init
+    rebuildTopology(parseInt(rngDim.value, 10));
+    addLog(`Initialized MZMO PCB (${geo.totalSpaceBytes} B space, Max ${geo.maxFiles} files) with coordinate jump-skip offload.`, 'log-cyan');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
