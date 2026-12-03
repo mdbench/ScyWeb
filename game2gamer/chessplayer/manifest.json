@@ -1,0 +1,23 @@
+{
+    "manifest_version": 3,
+    "name": "chessplayer",
+    "version": "2.1.0",
+    "description": "MZMO-Chess guide side panel for lichess.org/game/* ported from the 8x8 middle-out Morton Z-order containment simulation, with castling tracking, core/Z-curve toggle, best move, win likelihood comparison, alternative moves, move log, and long-term opponent strategy & success tracking.",
+    "permissions": [
+      "storage"
+    ],
+    "host_permissions": [
+      "https://lichess.org/game/*"
+    ],
+    "content_scripts": [
+      {
+        "matches": [
+          "https://lichess.org/game/*"
+        ],
+        "js": [
+          "content.js"
+        ],
+        "run_at": "document_idle"
+      }
+    ]
+  }
