@@ -27,11 +27,22 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Collect all HTML files
+        run: |
+          rm -rf _pages_html
+          mkdir -p _pages_html
+          find . \
+            \( -path './.git' -o -path './_pages_html' -o -path '*/node_modules' -o -path '*/node_modules/*' \) -prune \
+            -o -type f -name '*.html' -print0 | while IFS= read -r -d '' file; do
+              rel="${file#./}"
+              mkdir -p "_pages_html/$(dirname "$rel")"
+              cp "$file" "_pages_html/$rel"
+            done
+
       - name: Upload static artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          # Change "." if your HTML/JS/CSS live in a subfolder like "public" or "dist"
-          path: "."
+          path: "_pages_html"
 
       - name: Deploy to GitHub Pages
         id: deployment
