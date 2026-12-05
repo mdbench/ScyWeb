@@ -580,8 +580,16 @@
       color: #f8fafc;
       font-size: 11px;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
+    }
+
+    .sim-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      color: #ffffff;
     }
 
     .sim-btn.start {
@@ -603,13 +611,24 @@
       box-shadow: 0 0 10px rgba(0, 240, 255, 0.18);
     }
 
+    .sim-btn.trainer-apply {
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      border-color: var(--emerald);
+      color: #03150e;
+    }
+
+    .sim-btn.trainer-apply:hover:not(:disabled) {
+      filter: brightness(1.08);
+      color: #03150e;
+    }
+
     .sim-btn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
 
     /* =========================================================================
-       SIMULATION BOARD SETUP & EDITOR DRAWER
+       BOARD SETUP & EDITOR DRAWER (TRAINER & SIMULATION MODES)
        ========================================================================= */
     .sim-setup-panel {
       width: 100%;
@@ -728,6 +747,53 @@
       border-color: var(--rose);
       color: #ffe4e6;
       box-shadow: 0 0 10px rgba(244, 63, 94, 0.25);
+    }
+
+    .trainer-best-moves-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.75);
+    }
+
+    .mzmo-hint-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .mzmo-rec-chip {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(0, 240, 255, 0.1);
+      color: #cffafe;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .mzmo-rec-chip:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .mzmo-rec-chip.top-rank {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
     }
 
     /* Chessboard Wrapper */
@@ -1223,7 +1289,7 @@
 
     <nav class="mode-nav" aria-label="Game Modes">
       <!-- 1. Trainer Mode -->
-      <button id="btn-mode-trainer" class="pill-btn active-cyan" title="Play White vs MZMO Perfect Defender">
+      <button id="btn-mode-trainer" class="pill-btn active-cyan" title="Play vs MZMO Perfect Defender or set up custom defensive positions">
         <span>⚔️ Trainer</span>
       </button>
 
@@ -1371,7 +1437,7 @@
       </div>
     </aside>
 
-    <!-- 2. CENTER STAGE: BOARD & SIMULATION CONTROLS -->
+    <!-- 2. CENTER STAGE: BOARD & SETUP/SIMULATION CONTROLS -->
     <section class="board-stage">
 
       <!-- Top Status & Evaluation Telemetry Card -->
@@ -1385,8 +1451,9 @@
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="gm-posture-badge" class="posture-pill mono">🛡️ MZMO SHIELD</span>
+            <button id="btn-trainer-setup-toggle" class="sim-btn" type="button" style="display:none;" title="Set up custom board positions and view Top 3 MZMO Defensive Moves">🛠️ Board Setup</button>
             <span id="turn-status-pill" class="posture-pill mono" style="border-color:#334155;background:#111827;color:#34d399;">YOUR TURN</span>
           </div>
         </div>
@@ -1438,7 +1505,7 @@
         </div>
       </div>
 
-      <!-- Simulation Board Setup & Editor Panel -->
+      <!-- Shared Board Setup & Editor Panel (Trainer & Simulation Modes) -->
       <div id="sim-setup-panel" class="sim-setup-panel">
         <div class="setup-row">
           <div class="preset-group">
@@ -1472,12 +1539,32 @@
             <button class="pal-btn erase-tool" data-tool="erase" title="Erase Piece from Square">🧹 Erase</button>
           </div>
 
-          <div style="display:flex;align-items:center;gap:5px;">
-            <span class="mono" style="font-size:10px;color:#94a3b8;">1st Move:</span>
-            <select id="setup-first-turn" class="ui-select" title="Side to move first when simulation starts">
-              <option value="w" selected>White (SF)</option>
-              <option value="b">Black (MZMO)</option>
-            </select>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div id="setup-you-side-wrap" style="display:none;align-items:center;gap:4px;">
+              <span class="mono" style="font-size:10px;color:#94a3b8;">You Play:</span>
+              <select id="setup-player-side" class="ui-select" title="Choose which side you control in Trainer Mode">
+                <option value="w" selected>♔ White</option>
+                <option value="b">♚ Black</option>
+              </select>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span class="mono" style="font-size:10px;color:#94a3b8;">1st Move:</span>
+              <select id="setup-first-turn" class="ui-select" title="Side to move first">
+                <option value="w" selected>White</option>
+                <option value="b">Black</option>
+              </select>
+            </div>
+
+            <button id="btn-trainer-start-custom" class="sim-btn trainer-apply" type="button" style="display:none;" title="Validate custom board and launch live Trainer match">▶ Play Trainer</button>
+          </div>
+        </div>
+
+        <!-- Live Top-3 MZMO Best Defensive Moves Bar (Trainer Mode) -->
+        <div id="trainer-best-moves-row" class="trainer-best-moves-strip" style="display:none;">
+          <span class="mono" style="font-size:10px;font-weight:700;color:var(--cyan);">🛡️ TOP 3 MZMO DEFENSIVE MOVES:</span>
+          <div id="trainer-mzmo-recommendations" class="mzmo-hint-chips">
+            <span class="mono" style="font-size:10px;color:#64748b;">Place both Kings to inspect top 3 MZMO defensive moves...</span>
           </div>
         </div>
       </div>
@@ -1640,8 +1727,8 @@
     /**
      * =========================================================================
      * CHESSATTACK — COMPLETE SINGLE-FILE ENGINE, MZMO DEFENDER, STOCKFISH 1–8
-     * WORKER, REAL-TIME SIMULATION ARENA & BOARD EDITOR, GRANDMASTER HYBRID,
-     * AND INDEXEDDB PERSISTENCE
+     * WORKER, TRAINER & SIMULATION BOARD SETUP EDITOR, REAL-TIME SIMULATION
+     * ARENA, GRANDMASTER HYBRID, AND INDEXEDDB PERSISTENCE
      * =========================================================================
      */
 
@@ -1680,7 +1767,6 @@
         subtitle: 'Anderssen vs Kieseritzky — Critical Sacrificial Attack',
         turn: WHITE,
         pieces: {
-          // White: Kg1, Qf3, Bd6, Bc4, Nxg7, Nf5, Pawns a2,b2,c2,d2,e5,g2
           g1: { color: WHITE, type: 'k' },
           f3: { color: WHITE, type: 'q' },
           d6: { color: WHITE, type: 'b' },
@@ -1693,7 +1779,6 @@
           d2: { color: WHITE, type: 'p' },
           e5: { color: WHITE, type: 'p' },
           g2: { color: WHITE, type: 'p' },
-          // Black: Kd8, Qxa1+, Ba6, Bc8, Rh8, Rf8, Nb8, Ng8, Pawns a7,b7,c7,d7,f7,g7(captured by Nxg7)
           d8: { color: BLACK, type: 'k' },
           a1: { color: BLACK, type: 'q' },
           a6: { color: BLACK, type: 'b' },
@@ -1715,7 +1800,6 @@
         subtitle: 'Kasparov vs Topalov — 24. Rxd4! Rook Sacrifice Attack',
         turn: BLACK,
         pieces: {
-          // White: Kb1, Rxd4, Bd3, Nf3, Pawns a2,b2,c3,e5,f2,g2,h2
           b1: { color: WHITE, type: 'k' },
           d4: { color: WHITE, type: 'r' },
           d3: { color: WHITE, type: 'b' },
@@ -1727,7 +1811,6 @@
           f2: { color: WHITE, type: 'p' },
           g2: { color: WHITE, type: 'p' },
           h2: { color: WHITE, type: 'p' },
-          // Black: Kb6, Qa5, Rd8, Rf8, Be7, Pawns a6,b7,c6,e6,f7,g7,h7
           b6: { color: BLACK, type: 'k' },
           a5: { color: BLACK, type: 'q' },
           d8: { color: BLACK, type: 'r' },
@@ -1748,7 +1831,6 @@
         subtitle: 'Morphy vs Brunswick & Isouard — 16. Qb8+! Sacrifice Finale',
         turn: BLACK,
         pieces: {
-          // White: Kc1, Qb8+, Rd1, Bg5, Pawns a2,b2,c2,f2,g2,h2
           c1: { color: WHITE, type: 'k' },
           b8: { color: WHITE, type: 'q' },
           d1: { color: WHITE, type: 'r' },
@@ -1759,13 +1841,12 @@
           f2: { color: WHITE, type: 'p' },
           g2: { color: WHITE, type: 'p' },
           h2: { color: WHITE, type: 'p' },
-          // Black: Ke8, Qe7, Rd8, Rf8, Be7, Nb8 (if c6/d7), Pawns a7,b7,c6,f7,g7,h7
           e8: { color: BLACK, type: 'k' },
           e7: { color: BLACK, type: 'q' },
           d8: { color: BLACK, type: 'r' },
           f8: { color: BLACK, type: 'r' },
           d7: { color: BLACK, type: 'b' },
-          b8: { color: BLACK, type: 'n' },
+          b8_unused: null,
           a7: { color: BLACK, type: 'p' },
           b7: { color: BLACK, type: 'p' },
           c6: { color: BLACK, type: 'p' },
@@ -1775,6 +1856,7 @@
         }
       }
     };
+    delete FAMOUS_PRESETS.opera.pieces.b8_unused;
 
     // =========================================================================
     // MORTON 2D Z-ORDER & BOARD GEOMETRY HELPERS
@@ -1831,6 +1913,7 @@
       if (!preset) return createInitialBoard();
       const b = createEmptyBoard();
       for (const [sq, piece] of Object.entries(preset.pieces)) {
+        if (!piece) continue;
         const { x, y } = parseSqName(sq);
         if (inBounds(x, y)) {
           b[y][x] = { color: piece.color, type: piece.type };
@@ -2834,7 +2917,7 @@
         const res = await evaluateCandidateWith2PlyMzmoLookahead(cand, color, oppColor, plyCount, false);
         evaluatedDefense.push(res);
       }
-      evaluatedDefense.sort((a, bMove) => bMove.score - a.score);
+      evaluatedDefense.sort((a, bMove) => bMove.score - aMove.score);
       const bestDefensive = evaluatedDefense[0];
 
       const sf8SelfRes = await sfEngine.getMove(b, color, castling, epTarget, 8);
@@ -2859,7 +2942,7 @@
         const atkEval = await evaluateCandidateWith2PlyMzmoLookahead(atkCand, color, oppColor, plyCount, true);
         evaluatedAttacks.push(atkEval);
       }
-      evaluatedAttacks.sort((a, bMove) => bMove.score - a.score);
+      evaluatedAttacks.sort((a, bMove) => bMove.score - aMove.score);
       const bestSf8Attack = evaluatedAttacks[0] || null;
 
       const sf8OverrideDelta = bestSf8Attack ? bestSf8Attack.score - bestDefensive.score : -Infinity;
@@ -3579,12 +3662,12 @@
       showZGrid: false,
       gmPosture: 'DEFENSE',
 
-      // Initial Position Snapshot (supports custom/preset simulations & accurate replay/audit)
+      // Initial Position Snapshot (supports custom/preset Trainer & Simulation games & accurate replay/audit)
       initialBoard: createInitialBoard(),
       initialTurn: WHITE,
       initialCastling: { wk: true, wq: true, bk: true, bq: true },
 
-      // Simulation Arena & Board Editor state
+      // Simulation Arena & Shared Board Editor state
       simRunning: false,
       simPaused: false,
       simLevel: 4,
@@ -3815,23 +3898,50 @@
     }
 
     // =========================================================================
-    // SIMULATION BOARD SETUP & EDITOR HELPERS
+    // BOARD SETUP & EDITOR HELPERS (SHARED BY TRAINER & SIMULATION MODES)
     // =========================================================================
+    function isBoardEditorActive() {
+      if (!state.simSetupOpen) return false;
+      if (state.mode === 'simulation' && !state.simRunning) return true;
+      if (state.mode === 'trainer') return true;
+      return false;
+    }
+
     function syncSetupUI() {
-      const setupBtn = document.getElementById('btn-sim-setup-toggle');
+      const simSetupBtn = document.getElementById('btn-sim-setup-toggle');
+      const trainerSetupBtn = document.getElementById('btn-trainer-setup-toggle');
       const setupPanel = document.getElementById('sim-setup-panel');
       const boardWrap = document.getElementById('board-wrapper');
+      const youSideWrap = document.getElementById('setup-you-side-wrap');
+      const trainerStartBtn = document.getElementById('btn-trainer-start-custom');
+      const trainerBestRow = document.getElementById('trainer-best-moves-row');
 
-      const showSetup = state.mode === 'simulation' && state.simSetupOpen && !state.simRunning;
-      if (setupBtn) {
-        setupBtn.classList.toggle('setup-active', state.simSetupOpen);
-        setupBtn.disabled = state.simRunning;
+      const isTrainer = state.mode === 'trainer';
+      const isSim = state.mode === 'simulation';
+      const showSetup = isBoardEditorActive();
+
+      if (simSetupBtn) {
+        simSetupBtn.classList.toggle('setup-active', isSim && state.simSetupOpen);
+        simSetupBtn.disabled = state.simRunning;
+      }
+      if (trainerSetupBtn) {
+        trainerSetupBtn.style.display = isTrainer ? 'inline-flex' : 'none';
+        trainerSetupBtn.classList.toggle('setup-active', isTrainer && state.simSetupOpen);
       }
       if (setupPanel) {
         setupPanel.classList.toggle('visible', showSetup);
       }
       if (boardWrap) {
         boardWrap.classList.toggle('setup-mode-active', showSetup);
+      }
+      if (youSideWrap) {
+        youSideWrap.style.display = isTrainer ? 'inline-flex' : 'none';
+      }
+      if (trainerStartBtn) {
+        trainerStartBtn.style.display = isTrainer ? 'inline-flex' : 'none';
+      }
+      if (trainerBestRow) {
+        trainerBestRow.style.display = isTrainer ? 'flex' : 'none';
       }
 
       document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
@@ -3846,10 +3956,66 @@
       if (firstTurnSel && firstTurnSel.value !== state.turn) {
         firstTurnSel.value = state.turn;
       }
+      const playerSideSel = document.getElementById('setup-player-side');
+      if (playerSideSel && playerSideSel.value !== state.playerColor) {
+        playerSideSel.value = state.playerColor;
+      }
+
+      if (showSetup && isTrainer) {
+        renderTrainerSetupBestMoves();
+      }
+    }
+
+    function renderTrainerSetupBestMoves() {
+      const listEl = document.getElementById('trainer-mzmo-recommendations');
+      if (!listEl) return;
+
+      const check = validateCustomPosition(state.board, state.turn);
+      if (!check.valid) {
+        listEl.innerHTML = `<span class="mono" style="font-size:10px;color:#fda4af;">⚠️ ${check.error}</span>`;
+        return;
+      }
+
+      const { ranked } = rankMzmoMoves(state.board, state.turn, check.castling, null, 0, {
+        aggressive: false,
+        isCapture: false,
+        isCheck: isInCheck(state.board, state.turn)
+      });
+
+      if (!ranked.length) {
+        listEl.innerHTML = `<span class="mono" style="font-size:10px;color:#fda4af;">No legal defensive moves available.</span>`;
+        return;
+      }
+
+      const top3 = ranked.slice(0, 3);
+      listEl.innerHTML = top3.map((m, idx) => {
+        const cls = idx === 0 ? 'mzmo-rec-chip top-rank' : 'mzmo-rec-chip';
+        const shortReason = m.reason.length > 26 ? m.reason.slice(0, 25) + '…' : m.reason;
+        return `
+          <button type="button" class="${cls}" data-rec-uci="${m.uci}" title="${m.san} (@Z${m.zTo}) — ${m.reason} (Score: ${m.score})">
+            <span>#${idx + 1} <strong>${m.san}</strong></span>
+            <span style="opacity:0.85;">(${m.score})</span>
+            <span style="color:#94a3b8;font-weight:500;">${shortReason}</span>
+          </button>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.mzmo-rec-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const uci = btn.getAttribute('data-rec-uci');
+          const move = top3.find((x) => x.uci === uci);
+          if (!move) return;
+          state.selectedSq = { x: move.fromX, y: move.fromY };
+          state.lastMove = { fromX: move.fromX, fromY: move.fromY, toX: move.toX, toY: move.toY };
+          document.getElementById('engine-reason-text').textContent = `MZMO Best Defense: ${move.san} — ${move.reason} (C=${move.score} @Z${move.zTo})`;
+          renderBoard();
+          notify(`Highlighted MZMO Defense: ${move.san} (${move.reason})`);
+        });
+      });
     }
 
     function applySetupToolToSquare(x, y) {
-      if (state.mode !== 'simulation' || !state.simSetupOpen || state.simRunning) return;
+      if (!isBoardEditorActive()) return;
 
       if (state.gameOver || state.moveLog.length > 0 || state.isReplaying) {
         exitReplay(false);
@@ -3911,6 +4077,11 @@
       state.initialBoard = cloneBoard(state.board);
       state.initialTurn = state.turn;
       state.initialCastling = { ...state.castling };
+
+      if (state.mode === 'trainer') {
+        state.playerColor = preset.turn;
+        state.boardFlipped = state.playerColor === BLACK;
+      }
 
       state.selectedSq = null;
       state.legalMoves = [];
@@ -4096,7 +4267,7 @@
 
       state.mode = mode;
       state.sfLevel = sfLevel;
-      state.playerColor = mode === 'grandmaster' ? playerColor : WHITE;
+      state.playerColor = (mode === 'grandmaster' || mode === 'trainer') ? playerColor : WHITE;
       state.boardFlipped = state.playerColor === BLACK;
 
       if (customSetup && customSetup.board) {
@@ -4131,7 +4302,7 @@
       state.currentAudit = null;
       state.lastLookaheadSummary = null;
 
-      if (mode !== 'simulation') {
+      if (mode !== 'simulation' && mode !== 'trainer') {
         state.simSetupOpen = false;
       }
 
@@ -4142,13 +4313,13 @@
       updateLeftSidebarStatus();
       document.getElementById('engine-reason-text').textContent = state.mode === 'simulation'
         ? `Simulation ready: Stockfish Level ${state.simLevel} (White) vs ${state.simMzmoMode === 'sf8_lookahead' ? 'MZMO + SF-8 Lookahead' : 'Classic MZMO'} (Black).`
-        : state.playerColor === BLACK
-          ? 'Grandmaster White opening move computing...'
+        : state.playerColor !== state.turn
+          ? `${mode === 'trainer' ? 'MZMO Defender' : 'Grandmaster'} opening move computing...`
           : 'Awaiting your opening move...';
 
       renderAll();
 
-      if (state.mode === 'grandmaster' && state.playerColor === BLACK) {
+      if ((state.mode === 'grandmaster' || state.mode === 'trainer') && state.playerColor !== state.turn) {
         triggerAiTurn(null);
       }
     }
@@ -4174,8 +4345,9 @@
       if (state.mode === 'trainer') {
         btnTrainer.classList.add('active-cyan');
         oppIcon.textContent = '🛡️';
-        oppName.textContent = 'MZMO Perfect Defender (Black)';
-        youLbl.textContent = '♔ You (White)';
+        const aiSideLabel = state.playerColor === WHITE ? 'Black' : 'White';
+        oppName.textContent = `MZMO Perfect Defender (${aiSideLabel})`;
+        youLbl.textContent = state.playerColor === WHITE ? '♔ You (White)' : '♚ You (Black)';
       } else if (state.mode === 'stockfish') {
         wrapSf.classList.add('active-sf');
         oppIcon.textContent = '🤖';
@@ -4243,19 +4415,22 @@
         sub.textContent = state.reason;
       } else {
         actions.style.display = 'none';
+        const editorOpen = isBoardEditorActive();
         pill.textContent = state.mode === 'simulation'
-          ? (state.simRunning ? (state.simPaused ? 'PAUSED' : 'SIMULATING') : (state.simSetupOpen ? 'BOARD SETUP' : 'STANDBY'))
-          : 'IN PROGRESS';
+          ? (state.simRunning ? (state.simPaused ? 'PAUSED' : 'SIMULATING') : (editorOpen ? 'BOARD SETUP' : 'STANDBY'))
+          : (editorOpen ? 'BOARD SETUP' : 'IN PROGRESS');
         pill.style.background = '#1e293b';
         pill.style.color = '#34d399';
-        title.textContent = state.mode === 'simulation'
-          ? (state.simSetupOpen && !state.simRunning ? '🛠️ Board Editor Active' : '🔬 Simulation Arena')
-          : `⚔️ ${state.playerColor === WHITE ? 'Playing White' : 'Playing Black'}`;
-        sub.textContent = state.mode === 'simulation'
-          ? (state.simSetupOpen && !state.simRunning
-              ? `1st Move: ${state.turn === WHITE ? 'White (SF)' : 'Black (MZMO)'} • Click squares to edit`
-              : `SF Lvl ${state.simLevel} vs ${state.simMzmoMode === 'sf8_lookahead' ? 'MZMO + SF-8 Lookahead' : 'Classic MZMO'}`)
-          : `Ply ${state.moveLog.length} • ${state.turn === state.playerColor ? 'Your turn to move' : 'Engine calculating...'}`;
+        title.textContent = editorOpen
+          ? '🛠️ Board Setup & Editor'
+          : state.mode === 'simulation'
+            ? '🔬 Simulation Arena'
+            : `⚔️ ${state.playerColor === WHITE ? 'Playing White' : 'Playing Black'}`;
+        sub.textContent = editorOpen
+          ? `1st Move: ${state.turn === WHITE ? 'White' : 'Black'} • Click squares to edit`
+          : state.mode === 'simulation'
+            ? `SF Lvl ${state.simLevel} vs ${state.simMzmoMode === 'sf8_lookahead' ? 'MZMO + SF-8 Lookahead' : 'Classic MZMO'}`
+            : `Ply ${state.moveLog.length} • ${state.turn === state.playerColor ? 'Your turn to move' : 'Engine calculating...'}`;
       }
 
       // Left MZMO Engine Mode Card
@@ -4732,11 +4907,10 @@
     }
 
     // =========================================================================
-    // BOARD INTERACTION (PLAY MODE + SIMULATION SETUP EDITOR)
+    // BOARD INTERACTION (PLAY MODE + SETUP EDITOR)
     // =========================================================================
     function onSquareInteract(x, y) {
-      // Simulation Board Setup & Editor Mode
-      if (state.mode === 'simulation' && state.simSetupOpen && !state.simRunning) {
+      if (isBoardEditorActive()) {
         applySetupToolToSquare(x, y);
         return;
       }
@@ -4840,6 +5014,12 @@
         return;
       }
 
+      if (isBoardEditorActive()) {
+        pill.textContent = 'SETUP EDITOR';
+        pill.style.color = 'var(--cyan)';
+        return;
+      }
+
       if (state.aiThinking || state.turn !== state.playerColor) {
         pill.textContent = 'THINKING...';
         pill.style.color = 'var(--cyan)';
@@ -4858,8 +5038,9 @@
       const wCheck = wKing && isInCheck(state.board, WHITE);
       const bCheck = bKing && isInCheck(state.board, BLACK);
 
+      const isSetupPainting = isBoardEditorActive();
       const hintTargets = new Map();
-      if (!state.isReplaying && state.selectedSq && !(state.mode === 'simulation' && state.simSetupOpen)) {
+      if (!state.isReplaying && state.selectedSq && !isSetupPainting) {
         for (const m of state.legalMoves) {
           if (m.fromX === state.selectedSq.x && m.fromY === state.selectedSq.y) {
             hintTargets.set(`${m.toX},${m.toY}`, Boolean(m.captured));
@@ -4867,88 +5048,88 @@
         }
       }
 
-      const isSetupPainting = state.mode === 'simulation' && state.simSetupOpen && !state.simRunning;
-
       for (let vr = 0; vr < 8; vr++) {
         const y = state.boardFlipped ? 7 - vr : vr;
         for (let vc = 0; vc < 8; vc++) {
           const x = state.boardFlipped ? 7 - vc : vc;
           const cell = document.createElement('div');
           const isDark = (x + y) % 2 === 1;
-          const isCore = state.showZGrid && x >= 2 && x <= 5 && y >= 2 && y <= 5;
+          const inCore = x >= 2 && x <= 5 && y >= 2 && y <= 5;
 
-          let sqClass = isDark
-            ? (isCore ? 'sq-core-dark' : 'sq-dark')
-            : (isCore ? 'sq-core-light' : 'sq-light');
-          cell.className = `sq-cell ${sqClass}`;
+          let cls = 'sq-cell ';
+          if (state.showZGrid && inCore) {
+            cls += isDark ? 'sq-core-dark' : 'sq-core-light';
+          } else {
+            cls += isDark ? 'sq-dark' : 'sq-light';
+          }
 
           if (state.lastMove && ((state.lastMove.fromX === x && state.lastMove.fromY === y) || (state.lastMove.toX === x && state.lastMove.toY === y))) {
-            cell.classList.add('sq-last');
+            cls += ' sq-last';
           }
           if (state.selectedSq && state.selectedSq.x === x && state.selectedSq.y === y) {
-            cell.classList.add('sq-selected');
+            cls += ' sq-selected';
           }
           if ((wCheck && wKing.x === x && wKing.y === y) || (bCheck && bKing.x === x && bKing.y === y)) {
-            cell.classList.add('sq-check');
+            cls += ' sq-check';
           }
 
+          cell.className = cls;
+
           if (vc === 0) {
-            const rLbl = document.createElement('span');
-            rLbl.className = 'coord-rank mono';
-            rLbl.style.color = isDark ? 'rgba(226,232,240,0.85)' : 'rgba(15,23,42,0.8)';
-            rLbl.textContent = 8 - y;
-            cell.appendChild(rLbl);
+            const rankLbl = document.createElement('span');
+            rankLbl.className = 'coord-rank mono';
+            rankLbl.style.color = isDark ? '#cbd5e1' : '#334155';
+            rankLbl.textContent = `${8 - y}`;
+            cell.appendChild(rankLbl);
           }
           if (vr === 7) {
-            const fLbl = document.createElement('span');
-            fLbl.className = 'coord-file mono';
-            fLbl.style.color = isDark ? 'rgba(226,232,240,0.85)' : 'rgba(15,23,42,0.8)';
-            fLbl.textContent = FILES[x];
-            cell.appendChild(fLbl);
+            const fileLbl = document.createElement('span');
+            fileLbl.className = 'coord-file mono';
+            fileLbl.style.color = isDark ? '#cbd5e1' : '#334155';
+            fileLbl.textContent = FILES[x];
+            cell.appendChild(fileLbl);
           }
 
           const piece = state.board[y][x];
           if (piece) {
-            const tok = document.createElement('div');
-            tok.className = 'piece-token';
-            if (isSetupPainting) tok.style.cursor = 'pointer';
-            tok.innerHTML = PIECE_SVGS[piece.color + piece.type];
+            const token = document.createElement('div');
+            token.className = 'piece-token';
+            token.innerHTML = PIECE_SVGS[`${piece.color}${piece.type}`];
+            token.draggable = !state.isReplaying && !state.gameOver && !isSetupPainting && state.mode !== 'simulation' && piece.color === state.playerColor;
 
-            if (piece.color === state.playerColor && !state.isReplaying && !state.gameOver && state.mode !== 'simulation' && state.turn === state.playerColor) {
-              tok.draggable = true;
-              tok.addEventListener('dragstart', (e) => {
-                state.selectedSq = { x, y };
-                e.dataTransfer.setData('text/plain', `${x},${y}`);
-                setTimeout(() => renderBoard(), 0);
-              });
-            }
-            cell.appendChild(tok);
+            token.addEventListener('dragstart', (e) => {
+              state.selectedSq = { x, y };
+              e.dataTransfer.setData('text/plain', `${x},${y}`);
+            });
+
+            cell.appendChild(token);
           }
 
-          const key = `${x},${y}`;
-          if (hintTargets.has(key)) {
-            const hint = document.createElement('div');
-            hint.className = hintTargets.get(key) ? 'hint-ring' : 'hint-dot';
-            cell.appendChild(hint);
+          const hintKey = `${x},${y}`;
+          if (hintTargets.has(hintKey)) {
+            const marker = document.createElement('div');
+            marker.className = hintTargets.get(hintKey) ? 'hint-ring' : 'hint-dot';
+            cell.appendChild(marker);
           }
+
+          cell.addEventListener('dragover', (e) => e.preventDefault());
+          cell.addEventListener('drop', (e) => {
+            e.preventDefault();
+            onSquareInteract(x, y);
+          });
 
           if (isSetupPainting) {
             cell.addEventListener('mousedown', (e) => {
-              if (e.button !== 0) return;
+              e.preventDefault();
               state.setupPaintActive = true;
-              applySetupToolToSquare(x, y);
+              onSquareInteract(x, y);
             });
             cell.addEventListener('mouseenter', () => {
               if (state.setupPaintActive) {
-                applySetupToolToSquare(x, y);
+                onSquareInteract(x, y);
               }
             });
           } else {
-            cell.addEventListener('dragover', (e) => e.preventDefault());
-            cell.addEventListener('drop', (e) => {
-              e.preventDefault();
-              onSquareInteract(x, y);
-            });
             cell.addEventListener('click', () => onSquareInteract(x, y));
           }
 
@@ -4966,178 +5147,164 @@
       svg.classList.add('visible');
 
       const pts = [];
-      for (let y = 0; y < 8; y++) {
-        for (let x = 0; x < 8; x++) {
-          const vc = state.boardFlipped ? 7 - x : x;
-          const vr = state.boardFlipped ? 7 - y : y;
-          pts.push({ z: morton2D(x, y), cx: vc * 100 + 50, cy: vr * 100 + 50 });
+      for (let z = 0; z < 64; z++) {
+        let found = null;
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            if (morton2D(x, y) === z) {
+              const vx = state.boardFlipped ? 7 - x : x;
+              const vy = state.boardFlipped ? 7 - y : y;
+              found = { z, cx: vx * 100 + 50, cy: vy * 100 + 50 };
+              break;
+            }
+          }
+          if (found) break;
         }
+        if (found) pts.push(found);
       }
-      pts.sort((a, b) => a.z - b.z);
-      const d = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.cx},${p.cy}`).join(' ');
+
+      const polyStr = pts.map((p) => `${p.cx},${p.cy}`).join(' ');
+      const labels = pts.map((p) => `
+        <text x="${p.cx - 42}" y="${p.cy - 32}" fill="#00f0ff" font-size="14" font-family="JetBrains Mono, monospace" font-weight="700" opacity="0.88">Z${p.z}</text>
+      `).join('');
 
       svg.innerHTML = `
-        <rect x="200" y="200" width="400" height="400" fill="none" stroke="#00e5ff" stroke-width="4" stroke-dasharray="12,8" opacity="0.88" />
-        <path d="${d}" fill="none" stroke="#00e5ff" stroke-width="2.5" opacity="0.42" />
-        ${pts.map((p) => `<text x="${p.cx}" y="${p.cy + 4}" text-anchor="middle" fill="#00e5ff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="bold" opacity="0.6">Z${p.z}</text>`).join('')}
+        <polyline points="${polyStr}" fill="none" stroke="#00f0ff" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.48" />
+        ${labels}
       `;
     }
 
     function renderMoveLog() {
+      const container = document.getElementById('move-log-scroll');
       const moves = state.isReplaying ? state.replayMoves : state.moveLog;
       const activePly = state.isReplaying ? state.replayIndex : moves.length;
+
       document.getElementById('sidebar-ply-badge').textContent = `${moves.length} PLIES`;
 
-      const scroll = document.getElementById('move-log-scroll');
       if (!moves.length) {
-        scroll.innerHTML = `<div style="padding:24px 12px;text-align:center;font-size:11px;color:#64748b;" class="mono">No moves played yet. Click or drag a piece to start.</div>`;
+        container.innerHTML = `<div style="padding:24px 12px;text-align:center;font-size:11px;color:#64748b;" class="mono">No moves played yet. Click or drag a piece to start.</div>`;
         return;
       }
 
       let html = '';
-      let idx = 0;
-      let moveNo = 1;
+      for (let i = 0; i < moves.length; i += 2) {
+        const moveNum = Math.floor(i / 2) + 1;
+        const wMove = moves[i];
+        const bMove = moves[i + 1];
 
-      // Support Black moving first on custom/preset boards cleanly in the two-column log
-      if (moves[0] && moves[0].side === BLACK) {
-        const bFirst = moves[0];
+        const wActive = activePly === wMove.ply ? 'active-ply' : '';
+        const bActive = bMove && activePly === bMove.ply ? 'active-ply' : '';
+
         html += `
           <div class="log-ply-row mono">
-            <div style="color:#64748b;">${moveNo}.</div>
-            <div><span style="color:#475569;padding-left:6px;">...</span></div>
+            <div style="color:#64748b;font-weight:700;">${moveNum}.</div>
             <div>
-              <button class="ply-chip ${activePly === bFirst.ply ? 'active-ply' : ''}" data-ply="${bFirst.ply}">
-                <strong>${bFirst.san}</strong>
-                <span style="font-size:9px;color:var(--cyan);">@Z${bFirst.zTo}</span>
-              </button>
-            </div>
-          </div>
-        `;
-        idx = 1;
-        moveNo = 2;
-      }
-
-      for (; idx < moves.length; idx += 2) {
-        const w = moves[idx];
-        const b = moves[idx + 1];
-        html += `
-          <div class="log-ply-row mono">
-            <div style="color:#64748b;">${moveNo}.</div>
-            <div>
-              <button class="ply-chip ${activePly === w.ply ? 'active-ply' : ''}" data-ply="${w.ply}">
-                <strong>${w.san}</strong>
-                <span style="font-size:9px;color:#94a3b8;">@Z${w.zTo}</span>
+              <button class="ply-chip ${wActive}" data-ply="${wMove.ply}">
+                <strong>${wMove.san}</strong>
+                <span style="font-size:9px;color:#00f0ff;">@Z${wMove.zTo}</span>
               </button>
             </div>
             <div>
-              ${b ? `
-                <button class="ply-chip ${activePly === b.ply ? 'active-ply' : ''}" data-ply="${b.ply}">
-                  <strong>${b.san}</strong>
-                  <span style="font-size:9px;color:var(--cyan);">@Z${b.zTo}</span>
+              ${bMove ? `
+                <button class="ply-chip ${bActive}" data-ply="${bMove.ply}">
+                  <strong>${bMove.san}</strong>
+                  <span style="font-size:9px;color:#c084fc;">@Z${bMove.zTo}</span>
                 </button>
-              ` : `<span style="color:#475569;padding-left:6px;">...</span>`}
+              ` : ''}
             </div>
           </div>
         `;
-        moveNo++;
       }
-      scroll.innerHTML = html;
 
-      scroll.querySelectorAll('.ply-chip').forEach((btn) => {
+      container.innerHTML = html;
+      container.querySelectorAll('.ply-chip').forEach((btn) => {
         btn.addEventListener('click', () => {
-          stepToPly(parseInt(btn.getAttribute('data-ply'), 10));
+          const ply = parseInt(btn.getAttribute('data-ply'), 10);
+          stepToPly(ply);
         });
       });
 
       if (!state.isReplaying) {
-        scroll.scrollTop = scroll.scrollHeight;
+        container.scrollTop = container.scrollHeight;
       }
     }
 
     function renderTelemetry() {
-      const initCounts = { p: 8, n: 2, b: 2, r: 2, q: 1 };
-      const curW = { p: 0, n: 0, b: 0, r: 0, q: 0 };
-      const curB = { p: 0, n: 0, b: 0, r: 0, q: 0 };
-
-      for (let y = 0; y < 8; y++) {
-        for (let x = 0; x < 8; x++) {
-          const p = state.board[y][x];
-          if (!p || p.type === 'k') continue;
-          if (p.color === WHITE) curW[p.type]++;
-          else curB[p.type]++;
-        }
-      }
-
-      let capByWhite = '';
-      let capByBlack = '';
-      let wPts = 0, bPts = 0;
-
-      for (const t of ['q', 'r', 'b', 'n', 'p']) {
-        wPts += curW[t] * (PIECE_VALUES[t] / 100);
-        bPts += curB[t] * (PIECE_VALUES[t] / 100);
-        for (let i = 0; i < Math.max(0, initCounts[t] - curB[t]); i++) capByWhite += `<span>${UNICODE_PIECES['b' + t]}</span>`;
-        for (let i = 0; i < Math.max(0, initCounts[t] - curW[t]); i++) capByBlack += `<span>${UNICODE_PIECES['w' + t]}</span>`;
-      }
-
-      const diff = Math.round(wPts - bPts);
-      const userIsWhite = state.playerColor === WHITE || state.mode === 'simulation';
-      document.getElementById('captured-you').innerHTML = userIsWhite ? capByWhite : capByBlack;
-      const userDiff = userIsWhite ? diff : -diff;
-      document.getElementById('mat-diff-badge').textContent = userDiff > 0 ? `+${userDiff}` : '';
-      const matEdgeEl = document.getElementById('left-mat-edge');
-      if (matEdgeEl) {
-        matEdgeEl.textContent = userDiff > 0 ? `+${userDiff} Ahead` : userDiff < 0 ? `${userDiff} Behind` : 'Even (0)';
-        matEdgeEl.style.color = userDiff > 0 ? '#34d399' : userDiff < 0 ? '#fb7185' : '#cbd5e1';
-      }
-
-      const plyCount = state.isReplaying ? state.replayIndex : state.moveLog.length;
       const focalColor = state.mode === 'simulation' ? WHITE : state.playerColor;
       const oppColor = focalColor === WHITE ? BLACK : WHITE;
-      const evalData = estimateWinComparison(state.board, focalColor, state.castling, state.epTarget, plyCount);
-      const oppPlan = classifyOpponentStrategy(state.board, oppColor, state.castling, state.epTarget, plyCount);
+      const est = estimateWinComparison(state.board, focalColor, state.castling, state.epTarget, state.moveLog.length);
 
       document.getElementById('lbl-you-side').textContent = state.mode === 'simulation' ? `SF-${state.simLevel}` : 'You';
       document.getElementById('lbl-opp-side').textContent = state.mode === 'simulation' ? 'MZMO' : 'Opp';
-      document.getElementById('pct-you').textContent = `${evalData.myWinPct}%`;
-      document.getElementById('pct-draw').textContent = `${evalData.drawPct}%`;
-      document.getElementById('pct-opp').textContent = `${evalData.oppWinPct}%`;
+      document.getElementById('pct-you').textContent = `${est.myWinPct}%`;
+      document.getElementById('pct-draw').textContent = `${est.drawPct}%`;
+      document.getElementById('pct-opp').textContent = `${est.oppWinPct}%`;
 
-      document.getElementById('bar-you').style.width = `${evalData.myWinPct}%`;
-      document.getElementById('bar-draw').style.width = `${evalData.drawPct}%`;
-      document.getElementById('bar-opp').style.width = `${evalData.oppWinPct}%`;
+      document.getElementById('bar-you').style.width = `${est.myWinPct}%`;
+      document.getElementById('bar-draw').style.width = `${est.drawPct}%`;
+      document.getElementById('bar-opp').style.width = `${est.oppWinPct}%`;
 
-      document.getElementById('pred-strategy').textContent = oppPlan;
-      document.getElementById('val-zlinks').textContent = evalData.met.zLinks;
-      document.getElementById('val-kingexits').textContent = evalData.met.kingExits;
-      updateLeftSidebarStatus();
-    }
+      document.getElementById('val-zlinks').textContent = est.met.zLinks;
+      document.getElementById('val-kingexits').textContent = est.met.kingExits;
 
-    // =========================================================================
-    // SIDEBAR TAB SWITCHER
-    // =========================================================================
-    function switchSidebarTab(tab) {
-      ['log', 'audit', 'history'].forEach((name) => {
-        document.getElementById(`tab-${name}`).classList.toggle('active', name === tab);
-        document.getElementById(`panel-${name}`).classList.toggle('active', name === tab);
-      });
-      if (tab === 'audit') {
-        renderAuditTab(state.isReplaying ? state.replayAudit : state.currentAudit);
-      } else if (tab === 'history') {
-        refreshHistoryAndUnlocks();
+      const strat = classifyOpponentStrategy(state.board, oppColor, state.castling, state.epTarget, state.moveLog.length);
+      document.getElementById('pred-strategy').textContent = strat;
+
+      // Material difference badge
+      const startCounts = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+      const currOpp = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          const p = state.board[y][x];
+          if (p && p.color === oppColor && p.type !== 'k') currOpp[p.type]++;
+        }
+      }
+      const capStrip = document.getElementById('captured-you');
+      capStrip.innerHTML = '';
+      for (const t of ['q', 'r', 'b', 'n', 'p']) {
+        const diff = Math.max(0, startCounts[t] - currOpp[t]);
+        for (let k = 0; k < diff; k++) {
+          const sp = document.createElement('span');
+          sp.textContent = UNICODE_PIECES[`${oppColor}${t}`];
+          capStrip.appendChild(sp);
+        }
+      }
+
+      const matDiff = est.met.fMat - est.met.oMat;
+      const matBadge = document.getElementById('mat-diff-badge');
+      const leftMatEl = document.getElementById('left-mat-edge');
+      if (matDiff > 0) {
+        matBadge.textContent = `+${matDiff}`;
+        matBadge.style.color = '#34d399';
+        leftMatEl.textContent = `+${matDiff} Ahead`;
+        leftMatEl.style.color = '#34d399';
+      } else if (matDiff < 0) {
+        matBadge.textContent = `${matDiff}`;
+        matBadge.style.color = '#fb7185';
+        leftMatEl.textContent = `${matDiff} Behind`;
+        leftMatEl.style.color = '#fb7185';
+      } else {
+        matBadge.textContent = '';
+        leftMatEl.textContent = 'Even (0)';
+        leftMatEl.style.color = '#94a3b8';
       }
     }
 
-    // =========================================================================
-    // INITIALIZATION & EVENT WIRING
-    // =========================================================================
-    window.onload = async function () {
-      await db.init();
-      await refreshHistoryAndUnlocks();
+    function switchSidebarTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.getElementById(`panel-${tabName}`).classList.add('active');
+    }
 
-      // Populate SVG icons in Simulation Piece Palette
+    // =========================================================================
+    // WIRE EVENT LISTENERS & BOOTSTRAP
+    // =========================================================================
+    function bindEvents() {
+      // Populate Piece Palette SVGs
       document.querySelectorAll('#setup-piece-palette .pal-btn[data-tool]').forEach((btn) => {
         const tool = btn.getAttribute('data-tool');
-        if (tool && tool !== 'erase' && PIECE_SVGS[tool]) {
+        if (tool !== 'erase' && PIECE_SVGS[tool]) {
           btn.innerHTML = PIECE_SVGS[tool];
         }
         btn.addEventListener('click', () => {
@@ -5146,12 +5313,11 @@
         });
       });
 
-      // Global mouseup stops drag-painting on setup squares
-      window.addEventListener('mouseup', () => {
+      document.addEventListener('mouseup', () => {
         state.setupPaintActive = false;
       });
 
-      // Tag preset buttons cleanly
+      // Famous Historical Presets
       const btnImmortal = document.getElementById('btn-preset-immortal');
       const btnKasparov = document.getElementById('btn-preset-kasparov');
       const btnOpera = document.getElementById('btn-preset-opera');
@@ -5163,24 +5329,27 @@
       btnKasparov.addEventListener('click', () => loadSimulationPreset('kasparov'));
       btnOpera.addEventListener('click', () => loadSimulationPreset('opera'));
 
-      document.getElementById('btn-setup-standard').addEventListener('click', () => {
-        resetSimulationSetupBoard(false);
-        notify('Reset to Standard Starting Position');
-      });
-
-      document.getElementById('btn-setup-clear').addEventListener('click', () => {
-        resetSimulationSetupBoard(true);
-        notify('Board cleared — place Kings & pieces to test');
-      });
+      document.getElementById('btn-setup-standard').addEventListener('click', () => resetSimulationSetupBoard(false));
+      document.getElementById('btn-setup-clear').addEventListener('click', () => resetSimulationSetupBoard(true));
 
       document.getElementById('setup-first-turn').addEventListener('change', (e) => {
         const nextTurn = e.target.value === BLACK ? BLACK : WHITE;
         state.turn = nextTurn;
         state.initialTurn = nextTurn;
+        syncSetupUI();
         updateLeftSidebarStatus();
         renderAll();
       });
 
+      document.getElementById('setup-player-side').addEventListener('change', (e) => {
+        const nextSide = e.target.value === BLACK ? BLACK : WHITE;
+        state.playerColor = nextSide;
+        state.boardFlipped = nextSide === BLACK;
+        updateModeUI();
+        renderAll();
+      });
+
+      // Simulation Board Setup Toggle
       document.getElementById('btn-sim-setup-toggle').addEventListener('click', () => {
         if (state.mode !== 'simulation' || state.simRunning) return;
         state.simSetupOpen = !state.simSetupOpen;
@@ -5191,101 +5360,150 @@
         }
       });
 
+      // Trainer Board Setup Toggle
+      document.getElementById('btn-trainer-setup-toggle').addEventListener('click', () => {
+        if (state.mode !== 'trainer') return;
+        state.simSetupOpen = !state.simSetupOpen;
+        state.selectedSq = null;
+        if (state.simSetupOpen) {
+          state.initialBoard = cloneBoard(state.board);
+          state.initialTurn = state.turn;
+          state.initialCastling = inferCastlingFromBoard(state.board);
+        }
+        syncSetupUI();
+        renderAll();
+        if (state.simSetupOpen) {
+          notify('Trainer Board Setup open — edit position, inspect Top 3 MZMO moves, then click Play Trainer');
+        }
+      });
+
+      // Trainer Apply & Start Custom Board
+      document.getElementById('btn-trainer-start-custom').addEventListener('click', () => {
+        if (state.mode !== 'trainer') return;
+        const startBoard = cloneBoard(state.board);
+        const startTurn = state.turn;
+        const chosenPlayerColor = document.getElementById('setup-player-side').value === BLACK ? BLACK : WHITE;
+
+        const check = validateCustomPosition(startBoard, startTurn);
+        if (!check.valid) {
+          notify(`⚠️ ${check.error}`);
+          return;
+        }
+
+        state.simSetupOpen = false;
+        startNewGame('trainer', state.sfLevel, chosenPlayerColor, {
+          board: startBoard,
+          turn: startTurn,
+          castling: check.castling
+        });
+        notify(`Trainer started (${chosenPlayerColor === WHITE ? 'White' : 'Black'}) from custom board!`);
+      });
+
       // Top Bar Mode Buttons
       document.getElementById('btn-mode-trainer').addEventListener('click', () => {
+        state.simSetupOpen = false;
         startNewGame('trainer', state.sfLevel, WHITE);
         notify('Trainer Mode: You (White) vs MZMO Defender');
       });
 
       document.getElementById('btn-play-sf').addEventListener('click', () => {
         const lvl = parseInt(document.getElementById('select-sf-level').value, 10) || 1;
+        state.simSetupOpen = false;
         startNewGame('stockfish', lvl, WHITE);
-        notify(`Stockfish Level ${lvl} Arena started`);
+        notify(`Playing vs Stockfish Level ${lvl}`);
       });
 
       document.getElementById('btn-mode-sim').addEventListener('click', () => {
-        const lvl = parseInt(document.getElementById('sim-level-select').value, 10) || 4;
-        state.simLevel = lvl;
-        startNewGame('simulation', lvl, WHITE);
-        notify('Simulation Arena ready — press Start Sim or open Board Setup');
+        startNewGame('simulation', state.sfLevel, WHITE);
+        notify('Simulation Mode ready — press Start Sim or open Board Setup');
       });
 
       document.getElementById('btn-mode-gm').addEventListener('click', () => {
+        state.simSetupOpen = false;
         startNewGame('grandmaster', 8, state.playerColor);
-        notify('Grandmaster Mode: Stockfish Lvl 8 Attack + MZMO Defense');
+        notify(`Grandmaster Hybrid Mode (You: ${state.playerColor === WHITE ? 'White' : 'Black'})`);
       });
 
       document.getElementById('btn-gm-white').addEventListener('click', () => {
+        state.simSetupOpen = false;
         startNewGame('grandmaster', 8, WHITE);
-        notify('Grandmaster Mode: Playing as White');
+        notify('Grandmaster Mode: Playing White vs Hybrid AI');
       });
 
       document.getElementById('btn-gm-black').addEventListener('click', () => {
+        state.simSetupOpen = false;
         startNewGame('grandmaster', 8, BLACK);
-        notify('Grandmaster Mode: Playing as Black');
+        notify('Grandmaster Mode: Playing Black vs Hybrid AI');
       });
 
       document.getElementById('btn-new-game').addEventListener('click', () => {
+        state.simSetupOpen = false;
         startNewGame(state.mode, state.sfLevel, state.playerColor);
       });
 
       // Simulation Arena Controls
       document.getElementById('sim-level-select').addEventListener('change', (e) => {
         state.simLevel = parseInt(e.target.value, 10) || 4;
-        if (state.mode === 'simulation' && !state.simRunning) {
-          updateModeUI();
-        }
-      });
-
-      document.getElementById('btn-mzmo-classic').addEventListener('click', () => {
-        state.simMzmoMode = 'classic';
         updateModeUI();
-        notify('MZMO Mode: Classic (Current-Board Z-Order Defense)');
-      });
-
-      document.getElementById('btn-mzmo-lookahead').addEventListener('click', () => {
-        state.simMzmoMode = 'sf8_lookahead';
-        updateModeUI();
-        notify('MZMO Mode: SF-8 Next-Board Offensive Lookahead');
+        renderTelemetry();
       });
 
       document.getElementById('sim-speed-select').addEventListener('change', (e) => {
         state.simSpeedMs = parseInt(e.target.value, 10) || 400;
       });
 
+      document.getElementById('btn-mzmo-classic').addEventListener('click', () => {
+        state.simMzmoMode = 'classic';
+        state.lastLookaheadSummary = null;
+        updateModeUI();
+        renderAll();
+        notify('MZMO Defender Mode: Classic Current-Board Z-Order Lattice');
+      });
+
+      document.getElementById('btn-mzmo-lookahead').addEventListener('click', () => {
+        state.simMzmoMode = 'sf8_lookahead';
+        updateModeUI();
+        renderAll();
+        notify('MZMO Defender Mode: MZMO + Stockfish-8 Next-Board Lookahead & Attack Override');
+      });
+
       document.getElementById('btn-sim-start').addEventListener('click', () => {
-        const lvl = parseInt(document.getElementById('sim-level-select').value, 10) || 4;
-        state.simLevel = lvl;
+        if (state.mode !== 'simulation') {
+          startNewGame('simulation', state.sfLevel, WHITE);
+        }
 
-        // If the user configured a custom board or loaded a preset (or paused/finished a custom setup),
-        // validate and simulate directly from the current/initial board setup!
-        const hasCustomBoard = state.simSetupOpen || state.setupPresetId !== null || state.moveLog.length > 0;
-        const startBoard = state.moveLog.length > 0 ? cloneBoard(state.initialBoard) : cloneBoard(state.board);
-        const startTurn = state.moveLog.length > 0 ? state.initialTurn : state.turn;
+        const startBoard = cloneBoard(state.board);
+        const startTurn = state.turn;
+        const hasCustomSetup = Boolean(state.setupPresetId) || state.simSetupOpen || state.initialTurn === BLACK;
 
-        if (hasCustomBoard) {
+        if (state.gameOver || state.moveLog.length > 0) {
+          startNewGame('simulation', state.sfLevel, WHITE, hasCustomSetup ? {
+            board: state.initialBoard,
+            turn: state.initialTurn,
+            castling: state.initialCastling
+          } : null);
+        } else {
           const check = validateCustomPosition(startBoard, startTurn);
           if (!check.valid) {
             notify(`⚠️ ${check.error}`);
             return;
           }
-          state.simSetupOpen = false;
-          startNewGame('simulation', lvl, WHITE, {
-            board: startBoard,
-            turn: startTurn,
-            castling: check.castling
-          });
-        } else {
-          startNewGame('simulation', lvl, WHITE);
+          state.castling = check.castling;
+          state.initialBoard = cloneBoard(startBoard);
+          state.initialTurn = startTurn;
+          state.initialCastling = { ...check.castling };
         }
 
+        state.simSetupOpen = false;
         state.simRunId += 1;
         state.simRunning = true;
         state.simPaused = false;
         updateSimControls();
         syncSetupUI();
-        updateStatusIndicators();
-        notify(`Simulating Stockfish Level ${lvl} vs MZMO...`);
+        updateLeftSidebarStatus();
+        renderAll();
+        const modeTag = state.simMzmoMode === 'sf8_lookahead' ? 'MZMO+SF8 Lookahead' : 'Classic MZMO';
+        notify(`Simulation Started: Stockfish Lvl ${state.simLevel} vs ${modeTag}`);
         scheduleSimStep(null, state.simRunId);
       });
 
@@ -5293,19 +5511,22 @@
         if (!state.simRunning) return;
         state.simPaused = !state.simPaused;
         updateSimControls();
-        updateStatusIndicators();
+        updateLeftSidebarStatus();
+        renderAll();
         if (!state.simPaused) {
+          state.simRunId += 1;
           scheduleSimStep(null, state.simRunId);
         }
       });
 
       document.getElementById('btn-sim-stop').addEventListener('click', () => {
         stopSimulation();
-        updateStatusIndicators();
-        notify('Simulation stopped');
+        updateLeftSidebarStatus();
+        renderAll();
+        notify('Simulation Stopped');
       });
 
-      // Board Bottom Controls
+      // Board Controls
       document.getElementById('btn-toggle-zgrid').addEventListener('click', (e) => {
         state.showZGrid = !state.showZGrid;
         e.target.textContent = state.showZGrid ? 'Z-Grid: ON' : 'Z-Grid: OFF';
@@ -5321,111 +5542,102 @@
       });
 
       document.getElementById('btn-resign').addEventListener('click', async () => {
-        if (state.gameOver || state.isReplaying || state.mode === 'simulation') return;
-        if (!state.moveLog.length) {
-          notify('Make at least one move before resigning');
-          return;
-        }
-        await concludeGame('loss', `${state.playerColor === WHITE ? 'White' : 'Black'} Resigned`);
+        if (state.gameOver || state.mode === 'simulation') return;
+        await concludeGame('loss', 'You resigned the match');
         renderAll();
       });
 
-      // Left Sidebar Outcome Card Buttons
+      // Left Outcome Sidebar Buttons
+      document.getElementById('btn-left-rematch').addEventListener('click', () => {
+        startNewGame(state.mode, state.sfLevel, state.playerColor);
+      });
+
       document.getElementById('btn-left-audit').addEventListener('click', () => {
         switchSidebarTab('audit');
       });
 
-      document.getElementById('btn-left-rematch').addEventListener('click', () => {
-        if (state.mode === 'simulation' && (state.setupPresetId || state.initialBoard)) {
-          startNewGame('simulation', state.simLevel, WHITE, {
-            board: state.initialBoard,
-            turn: state.initialTurn,
-            castling: state.initialCastling
-          });
-        } else {
-          startNewGame(state.mode, state.sfLevel, state.playerColor);
-        }
-      });
-
-      // Sidebar Tabs & Replay Stepper
+      // Sidebar Tabs
       document.getElementById('tab-log').addEventListener('click', () => switchSidebarTab('log'));
       document.getElementById('tab-audit').addEventListener('click', () => switchSidebarTab('audit'));
       document.getElementById('tab-history').addEventListener('click', () => switchSidebarTab('history'));
 
+      // Replay Stepper Buttons
       document.getElementById('btn-step-first').addEventListener('click', () => stepToPly(0));
       document.getElementById('btn-step-prev').addEventListener('click', () => {
         const cur = state.isReplaying ? state.replayIndex : state.moveLog.length;
         stepToPly(cur - 1);
       });
       document.getElementById('btn-step-next').addEventListener('click', () => {
-        const cur = state.isReplaying ? state.replayIndex : state.moveLog.length;
-        stepToPly(cur + 1);
+        const src = state.isReplaying ? state.replayMoves : state.moveLog;
+        const cur = state.isReplaying ? state.replayIndex : src.length;
+        if (cur + 1 >= src.length && state.isReplaying && state.liveBackup) {
+          exitReplay(true);
+        } else {
+          stepToPly(cur + 1);
+        }
       });
       document.getElementById('btn-step-last').addEventListener('click', () => {
         if (state.isReplaying && state.liveBackup) {
           exitReplay(true);
-        } else {
-          const max = state.isReplaying ? state.replayMoves.length : state.moveLog.length;
-          stepToPly(max);
+        } else if (state.isReplaying) {
+          stepToPly(state.replayMoves.length);
         }
       });
 
-      // Export & Import JSON
+      // JSON Export & Import
       document.getElementById('btn-export-json').addEventListener('click', async () => {
         const games = await db.getAllGames();
         const payload = {
           app: 'ChessAttack',
-          version: 1,
           exportedAt: new Date().toISOString(),
+          trainerCompletedCount: games.filter((g) => g.mode === 'trainer').length,
           games
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `chessattack-archive-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
+        a.download = `chessattack_backup_${Date.now()}.json`;
         a.click();
-        a.remove();
         URL.revokeObjectURL(url);
-        notify(`Exported ${games.length} saved game(s) to JSON`);
+        notify(`Exported ${games.length} game(s) to JSON`);
       });
 
       document.getElementById('input-import-json').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
-          const parsed = JSON.parse(await file.text());
-          if (!parsed || parsed.app !== 'ChessAttack' || !Array.isArray(parsed.games)) {
-            throw new Error('Invalid ChessAttack JSON file');
-          }
-          const existing = await db.getAllGames();
-          const ids = new Set(existing.map((g) => g.id));
-          let added = 0;
-          for (const g of parsed.games) {
-            if (g && g.id && Array.isArray(g.moves) && !ids.has(g.id)) {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          const list = Array.isArray(data) ? data : data.games;
+          if (!Array.isArray(list)) throw new Error('Invalid JSON structure');
+          for (const g of list) {
+            if (g && g.id && Array.isArray(g.moves)) {
               await db.saveGame(g);
-              added++;
             }
           }
           await refreshHistoryAndUnlocks();
-          notify(`Imported ${added} new game(s) into IndexedDB`);
+          notify(`Imported ${list.length} game(s) into IndexedDB`);
         } catch (err) {
           notify(`Import error: ${err.message}`);
-        } finally {
-          e.target.value = '';
         }
+        e.target.value = '';
       });
 
       document.getElementById('btn-clear-db').addEventListener('click', async () => {
         await db.clearAll();
         await refreshHistoryAndUnlocks();
-        notify('Cleared all saved games from IndexedDB');
+        notify('Cleared all saved games');
       });
+    }
 
-      // Start initial Trainer game
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', async () => {
+      await db.init();
+      bindEvents();
+      await refreshHistoryAndUnlocks();
       startNewGame('trainer', 1, WHITE);
-    };
+    });
   </script>
 </body>
 </html>
