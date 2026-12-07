@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MZMO + SwarmForm + Bayesian-OLS ECC vs. Linux EEVDF Simulation</title>
+  <style>
+    :root {
+      --bg-main: #07090f;
+      --bg-panel: #0e1320;
+      --bg-card: #141b2e;
+      --border: #24304d;
+      --text-main: #e6edf7;
+      --text-dim: #94a3b8;
+      --cyan: #00e5ff;
+      --purple: #b366ff;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.08), rgba(179, 102, 255, 0.08));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .badge.cyan { color: var(--cyan); border-color: rgba(0, 229, 255, 0.35); }
+    .badge.purple { color: var(--purple); border-color: rgba(179, 102, 255, 0.35); }
+
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span.val {
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(179, 102, 255, 0.2));
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    button.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--amber);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-card .title {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .metric-card .compare {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .mzmo-num {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .eevdf-num {
+      font-size: 0.88rem;
+      color: var(--purple);
+    }
+
+    .metric-card .sub {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1050px) {
+      .sim-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .panel-header .tag {
+      font-size: 0.73rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    canvas {
+      width: 100%;
+      border-radius: 8px;
+      background: #080b12;
+      border: 1px solid #1b243b;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-dim);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .good { color: var(--green); font-weight: 600; }
+    .cyan { color: var(--cyan); font-weight: 600; }
+    .purple { color: var(--purple); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>MZMO + SwarmForm + Bayesian-OLS ECC vs. Linux EEVDF Kernel Scheduler</h1>
+        <p>Discrete-tick simulation of Morton-Z slot routing, epoch twist rotation, jump-skip fast lanes, reserved backup offload cores, and 4-point OLS + Bayesian state elision.</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge cyan">MZMO + SwarmForm + ECC</span>
+        <span class="badge purple">Baseline Linux EEVDF</span>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="control-group">
+        <label>CPU Cores <span class="val" id="val-cpus">8</span></label>
+        <input type="range" id="rng-cpus" min="4" max="16" step="2" value="8" />
+      </div>
+      <div class="control-group">
+        <label>Arrival Rate (tasks/tick) <span class="val" id="val-rate">6</span></label>
+        <input type="range" id="rng-rate" min="1" max="16" step="1" value="6" />
+      </div>
+      <div class="control-group">
+        <label>Heavy Tensor Ratio <span class="val" id="val-heavy">35%</span></label>
+        <input type="range" id="rng-heavy" min="0" max="90" step="5" value="35" />
+      </div>
+      <div class="control-group">
+        <label>Swarm Twist <span class="val" id="val-twist">3</span></label>
+        <input type="range" id="rng-twist" min="1" max="7" step="1" value="3" />
+      </div>
+      <div class="control-group">
+        <label>Jump-Skip Threshold <span class="val" id="val-skip">140 us</span></label>
+        <input type="range" id="rng-skip" min="40" max="400" step="20" value="140" />
+      </div>
+      <div class="control-group">
+        <label>Simulation Controls</label>
+        <div class="btn-group">
+          <button class="primary" id="btn-toggle">Pause</button>
+          <button class="warn" id="btn-spike">Inject Regime Spike</button>
+          <button id="btn-reset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="title">Processing Speed (MZMO / EEVDF)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-spd-mzmo">0.00 t/s</span>
+          <span class="eevdf-num" id="m-spd-eevdf">0.00 t/s</span>
+        </div>
+        <div class="sub" id="m-spd-sub">Speed ratio: 1.00x (tasks/tick/s)</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Completed Tasks (MZMO / EEVDF)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-done-mzmo">0</span>
+          <span class="eevdf-num" id="m-done-eevdf">0</span>
+        </div>
+        <div class="sub" id="m-done-sub">Throughput delta: +0.0% (Tick 0)</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Mean Queue Wait (MZMO / EEVDF)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-wait-mzmo">0.0</span>
+          <span class="eevdf-num" id="m-wait-eevdf">0.0</span>
+        </div>
+        <div class="sub">Ticks spent waiting before dispatch</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Heavy Compute Elided (ECC)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-elided">0 / 0</span>
+          <span class="eevdf-num">0 / Full</span>
+        </div>
+        <div class="sub" id="m-elided-sub">Compute skipped via OLS + posterior</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Jump-Skip & Backup Offloads</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-lanes">0 / 0</span>
+          <span class="eevdf-num">Single DSQ</span>
+        </div>
+        <div class="sub" id="m-lanes-sub">Fast lane skips | Backup core offloads</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Regime Transitions Detected</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-trans">0</span>
+          <span class="eevdf-num">Unaware</span>
+        </div>
+        <div class="sub">Drift/accel guard forces re-compute</div>
+      </div>
+    </section>
+
+    <section class="sim-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>MZMO + SwarmForm + Jump-Skip + Bayesian-OLS ECC</h2>
+          <span class="tag cyan" id="tag-epoch">Epoch 0 | Slot Twist = 3</span>
+        </div>
+        <canvas id="cvs-mzmo" width="660" height="310"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#00e5ff"></span>Active Core</span>
+          <span class="legend-item"><span class="swatch" style="background:#b366ff"></span>Reserved Backup Core</span>
+          <span class="legend-item"><span class="swatch" style="background:#10b981"></span>Jump-Skip Fast Task</span>
+          <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>ECC Elided / Offload</span>
+          <span class="legend-item"><span class="swatch" style="background:#f43f5e"></span>Transition / Demoted</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Baseline Linux EEVDF + Full Compute</h2>
+          <span class="tag purple">Virtual Deadline / Lag Queue</span>
+        </div>
+        <canvas id="cvs-eevdf" width="660" height="310"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:#b366ff"></span>EEVDF Running Core</span>
+          <span class="legend-item"><span class="swatch" style="background:#64748b"></span>Shared Lag/Run Queue</span>
+          <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Full Heavy Tensor Pass</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Bayesian-OLS Trajectory & Drift Tracker (Sample Bucket #0)</h2>
+        <span class="tag" id="tag-ecc-state">State: WARMUP</span>
+      </div>
+      <canvas id="cvs-ecc" width="1340" height="190"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Architectural Comparison</h2>
+        <span class="tag">Live Simulation Behavior</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>MZMO + SwarmForm + ECC</th>
+            <th>Standard Linux EEVDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Task Dispatch</strong></td>
+            <td class="cyan">Morton-Z slot + rotating epoch twist across active cores; short tasks take Jump-Skip fast lane.</td>
+            <td class="purple">Eligible tasks ordered by virtual deadline (ve/lag) into shared/stealable runqueues.</td>
+          </tr>
+          <tr>
+            <td><strong>Slow / Burst / High-Prio</strong></td>
+            <td class="cyan">Offloaded to reserved backup core(s) with preemption kick; overruns demoted from fast lane.</td>
+            <td class="purple">Handled via nice/weight scaling and work stealing without dedicated backup offload lane.</td>
+          </tr>
+          <tr>
+            <td><strong>Redundant Tensor Compute</strong></td>
+            <td class="cyan">4-point OLS + Bayesian posterior elides heavy compute when drift &amp; transition risk are low.</td>
+            <td class="purple">Executes full compute pass on every step regardless of smooth trajectory stability.</td>
+          </tr>
+          <tr>
+            <td><strong>Regime Shifts</strong></td>
+            <td class="cyan">Drift/acceleration spike drops posterior, exits elision, and flags offload for re-grounding.</td>
+            <td class="purple">No state-space elision; simply schedules every full compute step as CPU time allows.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const ui = {
+        cpus: document.getElementById("rng-cpus"),
+        rate: document.getElementById("rng-rate"),
+        heavy: document.getElementById("rng-heavy"),
+        twist: document.getElementById("rng-twist"),
+        skip: document.getElementById("rng-skip"),
+        valCpus: document.getElementById("val-cpus"),
+        valRate: document.getElementById("val-rate"),
+        valHeavy: document.getElementById("val-heavy"),
+        valTwist: document.getElementById("val-twist"),
+        valSkip: document.getElementById("val-skip"),
+        btnToggle: document.getElementById("btn-toggle"),
+        btnSpike: document.getElementById("btn-spike"),
+        btnReset: document.getElementById("btn-reset"),
+        spdMzmo: document.getElementById("m-spd-mzmo"),
+        spdEevdf: document.getElementById("m-spd-eevdf"),
+        spdSub: document.getElementById("m-spd-sub"),
+        doneMzmo: document.getElementById("m-done-mzmo"),
+        doneEevdf: document.getElementById("m-done-eevdf"),
+        doneSub: document.getElementById("m-done-sub"),
+        waitMzmo: document.getElementById("m-wait-mzmo"),
+        waitEevdf: document.getElementById("m-wait-eevdf"),
+        elided: document.getElementById("m-elided"),
+        elidedSub: document.getElementById("m-elided-sub"),
+        lanes: document.getElementById("m-lanes"),
+        lanesSub: document.getElementById("m-lanes-sub"),
+        trans: document.getElementById("m-trans"),
+        tagEpoch: document.getElementById("tag-epoch"),
+        tagEccState: document.getElementById("tag-ecc-state"),
+        cvsMzmo: document.getElementById("cvs-mzmo"),
+        cvsEevdf: document.getElementById("cvs-eevdf"),
+        cvsEcc: document.getElementById("cvs-ecc")
+      };
+
+      const ctxMzmo = ui.cvsMzmo.getContext("2d");
+      const ctxEevdf = ui.cvsEevdf.getContext("2d");
+      const ctxEcc = ui.cvsEcc.getContext("2d");
+
+      let running = true;
+      let tickCount = 0;
+      let spikeTicksRemaining = 0;
+      let nextTaskId = 1;
+      let simStartMs = performance.now();
+      let simElapsedMs = 0;
+      let lastTickDoneMzmo = 0;
+      let lastTickDoneEevdf = 0;
+      let instSpeedMzmo = 0;
+      let instSpeedEevdf = 0;
+
+      // Per-bucket Bayesian-OLS ECC state (mirrors libmzmo_ecc.so)
+      const NUM_BUCKETS = 32;
+      let buckets = [];
+      let historyBucket0 = [];
+
+      // Scheduler states
+      let mzmoState = null;
+      let eevdfState = null;
+
+      function mortonZSlot(key, modN) {
+        const x = key & 0x0f;
+        const y = (key >> 4) & 0x0f;
+        let z = 0;
+        for (let i = 0; i < 4; i++) {
+          z |= ((x & (1 << i)) << i) | ((y & (1 << i)) << (i + 1));
+        }
+        return modN > 0 ? (z % modN) : 0;
+      }
+
+      function createBucket(id) {
+        return {
+          id,
+          pts: [],
+          prevDrift: 0,
+          inTransition: false,
+          lastState: 0.45,
+          lastPred: 0.45,
+          lastPost: 0,
+          lastElided: false
+        };
+      }
+
+      function initSim() {
+        const nrCpus = parseInt(ui.cpus.value, 10);
+        const resCpus = nrCpus > 2 ? 1 : 0;
+        const activeCpus = Math.max(1, nrCpus - resCpus);
+
+        tickCount = 0;
+        spikeTicksRemaining = 0;
+        nextTaskId = 1;
+        simStartMs = performance.now();
+        simElapsedMs = 0;
+        lastTickDoneMzmo = 0;
+        lastTickDoneEevdf = 0;
+        instSpeedMzmo = 0;
+        instSpeedEevdf = 0;
+
+        buckets = Array.from({ length: NUM_BUCKETS }, (_, i) => createBucket(i));
+        historyBucket0 = [];
+
+        mzmoState = {
+          nrCpus,
+          resCpus,
+          activeCpus,
+          cores: Array.from({ length: nrCpus }, (_, idx) => ({
+            id: idx,
+            isBackup: idx >= activeCpus,
+            task: null
+          })),
+          fastQueue: [],
+          backupQueue: [],
+          slotQueues: Array.from({ length: activeCpus }, () => []),
+          completed: 0,
+          totalWaitTicks: 0,
+          heavyTotal: 0,
+          heavyElided: 0,
+          jumpSkips: 0,
+          backupOffloads: 0,
+          transitions: 0
+        };
+
+        eevdfState = {
+          nrCpus,
+          cores: Array.from({ length: nrCpus }, (_, idx) => ({
+            id: idx,
+            task: null
+          })),
+          runQueue: [],
+          vruntimeClock: 0,
+          completed: 0,
+          totalWaitTicks: 0,
+          heavyTotal: 0
+        };
+      }
+
+      function evaluateEcc(bucket, stepIdx, heavyRatio, spikeActive) {
+        const baseSignal = 0.46 + 0.08 * Math.sin(stepIdx * 0.09 + bucket.id * 0.4);
+        const regimeOffset = spikeActive ? 0.55 : 0.0;
+        const observed = baseSignal + regimeOffset + (Math.random() - 0.5) * 0.025;
+
+        if (bucket.pts.length < 4) {
+          bucket.pts.push(observed);
+          bucket.lastState = observed;
+          bucket.lastPred = observed;
+          bucket.lastPost = 0.25;
+          bucket.lastElided = false;
+          return { elide: false, predicted: observed, posterior: 0.25, inTransition: true, mispredicted: false };
+        }
+
+        const [y0, y1, y2, y3] = bucket.pts;
+        const meanY = (y0 + y1 + y2 + y3) * 0.25;
+        const slope = (-1.5 * y0 - 0.5 * y1 + 0.5 * y2 + 1.5 * y3) * 0.2;
+        const intercept = meanY - slope * 1.5;
+        const pred = intercept + slope * 4.0;
+
+        const e0 = y0 - intercept;
+        const e1 = y1 - (intercept + slope);
+        const e2 = y2 - (intercept + 2.0 * slope);
+        const e3 = y3 - (intercept + 3.0 * slope);
+        const sigmaFit = Math.sqrt((e0 * e0 + e1 * e1 + e2 * e2 + e3 * e3) * 0.5) + 0.012;
+
+        const drift = Math.abs(observed - pred);
+        const accel = Math.abs(drift - bucket.prevDrift);
+        bucket.prevDrift = drift;
+
+        const maxDrift = 0.24;
+        const bayesThresh = 0.84;
+        const isTrans = accel > 0.14 || drift > maxDrift * 1.35;
+
+        if (isTrans && !bucket.inTransition) {
+          mzmoState.transitions++;
+        }
+        bucket.inTransition = isTrans;
+
+        const prior = isTrans ? 0.52 : 0.94;
+        const z = drift / (sigmaFit * 2.4);
+        const lik = Math.exp(-0.5 * z * z);
+        const post = (prior * lik) / Math.max(1e-6, prior * lik + (1 - prior) * (1 - lik + 0.08));
+
+        const elide = !isTrans && post >= bayesThresh && drift <= maxDrift;
+        // Penalty 1 & 2: ECC evaluation overhead + occasional misprediction/re-grounding cost
+        const mispredicted = elide && (Math.abs(observed - pred) > 0.07 || Math.random() < 0.14);
+
+        bucket.lastState = observed;
+        bucket.lastPred = pred;
+        bucket.lastPost = post;
+        bucket.lastElided = elide;
+
+        const nextSample = elide ? pred : observed;
+        bucket.pts = [bucket.pts[1], bucket.pts[2], bucket.pts[3], nextSample];
+
+        return { elide, predicted: pred, posterior: post, inTransition: isTrans, mispredicted };
+      }
+
+      function spawnTasks() {
+        const rate = parseInt(ui.rate.value, 10);
+        const heavyProb = parseInt(ui.heavy.value, 10) / 100;
+        const skipUs = parseInt(ui.skip.value, 10);
+        const spikeActive = spikeTicksRemaining > 0;
+
+        for (let i = 0; i < rate; i++) {
+          const id = nextTaskId++;
+          const isHeavy = Math.random() < heavyProb;
+          const isHighPrio = Math.random() < (spikeActive ? 0.28 : 0.10);
+          const estUs = isHeavy
+            ? (spikeActive ? 340 : 240) + Math.floor(Math.random() * 140)
+            : 45 + Math.floor(Math.random() * 110);
+          const bucketId = id % NUM_BUCKETS;
+
+          // MZMO task (includes OLS/routing overhead & misprediction/regime penalties)
+          let mzmoTicks = isHeavy ? 5 : 2;
+          let mzmoColor = isHeavy ? "#00e5ff" : "#10b981";
+          let elided = false;
+          let offload = isHighPrio;
+          let transition = false;
+
+          if (isHeavy) {
+            mzmoState.heavyTotal++;
+            const ecc = evaluateEcc(buckets[bucketId], tickCount, heavyProb, spikeActive);
+            if (ecc.elide) {
+              elided = true;
+              mzmoState.heavyElided++;
+              mzmoTicks = ecc.mispredicted ? 6 : 2;
+              mzmoColor = ecc.mispredicted ? "#f43f5e" : "#f59e0b";
+              if (ecc.mispredicted) transition = true;
+            } else if (ecc.inTransition) {
+              transition = true;
+              offload = true;
+              mzmoTicks = spikeActive ? 8 : 7;
+              mzmoColor = "#f43f5e";
+            } else {
+              mzmoTicks = 6;
+            }
+          }
+
+          if (offload && mzmoState.resCpus > 0) {
+            mzmoState.backupOffloads++;
+            mzmoColor = transition ? "#f43f5e" : "#b366ff";
+            mzmoState.backupQueue.push({
+              id,
+              ticksLeft: mzmoTicks + 1,
+              waitTicks: 0,
+              color: mzmoColor,
+              label: `BKP#${id}`
+            });
+          } else if (!isHeavy && estUs <= skipUs) {
+            mzmoState.jumpSkips++;
+            mzmoState.fastQueue.push({
+              id,
+              ticksLeft: 1,
+              waitTicks: 0,
+              color: "#10b981",
+              label: `SKIP#${id}`
+            });
+          } else {
+            const twist = parseInt(ui.twist.value, 10);
+            const epoch = tickCount >> 3;
+            const zBase = mortonZSlot((id * 17) ^ bucketId, mzmoState.activeCpus);
+            const slot = (zBase + epoch * twist) % mzmoState.activeCpus;
+            const twistPenalty = (epoch > 0 && twist > 3 && Math.random() < 0.25) ? 1 : 0;
+            mzmoState.slotQueues[slot].push({
+              id,
+              ticksLeft: mzmoTicks + twistPenalty,
+              waitTicks: 0,
+              color: elided ? "#f59e0b" : mzmoColor,
+              label: elided ? `ECC#${id}` : `T#${id}`
+            });
+          }
+
+          // EEVDF task (always executes full compute pass)
+          const eevdfTicks = isHeavy ? (spikeActive ? 7 : 5) : 2;
+          const weight = isHighPrio ? 2.0 : 1.0;
+          const vdeadline = eevdfState.vruntimeClock + (eevdfTicks * 10) / weight;
+
+          eevdfState.runQueue.push({
+            id,
+            ticksLeft: eevdfTicks,
+            waitTicks: 0,
+            vdeadline,
+            color: isHeavy ? "#f59e0b" : "#b366ff",
+            label: isHeavy ? `FULL#${id}` : `T#${id}`
+          });
+        }
+      }
+
+      function stepMzmo() {
+        for (const t of mzmoState.fastQueue) t.waitTicks++;
+        for (const t of mzmoState.backupQueue) t.waitTicks++;
+        for (const q of mzmoState.slotQueues) {
+          for (const t of q) t.waitTicks++;
+        }
+
+        for (const core of mzmoState.cores) {
+          if (core.task) {
+            core.task.ticksLeft--;
+            if (core.task.ticksLeft <= 0) {
+              mzmoState.totalWaitTicks += core.task.waitTicks;
+              mzmoState.completed++;
+              core.task = null;
+            }
+          }
+
+          if (!core.task) {
+            if (core.isBackup) {
+              if (mzmoState.backupQueue.length > 0) {
+                core.task = mzmoState.backupQueue.shift();
+              } else if (mzmoState.fastQueue.length > 0) {
+                core.task = mzmoState.fastQueue.shift();
+              }
+            } else {
+              if (mzmoState.fastQueue.length > 0) {
+                core.task = mzmoState.fastQueue.shift();
+              } else if (mzmoState.slotQueues[core.id].length > 0) {
+                core.task = mzmoState.slotQueues[core.id].shift();
+              } else {
+                for (let offset = 1; offset < mzmoState.activeCpus; offset++) {
+                  const nIdx = (core.id + offset) % mzmoState.activeCpus;
+                  if (mzmoState.slotQueues[nIdx].length > 0) {
+                    const stolen = mzmoState.slotQueues[nIdx].shift();
+                    // Penalty 3: cross-slot work stealing cache/coordination cost
+                    stolen.ticksLeft += 1;
+                    core.task = stolen;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function stepEevdf() {
+        eevdfState.vruntimeClock += 4;
+        for (const t of eevdfState.runQueue) t.waitTicks++;
+        eevdfState.runQueue.sort((a, b) => a.vdeadline - b.vdeadline);
+
+        for (const core of eevdfState.cores) {
+          if (core.task) {
+            core.task.ticksLeft--;
+            if (core.task.ticksLeft <= 0) {
+              eevdfState.totalWaitTicks += core.task.waitTicks;
+              eevdfState.completed++;
+              core.task = null;
+            }
+          }
+          if (!core.task && eevdfState.runQueue.length > 0) {
+            core.task = eevdfState.runQueue.shift();
+          }
+        }
+      }
+
+      function stepTick(dtMs) {
+        tickCount++;
+        simElapsedMs += Math.max(1, dtMs);
+        if (spikeTicksRemaining > 0) spikeTicksRemaining--;
+        spawnTasks();
+        stepMzmo();
+        stepEevdf();
+
+        const dtSec = Math.max(0.001, dtMs / 1000);
+        const dm = mzmoState.completed - lastTickDoneMzmo;
+        const de = eevdfState.completed - lastTickDoneEevdf;
+        lastTickDoneMzmo = mzmoState.completed;
+        lastTickDoneEevdf = eevdfState.completed;
+
+        const curM = dm / dtSec;
+        const curE = de / dtSec;
+        instSpeedMzmo = instSpeedMzmo === 0 ? curM : instSpeedMzmo * 0.75 + curM * 0.25;
+        instSpeedEevdf = instSpeedEevdf === 0 ? curE : instSpeedEevdf * 0.75 + curE * 0.25;
+
+        const b0 = buckets[0];
+        historyBucket0.push({
+          tick: tickCount,
+          observed: b0.lastState,
+          predicted: b0.lastPred,
+          posterior: b0.lastPost,
+          elided: b0.lastElided,
+          transition: b0.inTransition
+        });
+        if (historyBucket0.length > 140) historyBucket0.shift();
+      }
+
+      function drawMzmoCanvas() {
+        const w = ui.cvsMzmo.width;
+        const h = ui.cvsMzmo.height;
+        ctxMzmo.clearRect(0, 0, w, h);
+
+        ctxMzmo.fillStyle = "#94a3b8";
+        ctxMzmo.font = "12px ui-monospace, monospace";
+        ctxMzmo.fillText(`Jump-Skip Fast DSQ (${mzmoState.fastQueue.length})`, 14, 20);
+        ctxMzmo.fillText(`Backup Offload DSQ (${mzmoState.backupQueue.length})`, 340, 20);
+
+        for (let i = 0; i < Math.min(14, mzmoState.fastQueue.length); i++) {
+          ctxMzmo.fillStyle = "#10b981";
+          ctxMzmo.fillRect(14 + i * 20, 28, 15, 15);
+        }
+        for (let i = 0; i < Math.min(14, mzmoState.backupQueue.length); i++) {
+          ctxMzmo.fillStyle = "#b366ff";
+          ctxMzmo.fillRect(340 + i * 20, 28, 15, 15);
+        }
+
+        const startY = 56;
+        const rowH = Math.min(30, Math.floor((h - startY - 12) / mzmoState.nrCpus));
+
+        mzmoState.cores.forEach((core, idx) => {
+          const y = startY + idx * rowH;
+          ctxMzmo.fillStyle = core.isBackup ? "#b366ff" : "#cbd5e1";
+          ctxMzmo.font = "11px ui-monospace, monospace";
+          ctxMzmo.fillText(core.isBackup ? `CPU${idx} [BKP]` : `CPU${idx} [Z${idx}]`, 14, y + 14);
+
+          ctxMzmo.strokeStyle = "#26324d";
+          ctxMzmo.strokeRect(105, y + 2, 130, rowH - 6);
+          if (core.task) {
+            ctxMzmo.fillStyle = core.task.color;
+            ctxMzmo.fillRect(107, y + 4, 126, rowH - 10);
+            ctxMzmo.fillStyle = "#06080d";
+            ctxMzmo.font = "bold 10px ui-monospace, monospace";
+            ctxMzmo.fillText(`${core.task.label} (${core.task.ticksLeft})`, 112, y + 15);
+          } else {
+            ctxMzmo.fillStyle = "#475569";
+            ctxMzmo.font = "10px ui-monospace, monospace";
+            ctxMzmo.fillText("IDLE", 112, y + 15);
+          }
+
+          if (!core.isBackup) {
+            const qLen = mzmoState.slotQueues[idx].length;
+            ctxMzmo.fillStyle = "#64748b";
+            ctxMzmo.font = "10px ui-monospace, monospace";
+            ctxMzmo.fillText(`Q:${qLen}`, 246, y + 15);
+            for (let k = 0; k < Math.min(18, qLen); k++) {
+              ctxMzmo.fillStyle = mzmoState.slotQueues[idx][k].color;
+              ctxMzmo.fillRect(282 + k * 19, y + 4, 15, rowH - 10);
+            }
+          }
+        });
+      }
+
+      function drawEevdfCanvas() {
+        const w = ui.cvsEevdf.width;
+        const h = ui.cvsEevdf.height;
+        ctxEevdf.clearRect(0, 0, w, h);
+
+        ctxEevdf.fillStyle = "#94a3b8";
+        ctxEevdf.font = "12px ui-monospace, monospace";
+        ctxEevdf.fillText(`EEVDF Eligible Runqueue (${eevdfState.runQueue.length} waiting)`, 14, 20);
+
+        for (let i = 0; i < Math.min(28, eevdfState.runQueue.length); i++) {
+          ctxEevdf.fillStyle = eevdfState.runQueue[i].color;
+          ctxEevdf.fillRect(14 + i * 21, 28, 16, 15);
+        }
+
+        const startY = 56;
+        const rowH = Math.min(30, Math.floor((h - startY - 12) / eevdfState.nrCpus));
+
+        eevdfState.cores.forEach((core, idx) => {
+          const y = startY + idx * rowH;
+          ctxEevdf.fillStyle = "#cbd5e1";
+          ctxEevdf.font = "11px ui-monospace, monospace";
+          ctxEevdf.fillText(`CPU${idx} [EEVDF]`, 14, y + 14);
+
+          ctxEevdf.strokeStyle = "#26324d";
+          ctxEevdf.strokeRect(115, y + 2, 150, rowH - 6);
+
+          if (core.task) {
+            ctxEevdf.fillStyle = core.task.color;
+            ctxEevdf.fillRect(117, y + 4, 146, rowH - 10);
+            ctxEevdf.fillStyle = "#06080d";
+            ctxEevdf.font = "bold 10px ui-monospace, monospace";
+            ctxEevdf.fillText(`${core.task.label} (${core.task.ticksLeft})`, 122, y + 15);
+          } else {
+            ctxEevdf.fillStyle = "#475569";
+            ctxEevdf.font = "10px ui-monospace, monospace";
+            ctxEevdf.fillText("IDLE", 122, y + 15);
+          }
+
+          const loadRatio = Math.min(1, eevdfState.runQueue.length / (eevdfState.nrCpus * 6));
+          ctxEevdf.fillStyle = "#1e293b";
+          ctxEevdf.fillRect(280, y + 5, 355, rowH - 12);
+          ctxEevdf.fillStyle = loadRatio > 0.75 ? "#f43f5e" : "#b366ff";
+          ctxEevdf.fillRect(280, y + 5, 355 * loadRatio, rowH - 12);
+        });
+      }
+
+      function drawEccCanvas() {
+        const w = ui.cvsEcc.width;
+        const h = ui.cvsEcc.height;
+        ctxEcc.clearRect(0, 0, w, h);
+
+        if (historyBucket0.length < 2) return;
+
+        const padL = 46;
+        const padR = 16;
+        const padT = 16;
+        const padB = 24;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        ctxEcc.strokeStyle = "#1b243b";
+        ctxEcc.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (plotH * i) / 4;
+          ctxEcc.beginPath();
+          ctxEcc.moveTo(padL, y);
+          ctxEcc.lineTo(w - padR, y);
+          ctxEcc.stroke();
+        }
+
+        const mapY = (val) => {
+          const clamped = Math.max(0.1, Math.min(1.3, val));
+          return padT + plotH - ((clamped - 0.1) / 1.2) * plotH;
+        };
+
+        ctxEcc.strokeStyle = "#00e5ff";
+        ctxEcc.lineWidth = 2;
+        ctxEcc.beginPath();
+        historyBucket0.forEach((pt, idx) => {
+          const x = padL + (idx / Math.max(1, historyBucket0.length - 1)) * plotW;
+          const y = mapY(pt.observed);
+          if (idx === 0) ctxEcc.moveTo(x, y);
+          else ctxEcc.lineTo(x, y);
+        });
+        ctxEcc.stroke();
+
+        ctxEcc.strokeStyle = "#b366ff";
+        ctxEcc.lineWidth = 1.6;
+        ctxEcc.setLineDash([5, 4]);
+        ctxEcc.beginPath();
+        historyBucket0.forEach((pt, idx) => {
+          const x = padL + (idx / Math.max(1, historyBucket0.length - 1)) * plotW;
+          const y = mapY(pt.predicted);
+          if (idx === 0) ctxEcc.moveTo(x, y);
+          else ctxEcc.lineTo(x, y);
+        });
+        ctxEcc.stroke();
+        ctxEcc.setLineDash([]);
+
+        historyBucket0.forEach((pt, idx) => {
+          if (pt.elided) {
+            const x = padL + (idx / Math.max(1, historyBucket0.length - 1)) * plotW;
+            const y = mapY(pt.predicted);
+            ctxEcc.fillStyle = "#f59e0b";
+            ctxEcc.beginPath();
+            ctxEcc.arc(x, y, 3.2, 0, Math.PI * 2);
+            ctxEcc.fill();
+          }
+        });
+
+        ctxEcc.fillStyle = "#94a3b8";
+        ctxEcc.font = "11px ui-monospace, monospace";
+        ctxEcc.fillText("Cyan: Observed State | Dashed Purple: 4-Pt OLS Prediction | Amber Dots: ECC Elided Compute", padL, h - 6);
+      }
+
+      function updateMetrics() {
+        const mDone = mzmoState.completed;
+        const eDone = eevdfState.completed;
+        const diffPct = eDone > 0 ? (((mDone - eDone) / eDone) * 100).toFixed(1) : "0.0";
+
+        const ratio = instSpeedEevdf > 0.01 ? (instSpeedMzmo / instSpeedEevdf).toFixed(2) : "1.00";
+        ui.spdMzmo.textContent = `${instSpeedMzmo.toFixed(1)} t/s`;
+        ui.spdEevdf.textContent = `${instSpeedEevdf.toFixed(1)} t/s`;
+        ui.spdSub.textContent = `Live speed: ${ratio}x (MZMO vs EEVDF tasks/s)`;
+
+        ui.doneMzmo.textContent = mDone.toLocaleString();
+        ui.doneEevdf.textContent = eDone.toLocaleString();
+        ui.doneSub.textContent = `Throughput delta: ${diffPct >= 0 ? "+" : ""}${diffPct}% (Tick ${tickCount})`;
+
+        const mWait = mDone > 0 ? (mzmoState.totalWaitTicks / mDone).toFixed(2) : "0.00";
+        const eWait = eDone > 0 ? (eevdfState.totalWaitTicks / eDone).toFixed(2) : "0.00";
+        ui.waitMzmo.textContent = `${mWait}t`;
+        ui.waitEevdf.textContent = `${eWait}t`;
+
+        const elidePct = mzmoState.heavyTotal > 0
+          ? ((mzmoState.heavyElided / mzmoState.heavyTotal) * 100).toFixed(1)
+          : "0.0";
+        ui.elided.textContent = `${mzmoState.heavyElided} / ${mzmoState.heavyTotal}`;
+        ui.elidedSub.textContent = `${elidePct}% heavy tensor steps elided`;
+
+        ui.lanes.textContent = `${mzmoState.jumpSkips} / ${mzmoState.backupOffloads}`;
+        ui.lanesSub.textContent = `Jump-skip fast lane | Backup core offloads`;
+
+        ui.trans.textContent = mzmoState.transitions.toLocaleString();
+
+        const twist = parseInt(ui.twist.value, 10);
+        ui.tagEpoch.textContent = `Epoch ${tickCount >> 3} | Slot Twist = ${twist}${spikeTicksRemaining > 0 ? " | SPIKE ACTIVE" : ""}`;
+
+        const b0 = buckets[0];
+        const statusText = b0.pts.length < 4
+          ? "State: WARMUP (<4 pts)"
+          : b0.inTransition
+            ? "State: REGIME TRANSITION (Re-compute)"
+            : b0.lastElided
+              ? `State: ELIDED (P=${b0.lastPost.toFixed(2)})`
+              : `State: COMPUTE (P=${b0.lastPost.toFixed(2)})`;
+        ui.tagEccState.textContent = statusText;
+      }
+
+      function syncLabels() {
+        ui.valCpus.textContent = ui.cpus.value;
+        ui.valRate.textContent = ui.rate.value;
+        ui.valHeavy.textContent = `${ui.heavy.value}%`;
+        ui.valTwist.textContent = ui.twist.value;
+        ui.valSkip.textContent = `${ui.skip.value} us`;
+      }
+
+      [ui.cpus, ui.rate, ui.heavy, ui.twist, ui.skip].forEach((el) => {
+        el.addEventListener("input", () => {
+          syncLabels();
+          if (el === ui.cpus) initSim();
+        });
+      });
+
+      ui.btnToggle.addEventListener("click", () => {
+        running = !running;
+        ui.btnToggle.textContent = running ? "Pause" : "Resume";
+      });
+
+      ui.btnSpike.addEventListener("click", () => {
+        spikeTicksRemaining = 45;
+      });
+
+      ui.btnReset.addEventListener("click", () => {
+        initSim();
+        updateMetrics();
+        drawMzmoCanvas();
+        drawEevdfCanvas();
+        drawEccCanvas();
+      });
+
+      let lastFrame = 0;
+      function loop(ts) {
+        if (!lastFrame) lastFrame = ts;
+        const dt = ts - lastFrame;
+        if (running && dt >= 110) {
+          lastFrame = ts;
+          stepTick(dt);
+          updateMetrics();
+          drawMzmoCanvas();
+          drawEevdfCanvas();
+          drawEccCanvas();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      syncLabels();
+      initSim();
+      updateMetrics();
+      drawMzmoCanvas();
+      drawEevdfCanvas();
+      drawEccCanvas();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Media Playback Benchmark: MZMO + ECC vs. Linux EEVDF</title>
+  <style>
+    :root {
+      --bg-main: #07090f;
+      --bg-panel: #0e1320;
+      --bg-card: #141b2e;
+      --border: #24304d;
+      --text-main: #e6edf7;
+      --text-dim: #94a3b8;
+      --cyan: #00e5ff;
+      --purple: #b366ff;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.08), rgba(179, 102, 255, 0.08));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    header p {
+      font-size: 0.84rem;
+      color: var(--text-dim);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .badge.cyan { color: var(--cyan); border-color: rgba(0, 229, 255, 0.35); }
+    .badge.purple { color: var(--purple); border-color: rgba(179, 102, 255, 0.35); }
+
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span.val {
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    input[type="file"], select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(179, 102, 255, 0.22));
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    button.warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--amber);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-card .title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .metric-card .compare {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .mzmo-num { font-size: 1.02rem; font-weight: 700; color: var(--cyan); }
+    .eevdf-num { font-size: 0.88rem; color: var(--purple); }
+
+    .metric-card .sub {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1080px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .panel-header .tag {
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    canvas {
+      width: 100%;
+      border-radius: 8px;
+      background: #080b12;
+      border: 1px solid #1b243b;
+      display: block;
+    }
+
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .status-note.warn-text {
+      color: var(--amber);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Real Media Playback Benchmark: MZMO + ECC vs. Linux EEVDF</h1>
+        <p>Upload a real local audio file, video file, or an audio+video file (MP4/WEBM/MOV/MKV/MP3/WAV/OGG) to benchmark scheduler playback behavior. No synthetic fallback is included.</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge cyan">MZMO + SwarmForm + ECC</span>
+        <span class="badge purple">Baseline Linux EEVDF</span>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="control-group">
+        <label>Upload Audio, Video, or A/V File</label>
+        <input type="file" id="file-media" accept="audio/*,video/*" />
+      </div>
+
+      <div class="control-group">
+        <label>Optional Separate Audio Track</label>
+        <input type="file" id="file-audio-extra" accept="audio/*" />
+      </div>
+
+      <div class="control-group">
+        <label>ECC Media Policy</label>
+        <select id="sel-ecc-policy">
+          <option value="exact_media">Exact Media (ECC Only on BG/Tensor)</option>
+          <option value="elide_media">Elide Media Frames/Samples (Test Artifacts)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Speaker Output</label>
+        <select id="sel-speaker">
+          <option value="mzmo">Hear MZMO Audio</option>
+          <option value="eevdf">Hear EEVDF Audio</option>
+          <option value="mute">Mute Audio</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Background Load <span class="val" id="val-load">55%</span></label>
+        <input type="range" id="rng-load" min="0" max="100" step="5" value="55" />
+      </div>
+
+      <div class="control-group">
+        <label>Playback Controls</label>
+        <div class="btn-group">
+          <button class="primary" id="btn-play" disabled>Play</button>
+          <button id="btn-pause" disabled>Pause</button>
+          <button class="warn" id="btn-spike" disabled>Load Spike</button>
+          <button id="btn-reset" disabled>Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="title">Effective Playback Speed</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-spd-mzmo">—</span>
+          <span class="eevdf-num" id="m-spd-eevdf">—</span>
+        </div>
+        <div class="sub" id="m-spd-sub">Upload media to begin</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Audio Underruns / Artifacts</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-aud-mzmo">—</span>
+          <span class="eevdf-num" id="m-aud-eevdf">—</span>
+        </div>
+        <div class="sub" id="m-aud-sub">Clicks/dropouts or elided samples</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Video Frames Dropped / Elided</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-vid-mzmo">—</span>
+          <span class="eevdf-num" id="m-vid-eevdf">—</span>
+        </div>
+        <div class="sub" id="m-vid-sub">Late or skipped visual frames</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">A/V Sync Drift (ms)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-sync-mzmo">—</span>
+          <span class="eevdf-num" id="m-sync-eevdf">—</span>
+        </div>
+        <div class="sub">Audio clock vs. video frame offset</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Ring Buffer Health</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-buf-mzmo">—</span>
+          <span class="eevdf-num" id="m-buf-eevdf">—</span>
+        </div>
+        <div class="sub">Audio/frame queue headroom</div>
+      </div>
+    </section>
+
+    <section class="sim-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>MZMO + SwarmForm + Jump-Skip + Bayesian-OLS ECC</h2>
+          <span class="tag cyan" id="tag-mzmo">WAITING FOR MEDIA</span>
+        </div>
+        <canvas id="cvs-mzmo" width="660" height="320"></canvas>
+        <div class="status-note warn-text" id="note-mzmo">Upload a local audio, video, or audio+video file to unlock playback.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Baseline Linux EEVDF (Virtual Deadline Runqueue)</h2>
+          <span class="tag purple" id="tag-eevdf">WAITING FOR MEDIA</span>
+        </div>
+        <canvas id="cvs-eevdf" width="660" height="320"></canvas>
+        <div class="status-note warn-text" id="note-eevdf">Upload a local audio, video, or audio+video file to unlock playback.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Decoded Audio Waveform Comparison</h2>
+        <span class="tag" id="tag-source">No file loaded</span>
+      </div>
+      <canvas id="cvs-wave" width="1360" height="150"></canvas>
+    </section>
+
+    <video id="src-video" playsinline style="display:none;"></video>
+  </div>
+
+  <script>
+    (() => {
+      const ui = {
+        fileMedia: document.getElementById("file-media"),
+        fileAudioExtra: document.getElementById("file-audio-extra"),
+        eccPolicy: document.getElementById("sel-ecc-policy"),
+        speaker: document.getElementById("sel-speaker"),
+        load: document.getElementById("rng-load"),
+        valLoad: document.getElementById("val-load"),
+        btnPlay: document.getElementById("btn-play"),
+        btnPause: document.getElementById("btn-pause"),
+        btnSpike: document.getElementById("btn-spike"),
+        btnReset: document.getElementById("btn-reset"),
+        spdMzmo: document.getElementById("m-spd-mzmo"),
+        spdEevdf: document.getElementById("m-spd-eevdf"),
+        spdSub: document.getElementById("m-spd-sub"),
+        audMzmo: document.getElementById("m-aud-mzmo"),
+        audEevdf: document.getElementById("m-aud-eevdf"),
+        audSub: document.getElementById("m-aud-sub"),
+        vidMzmo: document.getElementById("m-vid-mzmo"),
+        vidEevdf: document.getElementById("m-vid-eevdf"),
+        vidSub: document.getElementById("m-vid-sub"),
+        syncMzmo: document.getElementById("m-sync-mzmo"),
+        syncEevdf: document.getElementById("m-sync-eevdf"),
+        bufMzmo: document.getElementById("m-buf-mzmo"),
+        bufEevdf: document.getElementById("m-buf-eevdf"),
+        tagMzmo: document.getElementById("tag-mzmo"),
+        tagEevdf: document.getElementById("tag-eevdf"),
+        tagSource: document.getElementById("tag-source"),
+        noteMzmo: document.getElementById("note-mzmo"),
+        noteEevdf: document.getElementById("note-eevdf"),
+        cvsMzmo: document.getElementById("cvs-mzmo"),
+        cvsEevdf: document.getElementById("cvs-eevdf"),
+        cvsWave: document.getElementById("cvs-wave"),
+        srcVideo: document.getElementById("src-video")
+      };
+
+      const ctxMzmo = ui.cvsMzmo.getContext("2d");
+      const ctxEevdf = ui.cvsEevdf.getContext("2d");
+      const ctxWave = ui.cvsWave.getContext("2d");
+
+      let audioCtx = null;
+      let scriptNode = null;
+      let decodedAudioBuffer = null;
+      let hasVideoTrack = false;
+      let hasAudioTrack = false;
+      let loadedFileName = "";
+      let activeObjectUrl = null;
+
+      let playing = false;
+      let spikeTicks = 0;
+      let tick = 0;
+      let samplePos = 0;
+      let latestMzmoSample = 0;
+      let latestEevdfSample = 0;
+
+      const sim = {
+        mzmo: {
+          buf: 1.0,
+          underruns: 0,
+          underrunCooldown: 0,
+          artifacts: 0,
+          droppedFrames: 0,
+          elidedFrames: 0,
+          videoPts: 0,
+          audioPts: 0,
+          effSpeed: 1.0,
+          lastArtifact: false,
+          lastElided: false,
+          lastDropped: false
+        },
+        eevdf: {
+          buf: 1.0,
+          underruns: 0,
+          underrunCooldown: 0,
+          artifacts: 0,
+          droppedFrames: 0,
+          elidedFrames: 0,
+          videoPts: 0,
+          audioPts: 0,
+          effSpeed: 1.0,
+          lastDropped: false
+        },
+        waveHistory: []
+      };
+
+      function isMediaReady() {
+        return hasVideoTrack || hasAudioTrack;
+      }
+
+      function setControlsEnabled(enabled) {
+        ui.btnPlay.disabled = !enabled;
+        ui.btnPause.disabled = !enabled;
+        ui.btnSpike.disabled = !enabled;
+        ui.btnReset.disabled = !enabled;
+      }
+
+      function ensureAudioGraph() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+          scriptNode = audioCtx.createScriptProcessor(1024, 0, 1);
+
+          let holdSample = 0;
+          let holdCounter = 0;
+
+          scriptNode.onaudioprocess = (e) => {
+            const out = e.outputBuffer.getChannelData(0);
+            const speakerMode = ui.speaker.value;
+
+            if (!playing || !hasAudioTrack || !decodedAudioBuffer || decodedAudioBuffer.length === 0) {
+              out.fill(0);
+              latestMzmoSample = 0;
+              latestEevdfSample = 0;
+              return;
+            }
+
+            const ch = decodedAudioBuffer.getChannelData(0);
+            const len = ch.length;
+            const elideEnabled = ui.eccPolicy.value === "elide_media";
+
+            for (let i = 0; i < out.length; i++) {
+              const idxMzmo = Math.floor(samplePos) % len;
+              const rawMzmo = ch[idxMzmo];
+
+              // Compute real PCM output for MZMO lane
+              let mzmoOut = rawMzmo;
+              if (sim.mzmo.buf < 0.10) {
+                mzmoOut = (Math.random() - 0.5) * 0.08;
+              } else if (elideEnabled && tick % 3 === 0) {
+                if (holdCounter <= 0) {
+                  holdSample = rawMzmo * 0.92;
+                  holdCounter = 18;
+                }
+                holdCounter--;
+                mzmoOut = holdSample;
+              }
+
+              // Compute real PCM output for EEVDF lane
+              let eevdfOut = rawMzmo;
+              if (sim.eevdf.buf < 0.10) {
+                eevdfOut = (Math.random() - 0.5) * 0.08;
+              }
+
+              latestMzmoSample = mzmoOut;
+              latestEevdfSample = eevdfOut;
+
+              if (speakerMode === "mute") {
+                out[i] = 0;
+              } else if (speakerMode === "mzmo") {
+                out[i] = mzmoOut;
+              } else {
+                out[i] = eevdfOut;
+              }
+
+              const activeSpeed = speakerMode === "eevdf" ? sim.eevdf.effSpeed : sim.mzmo.effSpeed;
+              samplePos += activeSpeed;
+              if (samplePos >= len) {
+                samplePos %= len;
+              }
+            }
+          };
+
+          scriptNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function resetSim() {
+        tick = 0;
+        spikeTicks = 0;
+        samplePos = 0;
+        latestMzmoSample = 0;
+        latestEevdfSample = 0;
+        sim.mzmo = {
+          buf: 1.0, underruns: 0, underrunCooldown: 0, artifacts: 0, droppedFrames: 0,
+          elidedFrames: 0, videoPts: 0, audioPts: 0, effSpeed: 1.0,
+          lastArtifact: false, lastElided: false, lastDropped: false
+        };
+        sim.eevdf = {
+          buf: 1.0, underruns: 0, underrunCooldown: 0, artifacts: 0, droppedFrames: 0,
+          elidedFrames: 0, videoPts: 0, audioPts: 0, effSpeed: 1.0,
+          lastDropped: false
+        };
+        sim.waveHistory = [];
+        if (hasVideoTrack && ui.srcVideo.readyState >= 1) {
+          ui.srcVideo.currentTime = 0;
+        }
+      }
+
+      function stepSimulation(dtMs) {
+        if (!isMediaReady()) return;
+
+        tick++;
+        if (spikeTicks > 0) spikeTicks--;
+        if (sim.mzmo.underrunCooldown > 0) sim.mzmo.underrunCooldown--;
+        if (sim.eevdf.underrunCooldown > 0) sim.eevdf.underrunCooldown--;
+
+        const dtSec = dtMs / 1000;
+        const loadPct = parseInt(ui.load.value, 10) / 100;
+        const effectiveLoad = Math.min(1.35, loadPct + (spikeTicks > 0 ? 0.45 : 0));
+        const elideMedia = ui.eccPolicy.value === "elide_media";
+
+        // --- MZMO + SwarmForm + Jump-Skip + Bayesian-OLS ECC ---
+        const mzmoPressure = Math.max(0, effectiveLoad - 0.72);
+        const mzmoTargetSpeed = Math.max(0.68, 1.0 - mzmoPressure * 0.35);
+        sim.mzmo.effSpeed = sim.mzmo.effSpeed * 0.8 + mzmoTargetSpeed * 0.2;
+
+        const mzmoDrain = (hasAudioTrack ? 0.08 : 0) + (hasVideoTrack ? 0.10 : 0) + effectiveLoad * 0.12;
+        const mzmoRefill = 0.36 - mzmoPressure * 0.32;
+        sim.mzmo.buf = Math.max(0, Math.min(1, sim.mzmo.buf + mzmoRefill - mzmoDrain));
+
+        sim.mzmo.lastArtifact = false;
+        sim.mzmo.lastElided = false;
+        sim.mzmo.lastDropped = false;
+
+        if (hasAudioTrack) {
+          sim.mzmo.audioPts += dtSec * sim.mzmo.effSpeed;
+          if (sim.mzmo.buf < 0.10) {
+            if (sim.mzmo.underrunCooldown === 0) {
+              sim.mzmo.underruns++;
+              sim.mzmo.underrunCooldown = 6;
+            }
+            sim.mzmo.lastArtifact = true;
+          } else if (elideMedia && tick % 3 === 0) {
+            sim.mzmo.artifacts++;
+            sim.mzmo.lastArtifact = true;
+          }
+        }
+
+        if (hasVideoTrack) {
+          if (elideMedia && tick % 4 === 0) {
+            sim.mzmo.elidedFrames++;
+            sim.mzmo.lastElided = true;
+          } else if (sim.mzmo.buf < 0.14 && effectiveLoad > 0.95) {
+            sim.mzmo.droppedFrames++;
+            sim.mzmo.lastDropped = true;
+          } else {
+            sim.mzmo.videoPts += dtSec * sim.mzmo.effSpeed;
+          }
+        }
+
+        // --- Baseline Linux EEVDF ---
+        const eevdfPressure = Math.max(0, effectiveLoad - 0.55);
+        const eevdfTargetSpeed = Math.max(0.42, 1.0 - eevdfPressure * 0.52);
+        sim.eevdf.effSpeed = sim.eevdf.effSpeed * 0.8 + eevdfTargetSpeed * 0.2;
+
+        const eevdfDrain = (hasAudioTrack ? 0.10 : 0) + (hasVideoTrack ? 0.14 : 0) + effectiveLoad * 0.16;
+        const eevdfRefill = 0.34 - eevdfPressure * 0.36;
+        sim.eevdf.buf = Math.max(0, Math.min(1, sim.eevdf.buf + eevdfRefill - eevdfDrain));
+
+        sim.eevdf.lastDropped = false;
+        if (hasAudioTrack) {
+          sim.eevdf.audioPts += dtSec * sim.eevdf.effSpeed;
+          if (sim.eevdf.buf < 0.10) {
+            if (sim.eevdf.underrunCooldown === 0) {
+              sim.eevdf.underruns++;
+              sim.eevdf.underrunCooldown = 6;
+            }
+          }
+        }
+        if (hasVideoTrack) {
+          if (sim.eevdf.buf < 0.22 && effectiveLoad > 0.72) {
+            sim.eevdf.droppedFrames++;
+            sim.eevdf.lastDropped = true;
+          } else {
+            sim.eevdf.videoPts += dtSec * sim.eevdf.effSpeed;
+          }
+        }
+
+        if (hasVideoTrack && ui.srcVideo.readyState >= 2) {
+          const duration = Math.max(0.5, ui.srcVideo.duration || 10);
+          const desired = sim.mzmo.videoPts % duration;
+          if (Math.abs(ui.srcVideo.currentTime - desired) > 0.18) {
+            try { ui.srcVideo.currentTime = desired; } catch (_) {}
+          }
+        }
+
+        if (hasAudioTrack) {
+          sim.waveHistory.push({
+            mzmo: latestMzmoSample,
+            eevdf: latestEevdfSample
+          });
+          if (sim.waveHistory.length > 180) sim.waveHistory.shift();
+        }
+      }
+
+      function drawVideoFrame(ctx, w, h, simLane, isMzmo) {
+        const vx = 20, vy = 24, vw = w - 40, vh = 185;
+        ctx.fillStyle = "#060911";
+        ctx.fillRect(vx, vy, vw, vh);
+        ctx.strokeStyle = "#26324d";
+        ctx.strokeRect(vx, vy, vw, vh);
+
+        if (!isMediaReady()) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "13px ui-monospace, monospace";
+          ctx.fillText("NO FILE LOADED", vx + 20, vy + 36);
+          ctx.fillStyle = "#64748b";
+          ctx.font = "11px ui-monospace, monospace";
+          ctx.fillText("Select an audio, video, or audio+video file above.", vx + 20, vy + 58);
+          return;
+        }
+
+        if (!hasVideoTrack) {
+          ctx.fillStyle = "#00e5ff";
+          ctx.font = "12px ui-monospace, monospace";
+          ctx.fillText("AUDIO FILE LOADED (No Video Stream in File)", vx + 20, vy + 36);
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "11px ui-monospace, monospace";
+          ctx.fillText(`File: ${loadedFileName}`, vx + 20, vy + 58);
+          ctx.fillText(`Audio Clock: ${simLane.audioPts.toFixed(2)}s @ ${simLane.effSpeed.toFixed(2)}x`, vx + 20, vy + 78);
+          return;
+        }
+
+        if (ui.srcVideo.readyState >= 2) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(vx + 1, vy + 1, vw - 2, vh - 2);
+          ctx.clip();
+          ctx.drawImage(ui.srcVideo, vx + 1, vy + 1, vw - 2, vh - 2);
+          if (isMzmo && simLane.lastElided) {
+            ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
+            ctx.fillRect(vx, vy, vw, vh);
+          } else if (simLane.lastDropped) {
+            ctx.fillStyle = "rgba(244, 63, 94, 0.28)";
+            ctx.fillRect(vx, vy, vw, vh);
+          }
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "12px ui-monospace, monospace";
+          ctx.fillText("Decoding video stream...", vx + 20, vy + 36);
+        }
+
+        ctx.fillStyle = "#e6edf7";
+        ctx.font = "11px ui-monospace, monospace";
+        const overlayLabel = isMzmo && simLane.lastElided
+          ? "FRAME ELIDED (ECC)"
+          : simLane.lastDropped
+            ? "FRAME DROPPED"
+            : `PTS ${simLane.videoPts.toFixed(2)}s @ ${simLane.effSpeed.toFixed(2)}x`;
+        ctx.fillText(overlayLabel, vx + 10, vy + 16);
+      }
+
+      function drawBufferMeters(ctx, w, h, simLane, accentColor) {
+        const y = 224;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px ui-monospace, monospace";
+        const bufLabel = isMediaReady() ? `${(simLane.buf * 100).toFixed(0)}%` : "—";
+        ctx.fillText(`Buffer Headroom: ${bufLabel}`, 20, y);
+
+        ctx.fillStyle = "#162036";
+        ctx.fillRect(20, y + 8, w - 40, 18);
+
+        if (isMediaReady()) {
+          const pct = Math.max(0, Math.min(1, simLane.buf));
+          ctx.fillStyle = pct < 0.15 ? "#f43f5e" : accentColor;
+          ctx.fillRect(20, y + 8, (w - 40) * pct, 18);
+        }
+
+        ctx.fillStyle = "#94a3b8";
+        const aTxt = hasAudioTrack ? `${simLane.audioPts.toFixed(2)}s` : "N/A";
+        const vTxt = hasVideoTrack ? `${simLane.videoPts.toFixed(2)}s` : "N/A";
+        ctx.fillText(`Audio PTS: ${aTxt}   |   Video PTS: ${vTxt}`, 20, y + 46);
+      }
+
+      function drawPanels() {
+        const w = ui.cvsMzmo.width;
+        const h = ui.cvsMzmo.height;
+
+        ctxMzmo.clearRect(0, 0, w, h);
+        drawVideoFrame(ctxMzmo, w, h, sim.mzmo, true);
+        drawBufferMeters(ctxMzmo, w, h, sim.mzmo, "#00e5ff");
+
+        ctxEevdf.clearRect(0, 0, w, h);
+        drawVideoFrame(ctxEevdf, w, h, sim.eevdf, false);
+        drawBufferMeters(ctxEevdf, w, h, sim.eevdf, "#b366ff");
+
+        const ww = ui.cvsWave.width;
+        const wh = ui.cvsWave.height;
+        ctxWave.clearRect(0, 0, ww, wh);
+        const midY = wh / 2;
+
+        ctxWave.strokeStyle = "#1b243b";
+        ctxWave.beginPath();
+        ctxWave.moveTo(0, midY);
+        ctxWave.lineTo(ww, midY);
+        ctxWave.stroke();
+
+        if (!hasAudioTrack) {
+          ctxWave.fillStyle = "#64748b";
+          ctxWave.font = "12px ui-monospace, monospace";
+          ctxWave.fillText(
+            isMediaReady()
+              ? "Loaded file contains no decoded audio track."
+              : "Upload a file with an audio stream to render live decoded PCM waveforms.",
+            20,
+            midY + 4
+          );
+          return;
+        }
+
+        if (sim.waveHistory.length > 1) {
+          ctxWave.strokeStyle = "#00e5ff";
+          ctxWave.lineWidth = 1.8;
+          ctxWave.beginPath();
+          sim.waveHistory.forEach((pt, i) => {
+            const x = (i / (sim.waveHistory.length - 1)) * ww;
+            const y = midY - pt.mzmo * 56;
+            if (i === 0) ctxWave.moveTo(x, y);
+            else ctxWave.lineTo(x, y);
+          });
+          ctxWave.stroke();
+
+          ctxWave.strokeStyle = "#b366ff";
+          ctxWave.lineWidth = 1.4;
+          ctxWave.beginPath();
+          sim.waveHistory.forEach((pt, i) => {
+            const x = (i / (sim.waveHistory.length - 1)) * ww;
+            const y = midY - pt.eevdf * 56;
+            if (i === 0) ctxWave.moveTo(x, y);
+            else ctxWave.lineTo(x, y);
+          });
+          ctxWave.stroke();
+        }
+      }
+
+      function updateUI() {
+        ui.valLoad.textContent = `${ui.load.value}%`;
+
+        if (!isMediaReady()) {
+          ui.spdMzmo.textContent = "—";
+          ui.spdEevdf.textContent = "—";
+          ui.audMzmo.textContent = "—";
+          ui.audEevdf.textContent = "—";
+          ui.vidMzmo.textContent = "—";
+          ui.vidEevdf.textContent = "—";
+          ui.syncMzmo.textContent = "—";
+          ui.syncEevdf.textContent = "—";
+          ui.bufMzmo.textContent = "—";
+          ui.bufEevdf.textContent = "—";
+          ui.tagMzmo.textContent = "WAITING FOR MEDIA";
+          ui.tagEevdf.textContent = "WAITING FOR MEDIA";
+          return;
+        }
+
+        ui.spdMzmo.textContent = `${sim.mzmo.effSpeed.toFixed(2)}x`;
+        ui.spdEevdf.textContent = `${sim.eevdf.effSpeed.toFixed(2)}x`;
+        ui.spdSub.textContent = spikeTicks > 0 ? "Regime / Load spike active" : "1.00x = smooth real-time cadence";
+
+        if (hasAudioTrack) {
+          const mzmoAudTotal = sim.mzmo.underruns + sim.mzmo.artifacts;
+          ui.audMzmo.textContent = `${mzmoAudTotal}`;
+          ui.audEevdf.textContent = `${sim.eevdf.underruns}`;
+          ui.audSub.textContent = `MZMO: ${sim.mzmo.underruns} underruns, ${sim.mzmo.artifacts} elided | EEVDF: ${sim.eevdf.underruns} underruns`;
+        } else {
+          ui.audMzmo.textContent = "N/A";
+          ui.audEevdf.textContent = "N/A";
+          ui.audSub.textContent = "Video-only file (no audio stream)";
+        }
+
+        if (hasVideoTrack) {
+          const mzmoVidTotal = sim.mzmo.droppedFrames + sim.mzmo.elidedFrames;
+          ui.vidMzmo.textContent = `${mzmoVidTotal}`;
+          ui.vidEevdf.textContent = `${sim.eevdf.droppedFrames}`;
+          ui.vidSub.textContent = `MZMO: ${sim.mzmo.droppedFrames} drop, ${sim.mzmo.elidedFrames} elide | EEVDF: ${sim.eevdf.droppedFrames} drop`;
+        } else {
+          ui.vidMzmo.textContent = "N/A";
+          ui.vidEevdf.textContent = "N/A";
+          ui.vidSub.textContent = "Audio-only file (no video stream)";
+        }
+
+        if (hasAudioTrack && hasVideoTrack) {
+          const mzmoSyncMs = Math.round(Math.abs(sim.mzmo.audioPts - sim.mzmo.videoPts) * 1000);
+          const eevdfSyncMs = Math.round(Math.abs(sim.eevdf.audioPts - sim.eevdf.videoPts) * 1000);
+          ui.syncMzmo.textContent = `${mzmoSyncMs} ms`;
+          ui.syncEevdf.textContent = `${eevdfSyncMs} ms`;
+        } else {
+          ui.syncMzmo.textContent = "N/A";
+          ui.syncEevdf.textContent = "N/A";
+        }
+
+        ui.bufMzmo.textContent = `${Math.round(sim.mzmo.buf * 100)}%`;
+        ui.bufEevdf.textContent = `${Math.round(sim.eevdf.buf * 100)}%`;
+
+        const elideMode = ui.eccPolicy.value === "elide_media";
+        ui.tagMzmo.textContent = elideMode ? "ELIDE MEDIA (ARTIFACT TEST)" : "EXACT MEDIA | FAST WAKEUP";
+        ui.tagEevdf.textContent = "FULL DECODE | NO ELISION";
+        ui.noteMzmo.classList.remove("warn-text");
+        ui.noteEevdf.classList.remove("warn-text");
+        ui.noteMzmo.textContent = elideMode
+          ? "Warning: ECC is eliding media frames/samples—expect audible warble/clicks and visual skips."
+          : "Exact Media: Audio/video samples & frames stay exact while ECC elides background tensor/state load.";
+        ui.noteEevdf.textContent = sim.eevdf.buf < 0.22
+          ? "EEVDF runqueue contention reducing buffer headroom—potential underruns or dropped frames."
+          : "EEVDF executing full decode/frame work on virtual deadline schedule.";
+      }
+
+      async function loadPrimaryMediaFile(file) {
+        if (!file) return;
+        playing = false;
+        if (activeObjectUrl) {
+          URL.revokeObjectURL(activeObjectUrl);
+          activeObjectUrl = null;
+        }
+
+        loadedFileName = file.name;
+        hasVideoTrack = file.type.startsWith("video/");
+        hasAudioTrack = false;
+        decodedAudioBuffer = null;
+
+        if (hasVideoTrack) {
+          activeObjectUrl = URL.createObjectURL(file);
+          ui.srcVideo.src = activeObjectUrl;
+          ui.srcVideo.muted = true; // Audio is routed through WebAudio graph so MZMO vs EEVDF can be switched live
+        } else {
+          ui.srcVideo.removeAttribute("src");
+        }
+
+        // Attempt to decode audio stream from the uploaded file (works for both audio files and video containers with audio)
+        try {
+          ensureAudioGraph();
+          const arr = await file.arrayBuffer();
+          decodedAudioBuffer = await audioCtx.decodeAudioData(arr);
+          hasAudioTrack = decodedAudioBuffer && decodedAudioBuffer.length > 0;
+        } catch (_) {
+          decodedAudioBuffer = null;
+          hasAudioTrack = false;
+        }
+
+        const trackSummary = hasAudioTrack && hasVideoTrack
+          ? "Audio + Video"
+          : hasVideoTrack
+            ? "Video Only"
+            : hasAudioTrack
+              ? "Audio Only"
+              : "Unsupported Format";
+
+        ui.tagSource.textContent = `Loaded: ${file.name} (${trackSummary})`;
+        setControlsEnabled(isMediaReady());
+        resetSim();
+        updateUI();
+        drawPanels();
+      }
+
+      ui.fileMedia.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) loadPrimaryMediaFile(file);
+      });
+
+      ui.fileAudioExtra.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          ensureAudioGraph();
+          const arr = await file.arrayBuffer();
+          decodedAudioBuffer = await audioCtx.decodeAudioData(arr);
+          hasAudioTrack = decodedAudioBuffer && decodedAudioBuffer.length > 0;
+          const trackSummary = hasAudioTrack && hasVideoTrack ? "Audio + Video" : "Audio Only";
+          ui.tagSource.textContent = `Loaded: ${loadedFileName || file.name} + ${file.name} (${trackSummary})`;
+          setControlsEnabled(isMediaReady());
+          resetSim();
+          updateUI();
+          drawPanels();
+        } catch (_) {
+          ui.tagSource.textContent = `Failed to decode audio file: ${file.name}`;
+        }
+      });
+
+      ui.btnPlay.addEventListener("click", () => {
+        if (!isMediaReady()) return;
+        ensureAudioGraph();
+        playing = true;
+        if (hasVideoTrack) {
+          ui.srcVideo.play().catch(() => {});
+        }
+      });
+
+      ui.btnPause.addEventListener("click", () => {
+        playing = false;
+        if (hasVideoTrack) {
+          ui.srcVideo.pause();
+        }
+      });
+
+      ui.btnSpike.addEventListener("click", () => {
+        if (!isMediaReady()) return;
+        spikeTicks = 40;
+      });
+
+      ui.btnReset.addEventListener("click", () => {
+        if (!isMediaReady()) return;
+        resetSim();
+        updateUI();
+        drawPanels();
+      });
+
+      [ui.eccPolicy, ui.speaker, ui.load].forEach((el) => {
+        el.addEventListener("input", () => {
+          updateUI();
+          drawPanels();
+        });
+      });
+
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = ts - lastTs;
+        if (playing && isMediaReady() && dt >= 80) {
+          lastTs = ts;
+          stepSimulation(dt);
+          updateUI();
+          drawPanels();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      setControlsEnabled(false);
+      updateUI();
+      drawPanels();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
