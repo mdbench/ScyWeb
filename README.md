@@ -1,4 +1,4 @@
-# ScyWeb
+# ScyWeb ([Site Map](https://demos.matthewbenchimol.com/ScyWeb/sitemap/))
 [ScyWeb](https://demos.matthewbenchimol.com/ScyWeb/ScyWeb.html) is a lightweight, deployable web application that lets users scramble and unscramble image files from a browser. The project has been extended to include things like: post quantum cryptography, audio-to-image re-filizing, and text-to-image re-filizing to secure and transform file systems in similar data formats without drastically increasing overhead. **Why would anyone want to make an mp3 or a txt file an image?**
 
 1) Impossible to recover data without password
@@ -6,7 +6,7 @@
 3) Easier file handling, as data can be processed the same way every time
 4) Uninterrupted streams of data that cannot be compromised in transit
 
-> See below for an academic paper on geometric stream ciphers in the world of quantum computing, working demos, proof of methods, proof of concepts, a structured overview of the process, evaluations of strengths, .
+> See below for an academic paper on geometric stream ciphers in the world of quantum computing, working demos, proof of methods, proof of concepts, a structured overview of the process, evaluations of strengths, etc...
 
 ![ScyWeb Logo](https://raw.githubusercontent.com/mdbench/ScyWeb/master/ScyWebLogo.jpg)
 

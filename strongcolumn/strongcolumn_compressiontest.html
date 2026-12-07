@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrongColumn Compression Lab // Universal Testing Machine (UTM)</title>
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-panel: #0f1626;
+      --bg-card: #131c31;
+      --bg-inset: #080b14;
+      --border: #1e293b;
+      --cyan: #00f0ff;
+      --purple: #c084fc;
+      --emerald: #14f195;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --pink: #f472b6;
+      --text-main: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    header {
+      background: linear-gradient(180deg, #0d1526 0%, #090d16 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      font-family: var(--font-mono);
+      font-size: clamp(1.05rem, 1.9vw, 1.42rem);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      max-width: 740px;
+      margin-top: 2px;
+    }
+
+    .variant-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      background: var(--bg-inset);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .variant-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .variant-btn .v-sub {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .variant-btn .v-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .variant-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .variant-btn.active {
+      background: rgba(0, 240, 255, 0.11);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.15);
+    }
+
+    .variant-btn.active .v-sub {
+      color: var(--cyan);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      padding: 16px 22px 32px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1140px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-header {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+      gap: 8px;
+    }
+
+    .ctrl-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .ctrl-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple);
+    }
+
+    .transport-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .t-btn {
+      background: var(--bg-inset);
+      border: 1px solid #334155;
+      color: var(--text-main);
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .t-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .t-btn.primary {
+      background: rgba(20, 241, 149, 0.14);
+      border-color: rgba(20, 241, 149, 0.55);
+      color: var(--emerald);
+    }
+
+    .t-btn.primary.running {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.6);
+      color: var(--amber);
+    }
+
+    .batch-btn {
+      width: 100%;
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.15), rgba(192, 132, 252, 0.18));
+      border: 1px solid rgba(192, 132, 252, 0.6);
+      color: #fff;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .batch-btn:hover {
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.25);
+      border-color: var(--cyan);
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-main);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 4px;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-inset);
+      color: var(--text-main);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-inset);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #263349;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--pink);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Right Stage */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Telemetry Strip (8 compact readouts) */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tel-label {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .tel-val {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .tel-sub {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text-dim);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      width: fit-content;
+      margin-top: 2px;
+    }
+
+    .b-elastic { background: rgba(0, 240, 255, 0.14); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.45); }
+    .b-staged { background: rgba(192, 132, 252, 0.16); color: var(--purple); border: 1px solid rgba(192, 132, 252, 0.5); }
+    .b-yield { background: rgba(245, 158, 11, 0.18); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.55); }
+    .b-fail { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.65); }
+    .b-safe { background: rgba(20, 241, 149, 0.15); color: var(--emerald); border: 1px solid rgba(20, 241, 149, 0.5); }
+
+    /* Dual Canvases */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1180px) {
+      .viz-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      background: var(--bg-card);
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Comparative Table & Export */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      background: var(--bg-card);
+    }
+
+    th, td {
+      padding: 9px 11px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      background: #0d1424;
+    }
+
+    td {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    tr.active-row {
+      background: rgba(0, 240, 255, 0.06);
+    }
+
+    .action-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--cyan);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(0, 240, 255, 0.22);
+      color: #fff;
+    }
+
+    .action-btn.purple {
+      background: rgba(192, 132, 252, 0.14);
+      border-color: rgba(192, 132, 252, 0.5);
+      color: #e9d5ff;
+    }
+
+    .action-btn.purple:hover {
+      background: rgba(192, 132, 252, 0.25);
+      color: #fff;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 9999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>STRONGCOLUMN COMPRESSION LAB // UNIVERSAL TESTING MACHINE</h1>
+      <p>Virtual hydraulic uniaxial + lateral compression testing to failure across Residential, Skyscraper, and Over-Water Bridge StrongColumn variants with <code>morton2D</code>/<code>morton3D</code> Transition States.</p>
+    </div>
+
+    <div class="variant-bar" role="tablist" aria-label="Structural Specimen Variants">
+      <button type="button" class="variant-btn active" data-variant="residential">
+        <span class="v-sub">Variant A // 8×8 Monolithic</span>
+        <span class="v-name">Residential Home</span>
+      </button>
+      <button type="button" class="variant-btn" data-variant="skyscraper">
+        <span class="v-sub">Variant B // 16×16 Composite</span>
+        <span class="v-name">Skyscraper Mega-Column</span>
+      </button>
+      <button type="button" class="variant-btn" data-variant="bridge">
+        <span class="v-sub">Variant C // 16×16 Marine</span>
+        <span class="v-name">Over-Water Bridge Pier</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Hydraulic Actuator & Specimen Controls -->
+    <aside class="panel">
+      <div class="panel-header">
+        <span>Hydraulic UTM Console</span>
+        <span id="badge-specimen-code" style="color: var(--emerald);">SPECIMEN A</span>
+      </div>
+
+      <!-- Actuator Transport -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">1. Hydraulic Crosshead Actuator</div>
+        <div class="transport-grid">
+          <button type="button" class="t-btn primary" id="btn-play">Play</button>
+          <button type="button" class="t-btn" id="btn-pause">Pause</button>
+          <button type="button" class="t-btn" id="btn-step">Step +2%</button>
+          <button type="button" class="t-btn" id="btn-reset">Reset</button>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Manual Stroke / Load Progress</span>
+            <span class="slider-val" id="lbl-progress">35 % (0.35 P_ult)</span>
+          </div>
+          <input type="range" id="inp-progress" min="0" max="120" step="0.5" value="35" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Crosshead Strain Rate</span>
+            <span class="slider-val" id="lbl-rate">12.0 mm/min</span>
+          </div>
+          <input type="range" id="inp-rate" min="2" max="40" step="1" value="12" />
+        </div>
+
+        <button type="button" class="batch-btn" id="btn-batch">
+          Run Comparative 3-Variant Batch Test
+        </button>
+      </div>
+
+      <!-- 3D Morton Transitional Layer & Lateral Stability -->
+      <div class="ctrl-card" style="border-color: rgba(244, 114, 182, 0.35);">
+        <div class="ctrl-title" style="color: var(--pink);">2. 3D Morton Transition States</div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>3D Interlock Band Configuration</span>
+          </div>
+          <select id="inp-trans-mode">
+            <option value="off">Off (Decoupled 2D Z-Slices)</option>
+            <option value="standard3" selected>3-Zone Standard (Base + Mid + Top)</option>
+            <option value="high5">5-Zone High-Confinement (Bridge/Seismic)</option>
+          </select>
+        </div>
+
+        <label class="toggle-row" for="chk-lateral">
+          <span>Apply Lateral Load / Wave Drag</span>
+          <input type="checkbox" id="chk-lateral" checked />
+        </label>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Lateral Shear / Wave Intensity</span>
+            <span class="slider-val" id="lbl-lat-force" style="color: var(--pink);">18 kN</span>
+          </div>
+          <input type="range" id="inp-lateral" min="0" max="100" step="2" value="40" />
+        </div>
+      </div>
+
+      <!-- Specimen Geometry & Material Spec -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">3. Specimen Geometry &amp; Lattice</div>
+        <div style="font-size: 0.75rem; color: var(--text-dim); line-height: 1.5;" id="spec-summary">
+          <strong>Lattice:</strong> 8×8 Morton Z-Order (SwarmForm)<br />
+          <strong>Dimensions:</strong> 200 × 200 mm | Height: 2.74 m (9 ft)<br />
+          <strong>System:</strong> Monolithic PA12-CF / Glass-Fiber rPET
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Testing Stage -->
+    <section class="stage">
+      <!-- Live 8-Metric Engineering Telemetry Strip -->
+      <div class="telemetry-grid">
+        <div class="tel-card">
+          <div class="tel-label">Axial Load (P)</div>
+          <div class="tel-val" style="color: var(--cyan);" id="tel-load">82.6 kN</div>
+          <div class="tel-sub" id="tel-tons">9.28 US tons | 35% P_ult</div>
+        </div>
+
+        <div class="tel-card">
+          <div class="tel-label">Axial Strain (ε) &amp; Shortening (ΔL)</div>
+          <div class="tel-val" id="tel-strain">0.29 %</div>
+          <div class="tel-sub" id="tel-disp">2,910 με | ΔL = 7.97 mm</div>
+        </div>
+
+        <div class="tel-card">
+          <div class="tel-label">Tangent Modulus (E_tan) &amp; EI_eff</div>
+          <div class="tel-val" style="color: var(--purple);" id="tel-mod">10.4 GPa</div>
+          <div class="tel-sub" id="tel-ei">EI_eff: 1.38 MN·m²</div>
+        </div>
+
+        <div class="tel-card">
+          <div class="tel-label">Lateral Bow (δ_lat) &amp; Buckling FoS</div>
+          <div class="tel-val" style="color: var(--emerald);" id="tel-fos">3.12× FoS</div>
+          <div class="tel-sub" id="tel-lat">δ_lat: 2.1 mm | P_cr: 258 kN</div>
+        </div>
+
+        <div class="tel-card" style="grid-column: span 2;">
+          <div class="tel-label">Active Staged Engagement &amp; Diagnostic Status</div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px;">
+            <span class="badge b-staged" id="badge-stage">TIER 2 INTERMEDIATE Z-RING ENGAGED</span>
+            <span class="badge b-safe" id="badge-diag">STAGED TIER ENGAGEMENT</span>
+          </div>
+          <div class="tel-sub" style="margin-top: 3px;" id="tel-diag-note">
+            Tier 1 Core Spine seated; Tier 2 Z-Ring &amp; 3D Transition States actively sharing axial &amp; shear load.
+          </div>
+        </div>
+
+        <div class="tel-card" style="grid-column: span 2;">
+          <div class="tel-label">Peak Ultimate Capacity (P_ult) &amp; Residual Toughness</div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <div class="tel-val" style="color: var(--emerald);" id="tel-pult">236 kN</div>
+            <div class="tel-sub" id="tel-stress">Peak Stress σ_ult: 5.90 MPa | Post-Peak Residual: 68%</div>
+          </div>
+          <div class="tel-sub" id="tel-thresholds">
+            T1 Yield: 84 kN | T2 Ring: 152 kN | 3D Trans: 194 kN | P_cr: 258 kN
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Canvases: Hydraulic Press + Stress-Strain / Load-Displacement Curve -->
+      <div class="viz-grid">
+        <!-- Left Canvas: Hydraulic UTM Frame & Specimen Elevation -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>Hydraulic UTM Frame &amp; 3D Specimen</span>
+            <span id="lbl-press-status" style="color: var(--emerald);">ACTUATOR: HOLD</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="utm-canvas"></canvas>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#00f0ff;"></span>Non-Plastic / Inner Core</div>
+            <div class="legend-item"><span class="dot" style="background:#f472b6;"></span>3D Morton Transition States</div>
+            <div class="legend-item"><span class="dot" style="background:#c084fc;"></span>Tier 2 Z-Ring</div>
+            <div class="legend-item"><span class="dot" style="background:#14f195;"></span>Tier 3 Outer Flanges</div>
+            <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Crush / Buckling Zone</div>
+          </div>
+        </div>
+
+        <!-- Right Canvas: Real-Time Stress-Strain & Load-Displacement Curve -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>Live Load-Displacement (P–δ) &amp; Stress-Strain (σ–ε)</span>
+            <span id="lbl-curve-mode" style="color: var(--cyan);">SINGLE SPECIMEN TRACE</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="curve-canvas"></canvas>
+          </div>
+          <div class="legend" id="curve-legend">
+            <div class="legend-item"><span class="dot" style="background:#00f0ff;"></span>Active Specimen P–δ Curve</div>
+            <div class="legend-item"><span class="dot" style="background:#f472b6;"></span>3D Transition Engagement</div>
+            <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Euler P_cr Threshold</div>
+            <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Peak P_ult &amp; Post-Peak</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparative 3-Variant Summary Table & Telemetry Export -->
+      <div class="panel">
+        <div class="panel-header">
+          <span>Comparative 3-Variant Compression Summary &amp; Telemetry Export</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="action-btn" id="btn-csv">Download CSV Curve</button>
+            <button type="button" class="action-btn purple" id="btn-json">Download JSON Report</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Variant &amp; Lattice</th>
+                <th>Dimensions (W × H)</th>
+                <th>3D Transition States</th>
+                <th>Peak Ultimate Load (P_ult)</th>
+                <th>Euler Buckling (P_cr)</th>
+                <th>Buckling FoS @ Service</th>
+                <th>Peak Tangent E_tan</th>
+                <th>Governing Limit Mode</th>
+              </tr>
+            </thead>
+            <tbody id="comp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast">Report exported</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // =======================================================================
+      // 1. 2D & 3D MORTON Z-ORDER SPATIAL INDEXING
+      // =======================================================================
+      function part1By1(n) {
+        n &= 0x0000ffff;
+        n = (n | (n << 8)) & 0x00ff00ff;
+        n = (n | (n << 4)) & 0x0f0f0f0f;
+        n = (n | (n << 2)) & 0x33333333;
+        n = (n | (n << 1)) & 0x55555555;
+        return n;
+      }
+
+      function morton2D(x, y) {
+        return part1By1(x) | (part1By1(y) << 1);
+      }
+
+      function part1By2(n) {
+        n &= 0x000003ff;
+        n = (n ^ (n << 16)) & 0xff0000ff;
+        n = (n ^ (n << 8)) & 0x0300f00f;
+        n = (n ^ (n << 4)) & 0x030c30c3;
+        n = (n ^ (n << 2)) & 0x09249249;
+        return n;
+      }
+
+      function morton3D(x, y, z) {
+        return part1By2(x) | (part1By2(y) << 1) | (part1By2(z) << 2);
+      }
+
+      // =======================================================================
+      // 2. THREE STRUCTURAL VARIANTS (EXACT SPEC GEOMETRY & MATERIAL DATA)
+      // =======================================================================
+      const VARIANTS = {
+        residential: {
+          key: 'residential',
+          code: 'SPECIMEN A',
+          shortName: 'Residential Home (8×8)',
+          fullName: 'Variant A: Residential Home Framing (Monolithic Staged Z-Column)',
+          gridN: 8,
+          height_m: 2.74,
+          width_mm: 200,
+          shape: 'square',
+          materialSummary: 'Monolithic PA12-CF / Glass-Fiber rPET (SwarmForm Spiral)',
+          defaultTrans: 'standard3',
+          defaultLatForce_kn: 6,
+          maxLatForce_kn: 25,
+          serviceLoad_kn: 55,
+          E1_gpa: 9.8,
+          E2_gpa: 11.4,
+          E3_gpa: 12.6,
+          eps_t1: 0.0022,
+          eps_t2: 0.0046,
+          eps_trans: 0.0064,
+          eps_ult: 0.0092,
+          eps_max: 0.0135,
+          residualRatio: 0.68,
+          coreModulusMult: 1.18,
+          kBase: 0.95,
+          color: '#00f0ff'
+        },
+        skyscraper: {
+          key: 'skyscraper',
+          code: 'SPECIMEN B',
+          shortName: 'Skyscraper Mega-Column (16×16)',
+          fullName: 'Variant B: Skyscraper Mega-Column (Composite Stay-in-Place Z-Formwork)',
+          gridN: 16,
+          height_m: 4.20,
+          width_mm: 850,
+          shape: 'square',
+          materialSummary: 'Ultem/PC-CF Z-Shell + UHPC & Steel Core + Elastomeric TPU Z-Links',
+          defaultTrans: 'standard3',
+          defaultLatForce_kn: 180,
+          maxLatForce_kn: 650,
+          serviceLoad_kn: 14500,
+          E1_gpa: 34.0,
+          E2_gpa: 41.5,
+          E3_gpa: 46.8,
+          eps_t1: 0.0014,
+          eps_t2: 0.0028,
+          eps_trans: 0.0040,
+          eps_ult: 0.0058,
+          eps_max: 0.0086,
+          residualRatio: 0.74,
+          coreModulusMult: 2.45,
+          kBase: 0.75,
+          color: '#c084fc'
+        },
+        bridge: {
+          key: 'bridge',
+          code: 'SPECIMEN C',
+          shortName: 'Over-Water Bridge Pier (16×16)',
+          fullName: 'Variant C: Over-Water Bridge Pier (Marine-Shielded Hybrid Pier)',
+          gridN: 16,
+          height_m: 12.0,
+          width_mm: 1400,
+          shape: 'circular',
+          materialSummary: 'HDPE/ASA Marine Armor + Marine Concrete & Basalt FRP Tendons + TPU Bearings',
+          defaultTrans: 'high5',
+          defaultLatForce_kn: 420,
+          maxLatForce_kn: 1200,
+          serviceLoad_kn: 11200,
+          E1_gpa: 26.5,
+          E2_gpa: 33.2,
+          E3_gpa: 38.4,
+          eps_t1: 0.0015,
+          eps_t2: 0.0030,
+          eps_trans: 0.0044,
+          eps_ult: 0.0064,
+          eps_max: 0.0094,
+          residualRatio: 0.76,
+          coreModulusMult: 2.20,
+          kBase: 1.00,
+          color: '#14f195'
+        }
+      };
+
+      // =======================================================================
+      // 3. STATE MANAGEMENT
+      // =======================================================================
+      const state = {
+        variant: 'residential',
+        progressPct: 35,     // 0 to 120 (% of P_ult strain path)
+        strainRate: 12,      // mm/min
+        transMode: 'standard3',
+        lateralOn: true,
+        lateralSliderPct: 40,
+        playing: false,
+        batchMode: false,
+        lastTs: 0,
+        models: {}
+      };
+
+      // =======================================================================
+      // 4. CONSTITUTIVE MULTI-STAGE MODEL & CURVE GENERATOR
+      // =======================================================================
+      function buildVariantModel(vKey, transMode, lateralOn, lateralSliderPct) {
+        const v = VARIANTS[vKey];
+        const N = v.gridN;
+        const mid = (N - 1) / 2;
+
+        // Compute Morton 2D/3D lattice geometric participation factors
+        let coreCount = 0, sleeveCount = 0, transCount = 0, t2Count = 0, t3Count = 0;
+        let zCouplingSum = 0;
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const normR = Math.max(Math.abs(x - mid), Math.abs(y - mid)) / mid;
+            const z2 = morton2D(x, y);
+            const z3 = morton3D(x, y, Math.floor(N / 2));
+            zCouplingSum += (z3 % 17) / 17;
+
+            if (normR <= 0.31) coreCount++;
+            else if (normR <= 0.43) sleeveCount++;
+            else if (normR <= 0.58) transCount++;
+            else if (normR <= 0.80) t2Count++;
+            else t3Count++;
+          }
+        }
+
+        const totalCells = N * N;
+        const fillRatio = vKey === 'residential' ? 0.64 : 0.82;
+        const grossArea_mm2 = v.shape === 'circular'
+          ? Math.PI * Math.pow(v.width_mm / 2, 2)
+          : v.width_mm * v.width_mm;
+        const effArea_mm2 = grossArea_mm2 * fillRatio;
+
+        const I_gross_mm4 = v.shape === 'circular'
+          ? (Math.PI * Math.pow(v.width_mm, 4)) / 64
+          : Math.pow(v.width_mm, 4) / 12;
+
+        // 3D Morton Transition State boost (interlocking right outside first polymer sleeve)
+        const transFactor = transMode === 'high5' ? 1.0 : transMode === 'standard3' ? 0.76 : 0.0;
+        const shearCoupling = 0.48 + 0.52 * transFactor + (zCouplingSum / totalCells) * 0.04;
+
+        // Effective Flexural Rigidity EI_eff (MN·m²) and Buckling Length Factor K_eff
+        const E_composite_gpa = v.E3_gpa * (0.72 + 0.28 * transFactor);
+        const I_eff_mm4 = I_gross_mm4 * fillRatio * (0.62 + 0.38 * transFactor);
+        const EI_N_mm2 = E_composite_gpa * 1000 * I_eff_mm4;
+        const EI_MN_m2 = EI_N_mm2 / 1e12;
+
+        // 3D Transition State bands lock mid-span anti-nodes, reducing K_eff
+        const K_eff = v.kBase * (transMode === 'high5' ? 0.62 : transMode === 'standard3' ? 0.78 : 1.08);
+        const Le_mm = K_eff * v.height_m * 1000;
+
+        // Timoshenko-corrected Euler Critical Buckling Load P_cr (kN)
+        const P_euler_kn = (Math.PI * Math.PI * EI_N_mm2) / (Le_mm * Le_mm * 1000);
+        const GA_kn = (E_composite_gpa * 1000 * effArea_mm2 * 0.22 * shearCoupling) / 1000;
+        const P_cr_kn = P_euler_kn / (1 + P_euler_kn / Math.max(100, GA_kn));
+
+        // Lateral load / wave drag penalty on axial buckling threshold
+        const latForce_kn = lateralOn ? (v.maxLatForce_kn * (lateralSliderPct / 100)) : 0;
+        const latMoment_knm = latForce_kn * (v.height_m * 0.5);
+        const latDerate = Math.max(0.68, 1 - (latMoment_knm / Math.max(50, EI_MN_m2 * 120)));
+        const P_cr_effective_kn = P_cr_kn * latDerate;
+
+        // Generate 240-point multi-slope P-delta / stress-strain curve
+        const steps = 240;
+        const curve = [];
+        const E1 = v.E1_gpa * 1000; // MPa
+        const E2 = v.E2_gpa * 1000;
+        const E_tr = v.E3_gpa * (0.85 + 0.22 * transFactor) * 1000;
+        const E3 = v.E3_gpa * (0.80 + 0.20 * transFactor) * 1000;
+
+        let P_ult_kn = 0;
+        let idx_ult = 0;
+        let P_t1_kn = 0, P_t2_kn = 0, P_trans_kn = 0;
+        let buckledEarly = false;
+        let buckleIdx = -1;
+
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const eps = frac * v.eps_max;
+          let stress_mpa = 0;
+          let E_tan_gpa = v.E1_gpa;
+          let stage = 1;
+
+          if (eps <= v.eps_t1) {
+            // Tier 1: Core Spine elastic compression
+            stress_mpa = E1 * eps;
+            E_tan_gpa = E1 / 1000;
+            stage = 1;
+          } else if (eps <= v.eps_t2) {
+            // Tier 2: Intermediate Z-Ring engages across micro-clearance gap
+            const s1 = E1 * v.eps_t1;
+            stress_mpa = s1 + E2 * (eps - v.eps_t1);
+            E_tan_gpa = E2 / 1000;
+            stage = 2;
+          } else if (eps <= v.eps_trans) {
+            // 3D Morton Transitional Layer interlocks outside first sleeve
+            const s1 = E1 * v.eps_t1;
+            const s2 = s1 + E2 * (v.eps_t2 - v.eps_t1);
+            stress_mpa = s2 + E_tr * (eps - v.eps_t2);
+            E_tan_gpa = E_tr / 1000;
+            stage = 3;
+          } else if (eps <= v.eps_ult) {
+            // Tier 3: Outer Perimeter Z-Flanges locked + smooth parabolic hardening to peak
+            const s1 = E1 * v.eps_t1;
+            const s2 = s1 + E2 * (v.eps_t2 - v.eps_t1);
+            const s3 = s2 + E_tr * (v.eps_trans - v.eps_t2);
+            const u = (eps - v.eps_trans) / (v.eps_ult - v.eps_trans);
+            const shape = u - 0.28 * u * u;
+            stress_mpa = s3 + E3 * (v.eps_ult - v.eps_trans) * shape;
+            E_tan_gpa = Math.max(1.2, (E3 / 1000) * (1 - 0.56 * u));
+            stage = 4;
+          } else {
+            // Post-Peak Strain Softening & Residual Toughness plateau
+            const s1 = E1 * v.eps_t1;
+            const s2 = s1 + E2 * (v.eps_t2 - v.eps_t1);
+            const s3 = s2 + E_tr * (v.eps_trans - v.eps_t2);
+            const sPeak = s3 + E3 * (v.eps_ult - v.eps_trans) * 0.72;
+            const w = (eps - v.eps_ult) / (v.eps_max - v.eps_ult);
+            const resFloor = sPeak * (v.residualRatio * (0.82 + 0.18 * transFactor));
+            stress_mpa = resFloor + (sPeak - resFloor) * Math.exp(-3.4 * w);
+            E_tan_gpa = -((sPeak - resFloor) * 3.4 * Math.exp(-3.4 * w)) / ((v.eps_max - v.eps_ult) * 1000);
+            stage = 5;
+          }
+
+          let load_kn = (stress_mpa * effArea_mm2) / 1000;
+
+          // Check if Euler Buckling occurs prior to material crushing
+          if (load_kn > P_cr_effective_kn && eps <= v.eps_ult) {
+            if (!buckledEarly) {
+              buckledEarly = true;
+              buckleIdx = i;
+            }
+            const excess = (eps - curve[Math.max(0, buckleIdx - 1)].eps) / Math.max(0.0005, v.eps_max - eps);
+            load_kn = P_cr_effective_kn * Math.max(0.42, 1 - 0.55 * Math.min(1, excess * 2.5));
+            stress_mpa = (load_kn * 1000) / effArea_mm2;
+            stage = 5;
+          }
+
+          const disp_mm = eps * v.height_m * 1000;
+
+          // Lateral mid-span deflection (amplified as P approaches P_cr_effective_kn)
+          const pRatio = Math.min(0.96, load_kn / Math.max(1, P_cr_effective_kn));
+          const magFactor = 1 / Math.max(0.08, 1 - pRatio);
+          const baseBow_mm = (latForce_kn * Math.pow(v.height_m, 3) * 1000) / (48 * Math.max(0.1, EI_MN_m2) * 1000);
+          const imperfectBow_mm = (v.height_m * 0.8) * pRatio;
+          const latSuppress = transMode === 'high5' ? 0.26 : transMode === 'standard3' ? 0.45 : 1.0;
+          const deltaLat_mm = (baseBow_mm + imperfectBow_mm) * Math.min(8.5, magFactor * 0.42) * latSuppress;
+
+          if (Math.abs(eps - v.eps_t1) < (v.eps_max / steps)) P_t1_kn = load_kn;
+          if (Math.abs(eps - v.eps_t2) < (v.eps_max / steps)) P_t2_kn = load_kn;
+          if (Math.abs(eps - v.eps_trans) < (v.eps_max / steps)) P_trans_kn = load_kn;
+
+          if (load_kn > P_ult_kn) {
+            P_ult_kn = load_kn;
+            idx_ult = i;
+          }
+
+          curve.push({
+            idx: i,
+            eps,
+            disp_mm,
+            stress_mpa,
+            load_kn,
+            E_tan_gpa,
+            deltaLat_mm,
+            stage
+          });
+        }
+
+        const serviceFoS = P_cr_effective_kn / Math.max(1, v.serviceLoad_kn);
+        const govLimitMode = buckledEarly
+          ? 'Euler Buckling Instab.'
+          : `Ultimate Crush @ ${Math.round(P_ult_kn).toLocaleString()} kN`;
+
+        return {
+          variant: v,
+          effArea_mm2,
+          EI_MN_m2,
+          K_eff,
+          P_cr_kn: P_cr_effective_kn,
+          P_ult_kn,
+          idx_ult,
+          P_t1_kn,
+          P_t2_kn,
+          P_trans_kn,
+          latForce_kn,
+          buckledEarly,
+          buckleIdx,
+          serviceFoS,
+          govLimitMode,
+          curve
+        };
+      }
+
+      function rebuildAllModels() {
+        for (const key of Object.keys(VARIANTS)) {
+          state.models[key] = buildVariantModel(
+            key,
+            state.transMode,
+            state.lateralOn,
+            state.lateralSliderPct
+          );
+        }
+      }
+
+      // Map progressPct (0..120) to curve array index (0..240)
+      function getPointAtProgress(model, pct) {
+        const u = Math.max(0, Math.min(1.2, pct / 100));
+        // 0..100% maps from index 0 to idx_ult; 100..120% maps post-peak softening
+        let exactIdx = 0;
+        if (u <= 1.0) {
+          exactIdx = u * model.idx_ult;
+        } else {
+          const postU = (u - 1.0) / 0.2;
+          exactIdx = model.idx_ult + postU * (model.curve.length - 1 - model.idx_ult);
+        }
+        const i0 = Math.max(0, Math.min(model.curve.length - 1, Math.floor(exactIdx)));
+        const i1 = Math.max(0, Math.min(model.curve.length - 1, i0 + 1));
+        const t = exactIdx - i0;
+        const p0 = model.curve[i0];
+        const p1 = model.curve[i1];
+
+        return {
+          idx: i0,
+          eps: p0.eps + (p1.eps - p0.eps) * t,
+          disp_mm: p0.disp_mm + (p1.disp_mm - p0.disp_mm) * t,
+          stress_mpa: p0.stress_mpa + (p1.stress_mpa - p0.stress_mpa) * t,
+          load_kn: p0.load_kn + (p1.load_kn - p0.load_kn) * t,
+          E_tan_gpa: p0.E_tan_gpa + (p1.E_tan_gpa - p0.E_tan_gpa) * t,
+          deltaLat_mm: p0.deltaLat_mm + (p1.deltaLat_mm - p0.deltaLat_mm) * t,
+          stage: p0.stage
+        };
+      }
+
+      // =======================================================================
+      // 5. DEFENSIVE CANVAS SIZING & RENDERING
+      // =======================================================================
+      const utmCanvas = document.getElementById('utm-canvas');
+      const curveCanvas = document.getElementById('curve-canvas');
+
+      function fitCanvas(canvas, fbW, fbH) {
+        if (!canvas) return null;
+        const parent = canvas.parentElement;
+        const rect = parent ? parent.getBoundingClientRect() : { width: fbW, height: fbH };
+        const cssW = rect.width > 20 ? rect.width : fbW;
+        const cssH = rect.height > 20 ? rect.height : fbH;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.floor(cssW * dpr);
+        const h = Math.floor(cssH * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { ctx: canvas.getContext('2d'), w, h, dpr };
+      }
+
+      function drawUtmMachine() {
+        const fit = fitCanvas(utmCanvas, 460, 430);
+        if (!fit || !fit.ctx) return;
+        const { ctx, w, h, dpr } = fit;
+        ctx.clearRect(0, 0, w, h);
+
+        const model = state.models[state.variant];
+        const pt = getPointAtProgress(model, state.progressPct);
+        const v = model.variant;
+
+        const framePadX = w * 0.14;
+        const topBeamY = 26 * dpr;
+        const botBaseY = h - 26 * dpr;
+        const rodX1 = framePadX + 16 * dpr;
+        const rodX2 = w - framePadX - 16 * dpr;
+        const cx = w * 0.46;
+
+        // 1. Reaction Tie-Rods & Crosshead Frame
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(rodX1 - 5 * dpr, topBeamY, 10 * dpr, botBaseY - topBeamY);
+        ctx.fillRect(rodX2 - 5 * dpr, topBeamY, 10 * dpr, botBaseY - topBeamY);
+
+        // Upper fixed crosshead
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(framePadX, topBeamY, w - framePadX * 2, 18 * dpr);
+        // Lower base platen
+        ctx.fillRect(framePadX, botBaseY - 18 * dpr, w - framePadX * 2, 18 * dpr);
+
+        // Visual exaggerated axial shortening for clear hydraulic stroke feedback
+        const maxVisualStroke = (botBaseY - topBeamY - 90 * dpr) * 0.24;
+        const strokeFrac = Math.min(1.0, pt.eps / v.eps_max);
+        const visualStroke = strokeFrac * maxVisualStroke;
+
+        const upperPlatenBottom = topBeamY + 46 * dpr + visualStroke;
+        const lowerPlatenTop = botBaseY - 28 * dpr;
+        const specH = Math.max(60 * dpr, lowerPlatenTop - upperPlatenBottom);
+        const specW = Math.min(w * 0.34, 145 * dpr);
+
+        // Hydraulic cylinder piston
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(cx - 22 * dpr, topBeamY + 18 * dpr, 44 * dpr, upperPlatenBottom - topBeamY - 30 * dpr);
+        // Upper & lower hardened steel platens
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(cx - specW * 0.68, upperPlatenBottom - 12 * dpr, specW * 1.36, 12 * dpr);
+        ctx.fillRect(cx - specW * 0.68, lowerPlatenTop, specW * 1.36, 10 * dpr);
+
+        // 2. Specimen Elevation with Morton Z-Lattice & 3D Transition State Collars
+        const slices = 32;
+        const coreHW = specW * 0.16;
+        const sleeveHW = specW * 0.23;
+        const transHW = specW * 0.35;
+        const outerHW = specW * 0.50;
+
+        const visualBow = Math.min(specW * 0.42, (pt.deltaLat_mm / Math.max(5, v.width_mm * 0.05)) * specW * 0.22);
+        const isFailed = state.progressPct >= 100 || (model.buckledEarly && pt.load_kn >= model.P_cr_kn * 0.96);
+
+        const bands = state.transMode === 'high5'
+          ? [
+              { z0: 0.0, z1: 0.11, lbl: 'TS-1 BASE' },
+              { z0: 0.23, z1: 0.31, lbl: 'TS-2 QTR' },
+              { z0: 0.44, z1: 0.56, lbl: 'TS-3 ANTI-NODE' },
+              { z0: 0.69, z1: 0.77, lbl: 'TS-4 QTR' },
+              { z0: 0.89, z1: 1.0, lbl: 'TS-5 CAP' }
+            ]
+          : state.transMode === 'standard3'
+          ? [
+              { z0: 0.0, z1: 0.14, lbl: 'TS-1 BASE' },
+              { z0: 0.43, z1: 0.57, lbl: 'TS-2 MID-SPAN' },
+              { z0: 0.86, z1: 1.0, lbl: 'TS-3 TOP CAP' }
+            ]
+          : [];
+
+        const stressRatio = Math.min(1.0, pt.load_kn / Math.max(1, model.P_ult_kn));
+
+        for (let i = 0; i < slices; i++) {
+          const t0 = i / slices;
+          const t1 = (i + 1) / slices;
+          const tMid = (t0 + t1) / 2;
+          const yTop = upperPlatenBottom + (1 - t1) * specH;
+          const sH = specH / slices + 0.6;
+          const sway = Math.sin(Math.PI * tMid) * visualBow;
+          const scx = cx + sway;
+
+          const inBand = bands.some((b) => tMid >= b.z0 && tMid <= b.z1);
+
+          // Outer Tier 3 Flanges
+          ctx.fillStyle = pt.stage >= 4
+            ? `rgba(20, 241, 149, ${0.24 + 0.25 * stressRatio})`
+            : 'rgba(20, 241, 149, 0.14)';
+          ctx.fillRect(scx - outerHW, yTop, outerHW * 2, sH);
+
+          // Tier 2 Intermediate Z-Ring
+          ctx.fillStyle = pt.stage >= 2
+            ? `rgba(192, 132, 252, ${0.24 + 0.24 * stressRatio})`
+            : 'rgba(192, 132, 252, 0.12)';
+          ctx.fillRect(scx - (transHW + outerHW) * 0.52, yTop, (transHW + outerHW) * 1.04, sH);
+
+          // 3D Transitional Layer (right outside first sleeve)
+          ctx.fillStyle = inBand
+            ? 'rgba(244, 114, 182, 0.56)'
+            : 'rgba(244, 114, 182, 0.16)';
+          ctx.fillRect(scx - transHW, yTop, transHW * 2, sH);
+
+          // First Polymer Sleeve + Inner Core
+          ctx.fillStyle = `rgba(0, 240, 255, ${0.32 + 0.35 * stressRatio})`;
+          ctx.fillRect(scx - sleeveHW, yTop, sleeveHW * 2, sH);
+
+          ctx.fillStyle = '#00f0ff';
+          ctx.fillRect(scx - coreHW * 0.55, yTop, coreHW * 1.1, sH);
+
+          // 3D Morton Z-Interlock stitching inside Transition States
+          if (inBand) {
+            ctx.strokeStyle = '#fdf2f8';
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(scx - sleeveHW, yTop + sH);
+            ctx.lineTo(scx - transHW, yTop + sH * 0.5);
+            ctx.lineTo(scx - sleeveHW, yTop);
+            ctx.moveTo(scx + sleeveHW, yTop + sH);
+            ctx.lineTo(scx + transHW, yTop + sH * 0.5);
+            ctx.lineTo(scx + sleeveHW, yTop);
+            ctx.stroke();
+          }
+        }
+
+        // Lateral Wave / Wind Load Vector Arrow at Mid-Span
+        if (state.lateralOn && model.latForce_kn > 0) {
+          const midY = upperPlatenBottom + specH * 0.5;
+          const midX = cx + visualBow - outerHW - 8 * dpr;
+          ctx.save();
+          ctx.strokeStyle = '#f472b6';
+          ctx.fillStyle = '#f472b6';
+          ctx.lineWidth = 2 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(midX - 34 * dpr, midY);
+          ctx.lineTo(midX, midY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(midX, midY);
+          ctx.lineTo(midX - 7 * dpr, midY - 4 * dpr);
+          ctx.lineTo(midX - 7 * dpr, midY + 4 * dpr);
+          ctx.closePath();
+          ctx.fill();
+          ctx.font = `700 ${8.5 * dpr}px monospace`;
+          ctx.textAlign = 'right';
+          ctx.fillText(`F_lat ${Math.round(model.latForce_kn)} kN`, midX - 6 * dpr, midY - 7 * dpr);
+          ctx.restore();
+        }
+
+        // Failure Shear Plane / Buckling Hinge Indicator
+        if (isFailed) {
+          const failY = upperPlatenBottom + specH * 0.5;
+          const failCx = cx + visualBow;
+          ctx.save();
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2.4 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(failCx - outerHW - 6 * dpr, failY - 14 * dpr);
+          ctx.lineTo(failCx + outerHW + 6 * dpr, failY + 14 * dpr);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.92)';
+          ctx.fillRect(failCx - 66 * dpr, failY - 10 * dpr, 132 * dpr, 18 * dpr);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${9 * dpr}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(model.buckledEarly ? 'EULER BUCKLING' : 'ULTIMATE LIMIT', failCx, failY + 2 * dpr);
+          ctx.restore();
+        }
+
+        // Transition Band Labels on Right
+        ctx.font = `700 ${8.5 * dpr}px monospace`;
+        ctx.textAlign = 'left';
+        for (const b of bands) {
+          const tMid = (b.z0 + b.z1) / 2;
+          const py = upperPlatenBottom + (1 - tMid) * specH;
+          const sway = Math.sin(Math.PI * tMid) * visualBow;
+          ctx.fillStyle = '#f9a8d4';
+          ctx.fillText(b.lbl, cx + sway + outerHW + 6 * dpr, py + 3 * dpr);
+        }
+
+        // Axial Load Arrow on Top Platen
+        ctx.fillStyle = '#00f0ff';
+        ctx.font = `700 ${9.5 * dpr}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`P = ${Math.round(pt.load_kn).toLocaleString()} kN  |  ΔL = ${pt.disp_mm.toFixed(2)} mm`, cx, topBeamY - 8 * dpr);
+      }
+
+      function drawCurveCanvas() {
+        const fit = fitCanvas(curveCanvas, 520, 430);
+        if (!fit || !fit.ctx) return;
+        const { ctx, w, h, dpr } = fit;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 56 * dpr;
+        const padR = 24 * dpr;
+        const padT = 28 * dpr;
+        const padB = 42 * dpr;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const activeModel = state.models[state.variant];
+        const activePt = getPointAtProgress(activeModel, state.progressPct);
+
+        // Determine plot axis bounds
+        let maxDisp = 0;
+        let maxLoad = 0;
+
+        if (state.batchMode) {
+          // Normalized % capacity vs Strain (%) when comparing all 3 scales side-by-side
+          maxDisp = 1.4; // % strain
+          maxLoad = 115; // % of P_ult
+        } else {
+          maxDisp = activeModel.curve[activeModel.curve.length - 1].disp_mm * 1.06;
+          maxLoad = Math.max(activeModel.P_ult_kn, activeModel.P_cr_kn * 1.05) * 1.12;
+        }
+
+        const toX = (val) => padL + (val / Math.max(0.001, maxDisp)) * plotW;
+        const toY = (val) => padT + plotH - (val / Math.max(0.001, maxLoad)) * plotH;
+
+        // Background Grid
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.8)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.font = `600 ${9 * dpr}px monospace`;
+        ctx.fillStyle = '#94a3b8';
+
+        for (let gy = 0; gy <= 5; gy++) {
+          const valY = (maxLoad * gy) / 5;
+          const py = toY(valY);
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+          ctx.textAlign = 'right';
+          const lbl = state.batchMode ? `${Math.round(valY)}%` : `${Math.round(valY).toLocaleString()}`;
+          ctx.fillText(lbl, padL - 6 * dpr, py + 3 * dpr);
+        }
+
+        for (let gx = 0; gx <= 5; gx++) {
+          const valX = (maxDisp * gx) / 5;
+          const px = toX(valX);
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          const lbl = state.batchMode ? `${valX.toFixed(2)}%` : `${valX.toFixed(1)}`;
+          ctx.fillText(lbl, px, padT + plotH + 14 * dpr);
+        }
+
+        // Axis Titles
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `700 ${9.5 * dpr}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          state.batchMode ? 'AXIAL STRAIN ε (%)' : 'AXIAL SHORTENING ΔL (mm)',
+          padL + plotW / 2,
+          h - 8 * dpr
+        );
+
+        ctx.save();
+        ctx.translate(14 * dpr, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(
+          state.batchMode ? 'NORMALIZED LOAD (% P_ult)' : 'AXIAL LOAD P (kN)',
+          0,
+          0
+        );
+        ctx.restore();
+
+        if (state.batchMode) {
+          // Draw all 3 variants overlaid (normalized by each variant's P_ult)
+          const keys = ['residential', 'skyscraper', 'bridge'];
+          keys.forEach((k, idx) => {
+            const m = state.models[k];
+            const v = m.variant;
+            ctx.save();
+            ctx.strokeStyle = v.color;
+            ctx.lineWidth = (k === state.variant ? 2.8 : 1.8) * dpr;
+            ctx.beginPath();
+            m.curve.forEach((p, pi) => {
+              const xVal = p.eps * 100;
+              const yVal = (p.load_kn / Math.max(1, m.P_ult_kn)) * 100;
+              const px = toX(xVal);
+              const py = toY(yVal);
+              if (pi === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+
+            // Endpoint label
+            const peakP = m.curve[m.idx_ult];
+            ctx.fillStyle = v.color;
+            ctx.font = `700 ${9 * dpr}px monospace`;
+            ctx.textAlign = 'left';
+            ctx.fillText(
+              `${v.code}: ${Math.round(m.P_ult_kn).toLocaleString()} kN (FoS ${m.serviceFoS.toFixed(2)}×)`,
+              padL + 10 * dpr,
+              padT + (14 + idx * 14) * dpr
+            );
+            ctx.restore();
+          });
+          return;
+        }
+
+        // Single Specimen Mode:
+        // 1. Euler Buckling Threshold Line (P_cr)
+        if (activeModel.P_cr_kn <= maxLoad) {
+          const yCr = toY(activeModel.P_cr_kn);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+          ctx.setLineDash([5 * dpr, 4 * dpr]);
+          ctx.lineWidth = 1.4 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(padL, yCr);
+          ctx.lineTo(padL + plotW, yCr);
+          ctx.stroke();
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = `700 ${8.5 * dpr}px monospace`;
+          ctx.textAlign = 'right';
+          ctx.fillText(`Euler P_cr = ${Math.round(activeModel.P_cr_kn).toLocaleString()} kN`, padL + plotW - 4 * dpr, yCr - 5 * dpr);
+          ctx.restore();
+        }
+
+        // 2. Full ghost curve (faint)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.beginPath();
+        activeModel.curve.forEach((p, i) => {
+          const px = toX(p.disp_mm);
+          const py = toY(p.load_kn);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Active traced curve up to current crosshead position
+        ctx.save();
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2.8 * dpr;
+        ctx.beginPath();
+        for (let i = 0; i <= activePt.idx; i++) {
+          const p = activeModel.curve[i];
+          const px = toX(p.disp_mm);
+          const py = toY(p.load_kn);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.lineTo(toX(activePt.disp_mm), toY(activePt.load_kn));
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Staged Inflection Markers (T1 -> T2 -> 3D Trans -> P_ult)
+        const markers = [
+          { eps: activeModel.variant.eps_t1, label: 'T1', color: '#00f0ff' },
+          { eps: activeModel.variant.eps_t2, label: 'T2', color: '#c084fc' },
+          { eps: activeModel.variant.eps_trans, label: '3D-TS', color: '#f472b6' }
+        ];
+
+        for (const mk of markers) {
+          const found = activeModel.curve.find((c) => c.eps >= mk.eps);
+          if (found) {
+            const mx = toX(found.disp_mm);
+            const my = toY(found.load_kn);
+            ctx.fillStyle = mk.color;
+            ctx.beginPath();
+            ctx.arc(mx, my, 3.6 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = `700 ${8 * dpr}px monospace`;
+            ctx.textAlign = 'right';
+            ctx.fillText(mk.label, mx - 5 * dpr, my - 4 * dpr);
+          }
+        }
+
+        // Peak Ultimate Marker
+        const ultP = activeModel.curve[activeModel.idx_ult];
+        if (ultP) {
+          const ux = toX(ultP.disp_mm);
+          const uy = toY(ultP.load_kn);
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(ux, uy, 4.2 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = `700 ${8.5 * dpr}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`P_ult ${Math.round(ultP.load_kn).toLocaleString()} kN`, ux, uy - 8 * dpr);
+        }
+
+        // 5. Live Crosshead Cursor Dot
+        const curX = toX(activePt.disp_mm);
+        const curY = toY(activePt.load_kn);
+        ctx.save();
+        ctx.fillStyle = '#14f195';
+        ctx.shadowColor = '#14f195';
+        ctx.shadowBlur = 10 * dpr;
+        ctx.beginPath();
+        ctx.arc(curX, curY, 5.2 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // 6. TELEMETRY & COMPARATIVE TABLE SYNC
+      // =======================================================================
+      function updateUI() {
+        const model = state.models[state.variant];
+        const pt = getPointAtProgress(model, state.progressPct);
+        const v = model.variant;
+
+        document.getElementById('badge-specimen-code').textContent = v.code;
+        document.getElementById('lbl-progress').textContent =
+          `${state.progressPct.toFixed(1)} % (${(pt.load_kn / Math.max(1, model.P_ult_kn) * 100).toFixed(0)}% P_ult)`;
+        document.getElementById('lbl-rate').textContent = `${state.strainRate.toFixed(1)} mm/min`;
+        document.getElementById('lbl-lat-force').textContent =
+          state.lateralOn ? `${Math.round(model.latForce_kn)} kN` : '0 kN (OFF)';
+
+        document.getElementById('spec-summary').innerHTML = `
+          <strong>Lattice:</strong> ${v.gridN}×${v.gridN} Morton Z-Order (SwarmForm)<br />
+          <strong>Dimensions:</strong> ${v.width_mm} mm ${v.shape === 'circular' ? 'Ø' : '× ' + v.width_mm + ' mm'} | Height: ${v.height_m.toFixed(2)} m<br />
+          <strong>System:</strong> ${v.materialSummary}
+        `;
+
+        // Telemetry Cards
+        const tons = pt.load_kn * 0.112404;
+        document.getElementById('tel-load').textContent = `${Math.round(pt.load_kn).toLocaleString()} kN`;
+        document.getElementById('tel-tons').textContent =
+          `${tons.toFixed(1)} US tons | σ = ${pt.stress_mpa.toFixed(2)} MPa`;
+
+        document.getElementById('tel-strain').textContent = `${(pt.eps * 100).toFixed(2)} %`;
+        document.getElementById('tel-disp').textContent =
+          `${Math.round(pt.eps * 1e6).toLocaleString()} με | ΔL = ${pt.disp_mm.toFixed(2)} mm`;
+
+        document.getElementById('tel-mod').textContent = `${pt.E_tan_gpa.toFixed(1)} GPa`;
+        document.getElementById('tel-ei').textContent =
+          `EI_eff: ${model.EI_MN_m2.toFixed(2)} MN·m² | K_eff: ${model.K_eff.toFixed(2)}`;
+
+        const liveFoS = model.P_cr_kn / Math.max(1, pt.load_kn);
+        const fosEl = document.getElementById('tel-fos');
+        fosEl.textContent = pt.load_kn < 1 ? '∞ FoS' : `${liveFoS.toFixed(2)}× FoS`;
+        fosEl.style.color = liveFoS < 1.2 ? 'var(--rose)' : liveFoS < 2.0 ? 'var(--amber)' : 'var(--emerald)';
+        document.getElementById('tel-lat').textContent =
+          `δ_lat: ${pt.deltaLat_mm.toFixed(2)} mm | P_cr: ${Math.round(model.P_cr_kn).toLocaleString()} kN`;
+
+        // Engagement Stage & Diagnostic Badges
+        const stageBadge = document.getElementById('badge-stage');
+        const diagBadge = document.getElementById('badge-diag');
+        const diagNote = document.getElementById('tel-diag-note');
+
+        stageBadge.className = 'badge';
+        diagBadge.className = 'badge';
+
+        if (model.buckledEarly && pt.load_kn >= model.P_cr_kn * 0.95) {
+          stageBadge.classList.add('b-fail');
+          stageBadge.textContent = 'LATERAL BUCKLING INSTABILITY';
+          diagBadge.classList.add('b-fail');
+          diagBadge.textContent = 'EULER BUCKLING INSTAB.';
+          diagNote.textContent = 'Enable 3-Zone or 5-Zone 3D Morton Transition States to lock mid-span anti-nodes and restore Euler stability.';
+        } else if (state.progressPct >= 100) {
+          stageBadge.classList.add('b-fail');
+          stageBadge.textContent = 'POST-PEAK RESIDUAL TOUGHNESS';
+          diagBadge.classList.add('b-fail');
+          diagBadge.textContent = 'ULTIMATE CRUSH';
+          diagNote.textContent = 'Peak compressive limit reached; SwarmForm spiral Z-lattice retains controlled post-peak residual load capacity.';
+        } else if (pt.stage === 1) {
+          stageBadge.classList.add('b-elastic');
+          stageBadge.textContent = 'TIER 1 CORE SPINE ACTIVE';
+          diagBadge.classList.add('b-safe');
+          diagBadge.textContent = 'SAFE ELASTIC';
+          diagNote.textContent = 'Baseline axial dead load carried linearly by inner Morton Z-core.';
+        } else if (pt.stage === 2) {
+          stageBadge.classList.add('b-staged');
+          stageBadge.textContent = 'TIER 2 INTERMEDIATE Z-RING ENGAGED';
+          diagBadge.classList.add('b-safe');
+          diagBadge.textContent = 'STAGED TIER ENGAGEMENT';
+          diagNote.textContent = 'Micro-clearance gap closed; Tier 2 Z-ring ribs engaged to step up axial modulus.';
+        } else if (pt.stage === 3) {
+          stageBadge.classList.add('b-staged');
+          stageBadge.textContent = '3D MORTON TRANSITION STATES LOCKED';
+          diagBadge.classList.add('b-safe');
+          diagBadge.textContent = 'STAGED TIER ENGAGEMENT';
+          diagNote.textContent = '3D Transition States outside first polymer sleeve channeling vertical Z-stress & damping lateral bow.';
+        } else {
+          stageBadge.classList.add('b-yield');
+          stageBadge.textContent = 'TIER 3 OUTER FLANGES + CORE CONFINEMENT';
+          diagBadge.classList.add('b-yield');
+          diagBadge.textContent = 'CORE CONFINEMENT YIELD';
+          diagNote.textContent = 'All 3 Morton Z-tiers engaged at full radius of gyration approaching peak ultimate capacity.';
+        }
+
+        // Peak & Thresholds Card
+        const peakStress = (model.P_ult_kn * 1000) / model.effArea_mm2;
+        document.getElementById('tel-pult').textContent = `${Math.round(model.P_ult_kn).toLocaleString()} kN`;
+        document.getElementById('tel-stress').textContent =
+          `Peak σ_ult: ${peakStress.toFixed(2)} MPa | Residual: ${Math.round(v.residualRatio * 100)}%`;
+        document.getElementById('tel-thresholds').textContent =
+          `T1: ${Math.round(model.P_t1_kn).toLocaleString()} kN | T2: ${Math.round(model.P_t2_kn).toLocaleString()} kN | 3D-TS: ${Math.round(model.P_trans_kn).toLocaleString()} kN`;
+
+        // Update Comparative 3-Variant Table
+        const tbody = document.getElementById('comp-tbody');
+        tbody.innerHTML = ['residential', 'skyscraper', 'bridge'].map((k) => {
+          const m = state.models[k];
+          const mv = m.variant;
+          const activeCls = k === state.variant ? ' class="active-row"' : '';
+          const fosColor = m.serviceFoS >= 2.0 ? 'var(--emerald)' : m.serviceFoS >= 1.2 ? 'var(--amber)' : 'var(--rose)';
+          return `
+            <tr${activeCls}>
+              <td><strong style="color:${mv.color};">${mv.shortName}</strong></td>
+              <td>${mv.width_mm} mm × ${mv.height_m.toFixed(2)} m</td>
+              <td>${state.transMode === 'off' ? 'OFF' : state.transMode === 'standard3' ? '3-Zone Standard' : '5-Zone High-Conf.'}</td>
+              <td><strong>${Math.round(m.P_ult_kn).toLocaleString()} kN</strong></td>
+              <td>${Math.round(m.P_cr_kn).toLocaleString()} kN</td>
+              <td style="color:${fosColor};font-weight:800;">${m.serviceFoS.toFixed(2)}× FoS</td>
+              <td>${mv.E3_gpa.toFixed(1)} GPa</td>
+              <td>${m.govLimitMode}</td>
+            </tr>
+          `;
+        }).join('');
+
+        drawUtmMachine();
+        drawCurveCanvas();
+      }
+
+      // =======================================================================
+      // 7. HYDRAULIC ACTUATOR LOOP & EXPORTS
+      // =======================================================================
+      function tickUtm(ts) {
+        if (!state.playing) return;
+        const dt = Math.min(0.1, (ts - state.lastTs) / 1000);
+        state.lastTs = ts;
+
+        const speed = (state.strainRate / 12) * 18; // % progress per second
+        state.progressPct = Math.min(120, state.progressPct + dt * speed);
+        document.getElementById('inp-progress').value = state.progressPct.toFixed(1);
+
+        updateUI();
+
+        if (state.progressPct < 120) {
+          requestAnimationFrame(tickUtm);
+        } else {
+          state.playing = false;
+          document.getElementById('btn-play').classList.remove('running');
+          document.getElementById('lbl-press-status').textContent = 'ACTUATOR: TEST COMPLETE';
+          document.getElementById('lbl-press-status').style.color = 'var(--rose)';
+        }
+      }
+
+      function startPlay() {
+        if (state.progressPct >= 120) state.progressPct = 0;
+        state.playing = true;
+        state.lastTs = performance.now();
+        document.getElementById('btn-play').classList.add('running');
+        document.getElementById('lbl-press-status').textContent = 'ACTUATOR: LOADING';
+        document.getElementById('lbl-press-status').style.color = 'var(--amber)';
+        requestAnimationFrame(tickUtm);
+      }
+
+      function pausePlay() {
+        state.playing = false;
+        document.getElementById('btn-play').classList.remove('running');
+        document.getElementById('lbl-press-status').textContent = 'ACTUATOR: HOLD';
+        document.getElementById('lbl-press-status').style.color = 'var(--emerald)';
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${filename}`);
+      }
+
+      // =======================================================================
+      // 8. EVENT BINDINGS
+      // =======================================================================
+      document.querySelectorAll('.variant-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.variant = btn.dataset.variant;
+          state.transMode = VARIANTS[state.variant].defaultTrans;
+          document.getElementById('inp-trans-mode').value = state.transMode;
+          document.querySelectorAll('.variant-btn').forEach((b) =>
+            b.classList.toggle('active', b.dataset.variant === state.variant)
+          );
+          rebuildAllModels();
+          updateUI();
+        });
+      });
+
+      document.getElementById('btn-play').addEventListener('click', startPlay);
+      document.getElementById('btn-pause').addEventListener('click', pausePlay);
+
+      document.getElementById('btn-step').addEventListener('click', () => {
+        pausePlay();
+        state.progressPct = Math.min(120, state.progressPct + 2.0);
+        document.getElementById('inp-progress').value = state.progressPct.toFixed(1);
+        updateUI();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        pausePlay();
+        state.batchMode = false;
+        document.getElementById('lbl-curve-mode').textContent = 'SINGLE SPECIMEN TRACE';
+        state.progressPct = 0;
+        document.getElementById('inp-progress').value = 0;
+        updateUI();
+      });
+
+      document.getElementById('btn-batch').addEventListener('click', () => {
+        state.batchMode = !state.batchMode;
+        document.getElementById('lbl-curve-mode').textContent = state.batchMode
+          ? '3-VARIANT COMPARATIVE OVERLAY'
+          : 'SINGLE SPECIMEN TRACE';
+        document.getElementById('btn-batch').textContent = state.batchMode
+          ? 'Exit Comparative Overlay'
+          : 'Run Comparative 3-Variant Batch Test';
+        if (state.batchMode && state.progressPct < 100) {
+          state.progressPct = 100;
+          document.getElementById('inp-progress').value = 100;
+        }
+        updateUI();
+      });
+
+      document.getElementById('inp-progress').addEventListener('input', (e) => {
+        pausePlay();
+        state.progressPct = parseFloat(e.target.value);
+        updateUI();
+      });
+
+      document.getElementById('inp-rate').addEventListener('input', (e) => {
+        state.strainRate = parseFloat(e.target.value);
+        updateUI();
+      });
+
+      document.getElementById('inp-trans-mode').addEventListener('change', (e) => {
+        state.transMode = e.target.value;
+        rebuildAllModels();
+        updateUI();
+      });
+
+      document.getElementById('chk-lateral').addEventListener('change', (e) => {
+        state.lateralOn = e.target.checked;
+        rebuildAllModels();
+        updateUI();
+      });
+
+      document.getElementById('inp-lateral').addEventListener('input', (e) => {
+        state.lateralSliderPct = parseFloat(e.target.value);
+        rebuildAllModels();
+        updateUI();
+      });
+
+      document.getElementById('btn-csv').addEventListener('click', () => {
+        const m = state.models[state.variant];
+        const header = 'step,axial_strain_pct,displacement_mm,axial_load_kn,stress_mpa,tangent_modulus_gpa,lateral_bow_mm,stage\n';
+        const rows = m.curve.map((p) =>
+          `${p.idx},${(p.eps * 100).toFixed(4)},${p.disp_mm.toFixed(3)},${p.load_kn.toFixed(2)},${p.stress_mpa.toFixed(3)},${p.E_tan_gpa.toFixed(2)},${p.deltaLat_mm.toFixed(3)},${p.stage}`
+        ).join('\n');
+        downloadFile(`strongcolumn_utm_${state.variant}.csv`, header + rows, 'text/csv;charset=utf-8');
+      });
+
+      document.getElementById('btn-json').addEventListener('click', () => {
+        const summary = {};
+        for (const k of Object.keys(state.models)) {
+          const m = state.models[k];
+          summary[k] = {
+            name: m.variant.fullName,
+            grid: `${m.variant.gridN}x${m.variant.gridN}`,
+            dimensions_mm_m: `${m.variant.width_mm}mm x ${m.variant.height_m}m`,
+            transition_mode: state.transMode,
+            P_ult_kn: Math.round(m.P_ult_kn),
+            P_cr_kn: Math.round(m.P_cr_kn),
+            service_buckling_FoS: +m.serviceFoS.toFixed(2),
+            governing_limit_mode: m.govLimitMode
+          };
+        }
+        downloadFile(
+          'strongcolumn_utm_batch_report.json',
+          JSON.stringify({ lab: 'StrongColumn Compression Lab', specimens: summary }, null, 2),
+          'application/json;charset=utf-8'
+        );
+      });
+
+      window.addEventListener('resize', () => {
+        drawUtmMachine();
+        drawCurveCanvas();
+      });
+
+      // Initialize lab cleanly
+      rebuildAllModels();
+      updateUI();
+    });
+  </script>
+</body>
+</html>

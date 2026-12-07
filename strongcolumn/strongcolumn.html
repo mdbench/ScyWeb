@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrongColumn // MZMO + SwarmForm Structural Simulator</title>
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-panel: #0f1626;
+      --bg-card: #131c31;
+      --bg-inset: #0b101d;
+      --border: #1e293b;
+      --cyan: #00f0ff;
+      --purple: #a855f7;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --pink: #f472b6;
+      --text-main: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(180deg, #0d1424 0%, #090d16 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand h1 {
+      font-family: var(--font-mono);
+      font-size: clamp(1.1rem, 2vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      max-width: 720px;
+      margin-top: 3px;
+    }
+
+    .variant-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg-inset);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .variant-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .variant-btn .v-sub {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .variant-btn .v-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .variant-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .variant-btn.active {
+      background: rgba(0, 240, 255, 0.1);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.15);
+    }
+
+    .variant-btn.active .v-sub {
+      color: var(--cyan);
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      padding: 18px 24px 32px;
+      max-width: 1740px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .ctrl-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ctrl-title {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple);
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 4px;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-inset);
+      color: var(--text-main);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--bg-inset);
+      border: 1px solid #334155;
+      color: var(--text-dim);
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--purple);
+      color: #fff;
+    }
+
+    .pill-btn.active {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: var(--purple);
+      color: #fff;
+    }
+
+    .action-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--cyan);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(0, 240, 255, 0.22);
+      color: #fff;
+    }
+
+    .action-btn.purple {
+      background: rgba(168, 85, 247, 0.14);
+      border-color: rgba(168, 85, 247, 0.5);
+      color: #d8b4fe;
+    }
+
+    .action-btn.purple:hover {
+      background: rgba(168, 85, 247, 0.26);
+      color: #fff;
+    }
+
+    /* Right Content Area */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      width: fit-content;
+      margin-top: 2px;
+    }
+
+    .badge-t1 { background: rgba(0, 240, 255, 0.15); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.45); }
+    .badge-t2 { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.5); }
+    .badge-t3 { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .badge-safe { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .badge-warn { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.6); }
+
+    /* Dual Visualizations */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1180px) {
+      .viz-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      background: var(--bg-card);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Engineering Details Grid */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1020px) {
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.8rem;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: var(--bg-card);
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      gap: 10px;
+    }
+
+    .kv-row span:first-child {
+      color: var(--text-dim);
+    }
+
+    .kv-row strong {
+      font-family: var(--font-mono);
+      color: #fff;
+      text-align: right;
+    }
+
+    .note-box {
+      background: rgba(0, 240, 255, 0.05);
+      border-left: 3px solid var(--cyan);
+      padding: 9px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.77rem;
+      color: var(--text-main);
+    }
+
+    .note-box.purple {
+      background: rgba(168, 85, 247, 0.07);
+      border-left-color: var(--purple);
+    }
+
+    .export-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .export-row .action-btn {
+      flex: 1;
+      text-align: center;
+      padding: 9px 12px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 9999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>STRONGCOLUMN // MZMO + SWARMFORM SIMULATOR</h1>
+      <p>Morton Z-Order (<code>morton2D</code> / <code>morton3D</code>) staged multi-capacity structural columns with collision-free SwarmForm multi-head spiral deposition and 3D Transition State lateral stability interlocks.</p>
+    </div>
+
+    <div class="variant-bar" role="tablist" aria-label="Column Structural Variants">
+      <button type="button" class="variant-btn active" data-variant="residential">
+        <span class="v-sub">Variant A // 8×8 Monolithic</span>
+        <span class="v-name">Residential Home</span>
+      </button>
+      <button type="button" class="variant-btn" data-variant="skyscraper">
+        <span class="v-sub">Variant B // 16×16 Composite</span>
+        <span class="v-name">Skyscraper Mega-Column</span>
+      </button>
+      <button type="button" class="variant-btn" data-variant="bridge">
+        <span class="v-sub">Variant C // 16×16 Marine</span>
+        <span class="v-name">Over-Water Bridge Pier</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Control Panel -->
+    <aside class="panel">
+      <div class="panel-header">
+        <span>Simulation Controls</span>
+        <span id="badge-grid" style="color: var(--purple);">8×8 MZMO</span>
+      </div>
+
+      <!-- Geometry & Applied Load -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">1. Geometry &amp; Axial Load</div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Applied Axial Load (P)</span>
+            <span class="slider-val" id="lbl-load">45 kN</span>
+          </div>
+          <input type="range" id="inp-load" min="5" max="35000" step="5" value="45" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Column Height (L)</span>
+            <span class="slider-val" id="lbl-height">3.0 m</span>
+          </div>
+          <input type="range" id="inp-height" min="2.4" max="24.0" step="0.2" value="3.0" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Outer Diameter / Width (D)</span>
+            <span class="slider-val" id="lbl-diameter">220 mm</span>
+          </div>
+          <input type="range" id="inp-diameter" min="150" max="2400" step="10" value="220" />
+        </div>
+      </div>
+
+      <!-- 3D Morton Transitional Layer ("Transition States") -->
+      <div class="ctrl-card" style="border-color: rgba(244, 114, 182, 0.35);">
+        <div class="ctrl-title" style="color: var(--pink);">2. 3D Morton Transitional Layer</div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Transition States Mode</span>
+          </div>
+          <select id="inp-trans-mode">
+            <option value="off">Off (Decoupled 2D Z-Slices)</option>
+            <option value="standard3" selected>3-Zone Standard (Base + Mid + Top)</option>
+            <option value="high5">5-Zone High-Confinement (Bridge/Seismic)</option>
+          </select>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Vertical Z-Stress Channeling</span>
+            <span class="slider-val" id="lbl-zchannel" style="color: var(--pink);">80 %</span>
+          </div>
+          <input type="range" id="inp-zchannel" min="0" max="100" step="2" value="80" />
+        </div>
+      </div>
+
+      <!-- SwarmForm Multi-Head Fabrication -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">3. SwarmForm Multi-Head Spiral</div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Synchronized Spiral Print Heads</span>
+            <span class="slider-val" id="lbl-heads">4 Heads</span>
+          </div>
+          <div class="btn-row" id="head-btn-group">
+            <button type="button" class="pill-btn" data-heads="1">1 Head</button>
+            <button type="button" class="pill-btn active" data-heads="4">4 Heads</button>
+            <button type="button" class="pill-btn" data-heads="8">8 Heads</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="action-btn" id="btn-anim-toggle" style="flex: 1;">Pause Spiral</button>
+          <button type="button" class="action-btn purple" id="btn-anim-replay" style="flex: 1;">Replay Print</button>
+        </div>
+      </div>
+
+      <!-- Fastener & Environment -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">4. Fasteners &amp; Environment</div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Perimeter Z-Boss Fastener Size</span>
+          </div>
+          <select id="inp-screw">
+            <option value="m5">#10 (M5) Structural Screw (4.8 mm)</option>
+            <option value="m6" selected>1/4" (M6) Structural Lag (6.35 mm)</option>
+            <option value="m10">3/8" (M10) Bracket Anchor (9.5 mm)</option>
+          </select>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <span>Ambient / Service Temperature</span>
+            <span class="slider-val" id="lbl-temp">22 °C</span>
+          </div>
+          <input type="range" id="inp-temp" min="5" max="65" step="1" value="22" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Stage -->
+    <section class="stage">
+      <!-- Top 4 KPI Status Cards -->
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">Active Staged Tier</div>
+          <div class="kpi-val" id="kpi-cap">192 kN</div>
+          <div class="badge badge-t1" id="badge-tier">TIER 1 CORE ACTIVE</div>
+          <div class="kpi-sub" id="kpi-tiers-sub">W1: 72 kN | W2: 132 kN | W3: 192 kN</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Euler Buckling Stability</div>
+          <div class="kpi-val" id="kpi-fos">4.85× FoS</div>
+          <div class="badge badge-safe" id="badge-buckling">SAFE // LATERALLY LOCKED</div>
+          <div class="kpi-sub" id="kpi-pcr-sub">P_cr: 218 kN | λ: 36.4</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">100-Year Service Longevity</div>
+          <div class="kpi-val" style="color: var(--emerald);" id="kpi-life">90 Years</div>
+          <div class="kpi-sub" id="kpi-creep-sub">50-Yr Creep: 0.38% | Axial δ: 0.24 mm</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">SwarmForm Print Speedup</div>
+          <div class="kpi-val" style="color: var(--cyan);" id="kpi-time">1.3 hrs</div>
+          <div class="kpi-sub" id="kpi-speedup-sub">3.72× speedup vs 1-head (4.8 hrs)</div>
+        </div>
+      </div>
+
+      <!-- Dual Live Visualizations -->
+      <div class="viz-grid">
+        <!-- Left Canvas: 2D MZMO Cross-Section -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>2D MZMO Cross-Section &amp; SwarmForm Spiral</span>
+            <span id="lbl-spiral-pct" style="color: var(--cyan);">SPIRAL: 100%</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="cross-canvas"></canvas>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#00f0ff;"></span>Non-Plastic Core + Sleeve</div>
+            <div class="legend-item"><span class="dot" style="background:#f472b6;"></span>3D Transitional Layer (Transition States)</div>
+            <div class="legend-item"><span class="dot" style="background:#a855f7;"></span>Tier 2 Z-Ring</div>
+            <div class="legend-item"><span class="dot" style="background:#10b981;"></span>Tier 3 Flange</div>
+            <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Z-Boss Screw Cluster</div>
+          </div>
+        </div>
+
+        <!-- Right Canvas: 3D Morton Elevation & Vertical Z-Stress Profile -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>3D Morton Elevation &amp; Z-Stress Profile</span>
+            <span id="lbl-trans-zones" style="color: var(--pink);">3 TRANSITION STATES</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="elev-canvas"></canvas>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#f472b6;"></span>3D Morton Interlock Band</div>
+            <div class="legend-item"><span class="dot" style="background:#00f0ff;"></span>Vertical Z-Stress Channel</div>
+            <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span>Unbraced Buckling Mode</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 4 Engineering & Fabrication Cards -->
+      <div class="details-grid">
+        <!-- Card 1: Load-Bearing & Buckling Mechanics -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>Load-Bearing &amp; 3D Transition Physics</span>
+            <span id="lbl-variant-code" style="color: var(--purple);">VARIANT A</span>
+          </div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Material System</span>
+              <strong id="det-mat">rPET-GF30 / PA12-CF</strong>
+            </div>
+            <div class="kv-row">
+              <span>Euler Critical Buckling Load (P_cr)</span>
+              <strong id="det-pcr" style="color: var(--cyan);">218 kN</strong>
+            </div>
+            <div class="kv-row">
+              <span>Composite Flexural Rigidity (EI_eff)</span>
+              <strong id="det-ei">1.45 MN·m²</strong>
+            </div>
+            <div class="kv-row">
+              <span>Transitional Shear Transfer (GA_eff)</span>
+              <strong id="det-ga" style="color: var(--pink);">52.4 MN</strong>
+            </div>
+            <div class="kv-row">
+              <span>Slenderness Ratio (λ) &amp; Axial Deflection (δ)</span>
+              <strong id="det-slender">λ = 36.4 | δ = 0.24 mm</strong>
+            </div>
+          </div>
+          <div class="note-box purple" id="det-variant-note">
+            Positioned immediately outside the first polymer sleeve wrapping the non-plastic core, the 3D Morton Transitional Layer interlocks across vertical elevation slices only at key stress Transition States—channeling vertical Z-stress and suppressing lateral Euler buckling.
+          </div>
+        </div>
+
+        <!-- Card 2: Longevity, Creep & Environmental Durability -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>100-Year Longevity &amp; Creep Durability</span>
+            <span id="lbl-env-tag" style="color: var(--emerald);">ROT &amp; CORROSION PROOF</span>
+          </div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Projected Service Life</span>
+              <strong id="det-life" style="color: var(--emerald);">90 Years</strong>
+            </div>
+            <div class="kv-row">
+              <span>50-Year Viscoelastic Creep Strain</span>
+              <strong id="det-creep">0.38 % (Within 1.5% Limit)</strong>
+            </div>
+            <div class="kv-row">
+              <span>Saltwater / Chloride &amp; Thermal Factor</span>
+              <strong id="det-env-factor">98% Retention @ 22 °C</strong>
+            </div>
+            <div class="kv-row">
+              <span>vs. Conventional Rebar Concrete</span>
+              <strong id="det-vs-concrete" style="color: var(--cyan);">+38 Yrs (No Rebar Spalling)</strong>
+            </div>
+            <div class="kv-row">
+              <span>vs. Uniform 3D Honeycomb Infill</span>
+              <strong style="color: var(--cyan);">+215% Creep &amp; Buckling Life</strong>
+            </div>
+          </div>
+          <div class="note-box">
+            <strong>Why It Outlasts Conventional Columns:</strong> Continuous SwarmForm spiral extrusion eliminates cold-joint layer seams where moisture and fatigue cracks initiate, while non-corrosive polymer/BFRP armor prevents chloride-induced steel spalling in tidal marine environments.
+          </div>
+        </div>
+
+        <!-- Card 3: Screw & Fastener Holding Capacity -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>Screw &amp; Fastener Holding (Z-Bosses)</span>
+            <span style="color: var(--amber);">|Z - Z'| &le; 4 CLUSTERS</span>
+          </div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Selected Structural Fastener</span>
+              <strong id="det-screw-name">1/4" (M6) Structural Lag</strong>
+            </div>
+            <div class="kv-row">
+              <span>Axial Screw Pull-Out Capacity</span>
+              <strong id="det-pullout" style="color: var(--emerald);">7.40 kN / fastener</strong>
+            </div>
+            <div class="kv-row">
+              <span>Lateral Bracket Shear Capacity</span>
+              <strong id="det-shear">10.20 kN / fastener</strong>
+            </div>
+            <div class="kv-row">
+              <span>Perimeter Z-Boss Anchor Clusters</span>
+              <strong id="det-bosses" style="color: var(--amber);">8 Solid Z-Boss Channels</strong>
+            </div>
+          </div>
+          <div class="note-box">
+            <strong>Direct Screwability:</strong> Adjacent Morton Z-indices (<code>|Z - Z'| &le; 4</code>) along the outer perimeter consolidate into high-density (94% solid) SwarmForm spiral bosses with radial fiber wrap—allowing lag screws and structural brackets to bite cleanly without splitting or delamination.
+          </div>
+        </div>
+
+        <!-- Card 4: SwarmForm Fabrication & Export -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>SwarmForm Fabrication &amp; CAD Export</span>
+            <span style="color: var(--cyan);">ZERO-SEAM SPIRAL</span>
+          </div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span>Parallel Print Time &amp; Speedup</span>
+              <strong id="det-print" style="color: var(--cyan);">1.3 hrs (3.72× vs 1-Head)</strong>
+            </div>
+            <div class="kv-row">
+              <span>Continuous Path Seam Elimination</span>
+              <strong>97% Interlayer Weld Efficiency</strong>
+            </div>
+            <div class="kv-row">
+              <span>Active 3D Transition Interlock Nodes</span>
+              <strong id="det-nodes" style="color: var(--pink);">12 Nodes × 3 Elevation Bands</strong>
+            </div>
+          </div>
+          <div class="export-row">
+            <button type="button" class="action-btn" id="btn-dl-scad">Download OpenSCAD (.scad)</button>
+            <button type="button" class="action-btn purple" id="btn-dl-json">Download JSON Report</button>
+          </div>
+          <div class="note-box purple" id="det-swarm-note">
+            Disjoint Z-quadrant routing allows synchronized SwarmForm heads to extrude simultaneously without path crossings, keeping thermal interlayer bonding uniform from base to cap.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast">Exported file</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // =======================================================================
+      // 1. 2D & 3D MORTON Z-ORDER CURVE HELPERS
+      // =======================================================================
+      function part1By1(n) {
+        n &= 0x0000ffff;
+        n = (n | (n << 8)) & 0x00ff00ff;
+        n = (n | (n << 4)) & 0x0f0f0f0f;
+        n = (n | (n << 2)) & 0x33333333;
+        n = (n | (n << 1)) & 0x55555555;
+        return n;
+      }
+
+      function morton2D(x, y) {
+        return part1By1(x) | (part1By1(y) << 1);
+      }
+
+      function part1By2(n) {
+        n &= 0x000003ff;
+        n = (n ^ (n << 16)) & 0xff0000ff;
+        n = (n ^ (n << 8)) & 0x0300f00f;
+        n = (n ^ (n << 4)) & 0x030c30c3;
+        n = (n ^ (n << 2)) & 0x09249249;
+        return n;
+      }
+
+      function morton3D(x, y, z) {
+        return part1By2(x) | (part1By2(y) << 1) | (part1By2(z) << 2);
+      }
+
+      // =======================================================================
+      // 2. PRESETS, FASTENERS & MATERIAL CONSTANTS
+      // =======================================================================
+      const VARIANTS = {
+        residential: {
+          code: 'VARIANT A',
+          title: 'Residential Home (8×8 Monolithic)',
+          gridN: 8,
+          materialName: 'Monolithic rPET-GF30 / PA12-CF',
+          load_kn: 45,
+          loadMin: 5,
+          loadMax: 350,
+          loadStep: 5,
+          height_m: 3.0,
+          heightMin: 2.4,
+          heightMax: 6.0,
+          diameter_mm: 220,
+          diamMin: 140,
+          diamMax: 450,
+          heads: 4,
+          transMode: 'standard3',
+          zChannelPct: 75,
+          temp_c: 22,
+          marine: false,
+          E_poly_mpa: 9800,
+          E_core_mpa: 11800,
+          sig_poly_mpa: 92,
+          sig_core_mpa: 108,
+          shear_mpa: 48,
+          creepBase: 0.0034,
+          baseLifeYrs: 90,
+          saltRetention: 0.96,
+          kFactor: 1.0,
+          gap1_mm: 0.35,
+          gap2_mm: 0.75,
+          note: 'Variant A uses an 8×8 monolithic fiber-reinforced rPET/PA12-CF lattice. The central core carries everyday residential dead/live loads while outer Z-rings and 3-zone 3D Transition States engage during wind uplift or eccentric framing loads.'
+        },
+        skyscraper: {
+          code: 'VARIANT B',
+          title: 'Skyscraper Mega-Column (16×16 Composite)',
+          gridN: 16,
+          materialName: 'Ultem/PC-CF Z-Formwork + UHPC/Steel + TPU',
+          load_kn: 16500,
+          loadMin: 2000,
+          loadMax: 40000,
+          loadStep: 250,
+          height_m: 12.0,
+          heightMin: 4.0,
+          heightMax: 24.0,
+          diameter_mm: 1450,
+          diamMin: 600,
+          diamMax: 2400,
+          heads: 8,
+          transMode: 'standard3',
+          zChannelPct: 84,
+          temp_c: 24,
+          marine: false,
+          E_poly_mpa: 12200,
+          E_core_mpa: 56000,
+          sig_poly_mpa: 115,
+          sig_core_mpa: 180,
+          shear_mpa: 62,
+          creepBase: 0.0009,
+          baseLifeYrs: 135,
+          saltRetention: 0.97,
+          kFactor: 0.75,
+          gap1_mm: 1.15,
+          gap2_mm: 2.40,
+          note: 'Variant B extrudes a 16×16 Ultem/PC-CF stay-in-place Z-formwork around a steel-reinforced UHPC core. The 3D Transitional Layer locks the polymer shell to the UHPC core at floor-slab and mid-height inflection zones while TPU links damp seismic drift.'
+        },
+        bridge: {
+          code: 'VARIANT C',
+          title: 'Over-Water Bridge Pier (16×16 Marine)',
+          gridN: 16,
+          materialName: 'HDPE/ASA Marine Armor + BFRP + Marine Concrete',
+          load_kn: 11500,
+          loadMin: 1500,
+          loadMax: 32000,
+          loadStep: 250,
+          height_m: 14.0,
+          heightMin: 5.0,
+          heightMax: 24.0,
+          diameter_mm: 2150,
+          diamMin: 800,
+          diamMax: 2600,
+          heads: 8,
+          transMode: 'high5',
+          zChannelPct: 88,
+          temp_c: 18,
+          marine: true,
+          E_poly_mpa: 7400,
+          E_core_mpa: 42000,
+          sig_poly_mpa: 68,
+          sig_core_mpa: 128,
+          shear_mpa: 44,
+          creepBase: 0.0012,
+          baseLifeYrs: 130,
+          saltRetention: 0.995,
+          kFactor: 1.0,
+          gap1_mm: 1.25,
+          gap2_mm: 2.75,
+          note: 'Variant C wraps a Basalt-FRP & marine-concrete core in an inner polymer sleeve, flanked immediately by a 5-zone 3D Morton Transitional Layer. Vertical Z-stress channeling suppresses tall-pier Euler buckling (FoS > 2.0) while HDPE/ASA spiral armor eliminates saltwater rebar corrosion.'
+        }
+      };
+
+      const SCREWS = {
+        m5: { label: '#10 (M5) Structural Screw', d_mm: 4.8, embed_mm: 38, mult: 1.0 },
+        m6: { label: '1/4" (M6) Structural Lag', d_mm: 6.35, embed_mm: 50, mult: 1.16 },
+        m10: { label: '3/8" (M10) Bracket Anchor', d_mm: 9.5, embed_mm: 65, mult: 1.32 }
+      };
+
+      // =======================================================================
+      // 3. APPLICATION STATE
+      // =======================================================================
+      const state = {
+        variant: 'residential',
+        gridN: 8,
+        load_kn: 45,
+        height_m: 3.0,
+        diameter_mm: 220,
+        heads: 4,
+        transMode: 'standard3',
+        zChannelPct: 75,
+        screw: 'm6',
+        temp_c: 22,
+        animPlaying: true,
+        animProgress: 1.0,
+        lastTs: 0,
+        cells: [],
+        metrics: null
+      };
+
+      // =======================================================================
+      // 4. BUILD 2D/3D MORTON LATTICE CELLS
+      // =======================================================================
+      function buildLattice(N, variantKey) {
+        const cells = [];
+        const mid = (N - 1) / 2;
+        const maxR = Math.max(1, mid);
+
+        const isScrewBoss = (x, y) => {
+          if (N === 8) {
+            return (
+              ((x === 0 || x === 7) && (y === 1 || y === 6)) ||
+              ((y === 0 || y === 7) && (x === 1 || x === 6))
+            );
+          }
+          return (
+            ((x === 0 || x === 15) && (y === 2 || y === 7 || y === 8 || y === 13)) ||
+            ((y === 0 || y === 15) && (x === 2 || x === 13))
+          );
+        };
+
+        const coreCut = N === 8 ? 0.30 : 0.32;
+        const sleeveCut = N === 8 ? 0.44 : 0.42;
+        const transCut = N === 8 ? 0.62 : 0.56;
+        const tier2Cut = N === 8 ? 0.82 : 0.80;
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const z2d = morton2D(x, y);
+            const z3d = morton3D(x, y, Math.floor(N / 2));
+            const chebyshev = Math.max(Math.abs(x - mid), Math.abs(y - mid));
+            const normR = chebyshev / maxR;
+
+            let zone = 'tier3'; // 'core' | 'sleeve' | 'transitional' | 'tier2' | 'tier3'
+            let tier = 3;
+            let wallFill = variantKey === 'residential' ? 0.58 : 0.76;
+            let isTransitionNode = false;
+
+            if (normR <= coreCut) {
+              zone = 'core';
+              tier = 1;
+              wallFill = variantKey === 'residential' ? 0.76 : 0.92;
+            } else if (normR <= sleeveCut) {
+              zone = 'sleeve';
+              tier = 1;
+              wallFill = variantKey === 'residential' ? 0.70 : 0.86;
+            } else if (normR <= transCut) {
+              zone = 'transitional';
+              tier = 1;
+              wallFill = variantKey === 'residential' ? 0.68 : 0.84;
+              const onCardinal = Math.abs(x - mid) <= 0.6 || Math.abs(y - mid) <= 0.6;
+              const onDiag = Math.abs(Math.abs(x - mid) - Math.abs(y - mid)) <= 0.55;
+              isTransitionNode = onCardinal || onDiag;
+            } else if (normR <= tier2Cut) {
+              zone = 'tier2';
+              tier = 2;
+              wallFill = variantKey === 'residential' ? 0.50 : 0.68;
+            }
+
+            const boss = isScrewBoss(x, y);
+            if (boss) {
+              wallFill = 0.94;
+            }
+
+            const qx = x < N / 2 ? 0 : 1;
+            const qy = y < N / 2 ? 0 : 1;
+            const quadrant = qy * 2 + qx;
+
+            cells.push({
+              x,
+              y,
+              z2d,
+              z3d,
+              zone,
+              tier,
+              wallFill,
+              isTransitionNode,
+              isBoss: boss,
+              quadrant
+            });
+          }
+        }
+
+        cells.sort((a, b) => a.z2d - b.z2d);
+        return cells;
+      }
+
+      // =======================================================================
+      // 5. STRUCTURAL PHYSICS, BUCKLING, LONGEVITY & FASTENER ENGINE
+      // =======================================================================
+      function computePhysics() {
+        const v = VARIANTS[state.variant];
+        const screwSpec = SCREWS[state.screw];
+        const N = state.gridN;
+        const D_mm = state.diameter_mm;
+        const L_mm = state.height_m * 1000;
+        const pitch_mm = D_mm / N;
+        const cellArea_mm2 = pitch_mm * pitch_mm;
+
+        const tempExcess = Math.max(0, state.temp_c - 22);
+        const thermalFactor = Math.max(0.62, 1 - tempExcess * 0.0055);
+
+        const E_poly = v.E_poly_mpa * thermalFactor;
+        const E_core = v.E_core_mpa * (v.marine ? 0.98 : thermalFactor);
+        const sig_poly = v.sig_poly_mpa * thermalFactor;
+        const sig_core = v.sig_core_mpa * thermalFactor;
+
+        const transActive = state.transMode !== 'off';
+        const zoneCount = state.transMode === 'high5' ? 5 : state.transMode === 'standard3' ? 3 : 0;
+        const zChan = transActive ? state.zChannelPct / 100 : 0;
+
+        let A1 = 0, A2 = 0, A3 = 0, A_trans = 0;
+        let I1 = 0, I2 = 0, I3 = 0;
+        let bossCount = 0;
+        let transNodes = 0;
+
+        const mid = (N - 1) / 2;
+        const modRatio = E_core / Math.max(1, E_poly);
+
+        for (const c of state.cells) {
+          if (c.isBoss) bossCount++;
+          if (c.isTransitionNode) transNodes++;
+
+          const effA = cellArea_mm2 * c.wallFill;
+          const dx = (c.x - mid) * pitch_mm;
+          const dy = (c.y - mid) * pitch_mm;
+          const d2 = (dx * dx + dy * dy) / 2;
+          const localI = (effA * pitch_mm * pitch_mm) / 12 + effA * d2;
+
+          if (c.zone === 'core') {
+            A1 += effA;
+            I1 += localI * modRatio;
+          } else if (c.zone === 'sleeve') {
+            A1 += effA;
+            I1 += localI * (1 + 0.35 * (modRatio - 1));
+          } else if (c.zone === 'transitional') {
+            A1 += effA;
+            A_trans += effA;
+            // 3D Morton Z-interlock couples the transitional ring to the composite core
+            const transBoost = transActive
+              ? 1.0 + zChan * (zoneCount === 5 ? 1.85 : 1.25) * (c.isTransitionNode ? 1.3 : 0.8)
+              : 0.55;
+            I1 += localI * transBoost;
+          } else if (c.zone === 'tier2') {
+            A2 += effA;
+            I2 += localI;
+          } else {
+            A3 += effA;
+            I3 += localI;
+          }
+        }
+
+        // Staged axial stiffness (kN/mm)
+        const k1 = (E_core * A1) / (L_mm * 1000);
+        const k2 = (E_poly * A2) / (L_mm * 1000);
+        const k3 = (E_poly * A3) / (L_mm * 1000);
+
+        const spiralBoost = 1.15;
+        const P_ult1 = (A1 * sig_core * 0.74 * spiralBoost) / 1000;
+        const P_ult2 = P_ult1 + (A2 * sig_poly * 0.80 * spiralBoost) / 1000;
+        const P_ult3 = P_ult2 + (A3 * sig_poly * 0.86 * spiralBoost) / 1000;
+
+        const W1_cap = Math.min(P_ult1 * 0.85, Math.max(k1 * v.gap1_mm, P_ult1 * 0.42));
+        const W2_cap = Math.min(P_ult2 * 0.90, Math.max(W1_cap + (k1 + k2) * (v.gap2_mm - v.gap1_mm), P_ult2 * 0.72));
+        const W3_cap = P_ult3;
+
+        const P = state.load_kn;
+        let activeTier = 1;
+        let delta_mm = 0;
+
+        if (P <= W1_cap) {
+          activeTier = 1;
+          delta_mm = P / Math.max(0.001, k1);
+        } else if (P <= W2_cap) {
+          activeTier = 2;
+          const d0 = W1_cap / Math.max(0.001, k1);
+          delta_mm = d0 + (P - W1_cap) / Math.max(0.001, k1 + k2);
+        } else {
+          activeTier = 3;
+          const d0 = W1_cap / Math.max(0.001, k1);
+          const d1 = d0 + (W2_cap - W1_cap) / Math.max(0.001, k1 + k2);
+          delta_mm = d1 + (P - W2_cap) / Math.max(0.001, k1 + k2 + k3);
+        }
+
+        // Composite Bending Rigidity EI_eff & Transitional Shear Transfer GA_eff
+        const outerMobilize = transActive ? (zoneCount === 5 ? 0.96 : 0.78) * zChan : 0.18;
+        const I_active = I1 + I2 * Math.max(activeTier >= 2 ? 1.0 : outerMobilize)
+                            + I3 * Math.max(activeTier >= 3 ? 1.0 : outerMobilize * 0.90);
+        const A_active = A1 + (activeTier >= 2 ? A2 : A2 * 0.4) + (activeTier >= 3 ? A3 : A3 * 0.3);
+
+        const EI_N_mm2 = E_poly * I_active;
+        const EI_MN_m2 = EI_N_mm2 / 1e12;
+
+        const G_poly = E_poly / 2.72;
+        const shearMult = transActive ? (1.0 + zChan * (zoneCount === 5 ? 2.8 : 1.8)) : 0.40;
+        const GA_MN = (G_poly * (A_trans + A2 * 0.45) * shearMult) / 1e6;
+
+        // Effective Buckling Length Factor K_eff reduced by 3D Transition State anti-node locks
+        const kSuppress = transActive ? 1.0 - zChan * (zoneCount === 5 ? 0.36 : 0.22) : 1.0;
+        const K_eff = +(v.kFactor * kSuppress).toFixed(2);
+        const Le_mm = K_eff * L_mm;
+
+        // Timoshenko-corrected Euler Critical Buckling Load P_cr
+        const P_euler_kn = (Math.PI * Math.PI * EI_N_mm2) / (Le_mm * Le_mm * 1000);
+        const GA_kn = GA_MN * 1000;
+        const P_cr_kn = P_euler_kn / (1 + P_euler_kn / Math.max(10, GA_kn));
+
+        const r_mm = Math.sqrt(I_active / Math.max(1, A_active));
+        const slenderness = Le_mm / Math.max(1, r_mm);
+
+        const govCap = Math.min(W3_cap, P_cr_kn);
+        const fos = govCap / Math.max(0.1, P);
+
+        // Longevity & 50-Year Creep
+        const stressRatio = Math.min(1.2, (P * 0.55) / Math.max(1, govCap));
+        const creep50Pct = +(v.creepBase * 100 * (0.65 + 2.2 * stressRatio) * (1 + tempExcess / 42)).toFixed(2);
+        const marineDrop = v.marine ? (1 - v.saltRetention) * 20 : 0;
+        const lifeYrs = Math.max(22, Math.round(v.baseLifeYrs - marineDrop - tempExcess * 0.4 - Math.max(0, stressRatio - 0.35) * 28));
+        const envRetentionPct = Math.max(72, Math.round(v.saltRetention * thermalFactor * 100));
+
+        // Screw Pull-Out & Shear in Z-Boss Clusters
+        const shearEff = v.shear_mpa * thermalFactor;
+        const pullOut_kn = +((Math.PI * screwSpec.d_mm * screwSpec.embed_mm * shearEff * 0.62 * screwSpec.mult) / 1000).toFixed(2);
+        const lateralShear_kn = +(pullOut_kn * 1.38).toFixed(2);
+
+        // SwarmForm Print Speedup
+        const vol_cm3 = ((A1 + A2 + A3) * L_mm) / 1000;
+        const rate_cm3_hr = state.variant === 'residential' ? 190 : 1750;
+        const singleHrs = vol_cm3 / rate_cm3_hr;
+        const eff = state.heads === 1 ? 1.0 : state.heads === 4 ? 0.93 : 0.87;
+        const speedup = +(state.heads * eff).toFixed(2);
+        const swarmHrs = +(singleHrs / speedup).toFixed(1);
+
+        return {
+          W1_cap: Math.round(W1_cap),
+          W2_cap: Math.round(W2_cap),
+          W3_cap: Math.round(W3_cap),
+          P_cr_kn: Math.round(P_cr_kn),
+          govCap: Math.round(govCap),
+          fos: +fos.toFixed(2),
+          activeTier,
+          delta_mm: +delta_mm.toFixed(2),
+          EI_MN_m2: +EI_MN_m2.toFixed(2),
+          GA_MN: +GA_MN.toFixed(1),
+          K_eff,
+          slenderness: +slenderness.toFixed(1),
+          transActive,
+          zoneCount,
+          transNodes,
+          lifeYrs,
+          creep50Pct,
+          envRetentionPct,
+          pullOut_kn,
+          lateralShear_kn,
+          bossCount,
+          singleHrs: +singleHrs.toFixed(1),
+          swarmHrs,
+          speedup
+        };
+      }
+
+      // =======================================================================
+      // 6. DEFENSIVE CANVAS RESIZE & DUAL RENDERERS
+      // =======================================================================
+      const crossCanvas = document.getElementById('cross-canvas');
+      const elevCanvas = document.getElementById('elev-canvas');
+
+      function fitCanvas(canvas, fallbackW, fallbackH) {
+        if (!canvas) return null;
+        const parent = canvas.parentElement;
+        const rect = parent ? parent.getBoundingClientRect() : { width: fallbackW, height: fallbackH };
+        const cssW = rect.width > 20 ? rect.width : fallbackW;
+        const cssH = rect.height > 20 ? rect.height : fallbackH;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.floor(cssW * dpr);
+        const h = Math.floor(cssH * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { ctx: canvas.getContext('2d'), w, h, dpr };
+      }
+
+      function drawCrossSection() {
+        const fit = fitCanvas(crossCanvas, 460, 410);
+        if (!fit || !fit.ctx) return;
+        const { ctx, w, h, dpr } = fit;
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = 28 * dpr;
+        const size = Math.min(w, h) - pad * 2;
+        const ox = (w - size) / 2;
+        const oy = (h - size) / 2;
+        const N = state.gridN;
+        const cellSz = size / N;
+        const m = state.metrics;
+
+        // Outer frame
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeRect(ox - 4 * dpr, oy - 4 * dpr, size + 8 * dpr, size + 8 * dpr);
+
+        const buckets = [[], [], [], []];
+        for (const c of state.cells) buckets[c.quadrant].push(c);
+
+        const perQuad = buckets[0].length;
+        const visPerQuad = Math.max(1, Math.ceil(perQuad * state.animProgress));
+        const nozzles = [];
+
+        for (let q = 0; q < 4; q++) {
+          const b = buckets[q];
+          for (let i = 0; i < b.length; i++) {
+            const c = b[i];
+            const cx = ox + c.x * cellSz;
+            const cy = oy + c.y * cellSz;
+
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+            ctx.lineWidth = 1 * dpr;
+            ctx.strokeRect(cx, cy, cellSz, cellSz);
+
+            if (i >= visPerQuad) continue;
+
+            let fill = 'rgba(0, 240, 255, 0.28)';
+            let stroke = '#00f0ff';
+
+            if (c.zone === 'core') {
+              fill = 'rgba(0, 240, 255, 0.34)';
+              stroke = '#00f0ff';
+            } else if (c.zone === 'sleeve') {
+              fill = 'rgba(16, 185, 129, 0.28)';
+              stroke = '#10b981';
+            } else if (c.zone === 'transitional') {
+              const on = state.transMode !== 'off';
+              fill = on ? 'rgba(244, 114, 182, 0.30)' : 'rgba(244, 114, 182, 0.10)';
+              stroke = on ? '#f472b6' : '#831843';
+            } else if (c.zone === 'tier2') {
+              fill = m && m.activeTier >= 2 ? 'rgba(168, 85, 247, 0.34)' : 'rgba(168, 85, 247, 0.15)';
+              stroke = '#a855f7';
+            } else {
+              fill = m && m.activeTier >= 3 ? 'rgba(16, 185, 129, 0.36)' : 'rgba(16, 185, 129, 0.14)';
+              stroke = '#10b981';
+            }
+
+            const inset = cellSz * (1 - c.wallFill) * 0.42;
+            ctx.fillStyle = fill;
+            ctx.fillRect(cx + inset, cy + inset, cellSz - inset * 2, cellSz - inset * 2);
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1.3 * dpr;
+            ctx.strokeRect(cx + inset, cy + inset, cellSz - inset * 2, cellSz - inset * 2);
+
+            if (!c.isBoss && c.zone !== 'core') {
+              const hole = cellSz * 0.32;
+              ctx.fillStyle = '#090d16';
+              ctx.fillRect(cx + hole, cy + hole, cellSz - hole * 2, cellSz - hole * 2);
+            }
+
+            // 3D Transition State Interlock Node marker
+            if (state.transMode !== 'off' && c.isTransitionNode) {
+              ctx.fillStyle = 'rgba(244, 114, 182, 0.65)';
+              ctx.strokeStyle = '#fdf2f8';
+              ctx.lineWidth = 1.2 * dpr;
+              ctx.beginPath();
+              ctx.arc(cx + cellSz / 2, cy + cellSz / 2, cellSz * 0.21, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+
+            // Z-Boss Screw Anchor marker
+            if (c.isBoss) {
+              ctx.fillStyle = 'rgba(245, 158, 11, 0.32)';
+              ctx.fillRect(cx + 2 * dpr, cy + 2 * dpr, cellSz - 4 * dpr, cellSz - 4 * dpr);
+              ctx.strokeStyle = '#f59e0b';
+              ctx.lineWidth = 1.5 * dpr;
+              ctx.beginPath();
+              ctx.arc(cx + cellSz / 2, cy + cellSz / 2, cellSz * 0.24, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            if (state.animProgress < 1.0 && i === visPerQuad - 1) {
+              nozzles.push({ x: cx + cellSz / 2, y: cy + cellSz / 2 });
+            }
+          }
+        }
+
+        // Morton Z-Curve Path Overlay
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.30)';
+        ctx.lineWidth = (N === 8 ? 1.4 : 0.9) * dpr;
+        ctx.beginPath();
+        const maxDraw = Math.ceil(state.cells.length * state.animProgress);
+        for (let i = 0; i < maxDraw; i++) {
+          const c = state.cells[i];
+          const px = ox + (c.x + 0.5) * cellSz;
+          const py = oy + (c.y + 0.5) * cellSz;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Active SwarmForm Spiral Print Heads
+        if (nozzles.length > 0) {
+          const count = Math.min(state.heads, 4);
+          for (let idx = 0; idx < count; idx++) {
+            const nz = nozzles[idx % nozzles.length];
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = '#00f0ff';
+            ctx.shadowBlur = 10 * dpr;
+            ctx.beginPath();
+            ctx.arc(nz.x, nz.y, 4.5 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#00f0ff';
+            ctx.font = `700 ${10 * dpr}px monospace`;
+            ctx.fillText(`H${idx + 1}`, nz.x + 6 * dpr, nz.y - 5 * dpr);
+            ctx.restore();
+          }
+        }
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 ${10 * dpr}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`CROSS-SECTION D = ${state.diameter_mm} mm (${N}×${N} MZMO)`, ox + size / 2, oy - 10 * dpr);
+      }
+
+      function drawElevationProfile() {
+        const fit = fitCanvas(elevCanvas, 420, 410);
+        if (!fit || !fit.ctx) return;
+        const { ctx, w, h, dpr } = fit;
+        ctx.clearRect(0, 0, w, h);
+
+        const m = state.metrics;
+        const padT = 28 * dpr;
+        const padB = 26 * dpr;
+        const colH = h - padT - padB;
+        const colW = Math.min(w * 0.48, colH * 0.52);
+        const cx = w * 0.44;
+        const leftX = cx - colW / 2;
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 ${10 * dpr}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`3D ELEVATION L = ${state.height_m.toFixed(1)} m`, cx, padT - 10 * dpr);
+
+        const coreHW = colW * 0.16;
+        const sleeveHW = colW * 0.23;
+        const transHW = colW * 0.35;
+        const outerHW = colW * 0.50;
+
+        // Lateral Euler buckling deflection curve (suppressed by Transition States)
+        const loadRatio = m ? Math.min(1.0, state.load_kn / Math.max(1, m.P_cr_kn)) : 0.25;
+        const suppress = state.transMode === 'high5' ? 0.16 : state.transMode === 'standard3' ? 0.34 : 1.0;
+        const maxSway = colW * 0.15 * loadRatio * suppress;
+        const unbracedSway = colW * 0.16 * loadRatio;
+
+        const bands = state.transMode === 'high5'
+          ? [
+              { z0: 0.0, z1: 0.11, name: 'TS-1 BASE SHEAR' },
+              { z0: 0.23, z1: 0.31, name: 'TS-2 QTR LOCK' },
+              { z0: 0.44, z1: 0.56, name: 'TS-3 ANTI-NODE' },
+              { z0: 0.69, z1: 0.77, name: 'TS-4 QTR LOCK' },
+              { z0: 0.89, z1: 1.0, name: 'TS-5 CAP TRANSFER' }
+            ]
+          : state.transMode === 'standard3'
+          ? [
+              { z0: 0.0, z1: 0.14, name: 'TS-1 BASE SHEAR' },
+              { z0: 0.43, z1: 0.57, name: 'TS-2 MID ANTI-NODE' },
+              { z0: 0.86, z1: 1.0, name: 'TS-3 TOP CAP' }
+            ]
+          : [];
+
+        const slices = 36;
+        for (let i = 0; i < slices; i++) {
+          const t0 = i / slices;
+          const t1 = (i + 1) / slices;
+          const tMid = (t0 + t1) / 2;
+          const yTop = padT + (1 - t1) * colH;
+          const sliceH = colH / slices + 0.6;
+          const sway = Math.sin(Math.PI * tMid) * maxSway;
+          const scx = cx + sway;
+
+          const inBand = bands.some((b) => tMid >= b.z0 && tMid <= b.z1);
+
+          // Outer Z-rings
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.16)';
+          ctx.fillRect(scx - outerHW, yTop, outerHW * 2, sliceH);
+
+          // 3D Transitional Layer
+          ctx.fillStyle = inBand ? 'rgba(244, 114, 182, 0.52)' : 'rgba(244, 114, 182, 0.15)';
+          ctx.fillRect(scx - transHW, yTop, transHW * 2, sliceH);
+
+          // First Polymer Confinement Sleeve
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.32)';
+          ctx.fillRect(scx - sleeveHW, yTop, sleeveHW * 2, sliceH);
+
+          // Inner Non-Plastic Core
+          ctx.fillStyle = 'rgba(0, 240, 255, 0.42)';
+          ctx.fillRect(scx - coreHW, yTop, coreHW * 2, sliceH);
+
+          // 3D Morton Z-Interlock stitching inside Transition States
+          if (inBand) {
+            ctx.strokeStyle = '#fdf2f8';
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(scx - sleeveHW, yTop + sliceH);
+            ctx.lineTo(scx - transHW, yTop + sliceH * 0.5);
+            ctx.lineTo(scx - sleeveHW, yTop);
+            ctx.moveTo(scx + sleeveHW, yTop + sliceH);
+            ctx.lineTo(scx + transHW, yTop + sliceH * 0.5);
+            ctx.lineTo(scx + sleeveHW, yTop);
+            ctx.stroke();
+          }
+        }
+
+        // Unbraced Buckling Reference Curve (dashed rose)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+        ctx.setLineDash([4 * dpr, 4 * dpr]);
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath();
+        for (let i = 0; i <= slices; i++) {
+          const t = i / slices;
+          const py = padT + (1 - t) * colH;
+          const px = cx + Math.sin(Math.PI * t) * unbracedSway + outerHW;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Vertical Z-Stress Flow Lines inside Transitional Layer
+        ctx.save();
+        ctx.strokeStyle = state.transMode !== 'off' ? '#00f0ff' : 'rgba(148, 163, 184, 0.35)';
+        ctx.setLineDash([5 * dpr, 3 * dpr]);
+        ctx.lineWidth = 1.5 * dpr;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          for (let i = 0; i <= slices; i++) {
+            const t = i / slices;
+            const py = padT + (1 - t) * colH;
+            const sway = Math.sin(Math.PI * t) * maxSway;
+            const px = cx + sway + side * ((sleeveHW + transHW) / 2);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Transition State Labels
+        ctx.font = `700 ${8.5 * dpr}px monospace`;
+        ctx.textAlign = 'left';
+        for (const b of bands) {
+          const tMid = (b.z0 + b.z1) / 2;
+          const py = padT + (1 - tMid) * colH;
+          const sway = Math.sin(Math.PI * tMid) * maxSway;
+          ctx.fillStyle = '#f9a8d4';
+          ctx.fillText(b.name, cx + sway + outerHW + 6 * dpr, py + 3 * dpr);
+        }
+
+        // Top & Base Bearing Caps
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(leftX - 6 * dpr, padT - 5 * dpr, colW + 12 * dpr, 5 * dpr);
+        ctx.fillRect(leftX - 6 * dpr, padT + colH, colW + 12 * dpr, 6 * dpr);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 ${9 * dpr}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          state.transMode === 'off' ? '3D Transition Interlocks: OFF' : `Vertical Z-Stress Channeling: ${state.zChannelPct}%`,
+          cx,
+          h - 8 * dpr
+        );
+      }
+
+      // =======================================================================
+      // 7. UI SYNC & EXPORT
+      // =======================================================================
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${filename}`);
+      }
+
+      function buildOpenScad() {
+        const m = state.metrics;
+        const v = VARIANTS[state.variant];
+        const zSlices = state.transMode === 'high5' ? 16 : state.transMode === 'standard3' ? 12 : 4;
+        return `// StrongColumn // MZMO + SwarmForm Parametric Column
+// Variant: ${v.title} (${v.code})
+// Transition Mode: ${state.transMode} (${state.zChannelPct}% Z-Stress Channeling)
+// P_cr: ${m ? m.P_cr_kn : 0} kN | FoS: ${m ? m.fos : 0}x
+
+grid_n = ${state.gridN};
+z_slices = ${zSlices};
+outer_d = ${state.diameter_mm};
+height_h = ${Math.round(state.height_m * 1000)};
+pitch = outer_d / grid_n;
+slice_h = height_h / z_slices;
+
+module mzmo_cell(gx, gy, gz) {
+  mid = (grid_n - 1) / 2;
+  norm_r = max(abs(gx - mid), abs(gy - mid)) / mid;
+  fill = (norm_r <= 0.44) ? 0.88 : ((norm_r <= 0.62) ? 0.84 : 0.64);
+  translate([(gx - mid) * pitch, (gy - mid) * pitch, (gz + 0.5) * slice_h])
+    cube([pitch * fill, pitch * fill, slice_h], center = true);
+}
+
+for (gz = [0 : z_slices - 1])
+  for (gy = [0 : grid_n - 1])
+    for (gx = [0 : grid_n - 1])
+      mzmo_cell(gx, gy, gz);
+`;
+      }
+
+      function updateSimulation() {
+        state.cells = buildLattice(state.gridN, state.variant);
+        state.metrics = computePhysics();
+        const m = state.metrics;
+        const v = VARIANTS[state.variant];
+
+        // Control labels
+        document.getElementById('badge-grid').textContent = `${state.gridN}×${state.gridN} 3D-MZMO`;
+        document.getElementById('lbl-load').textContent = `${state.load_kn.toLocaleString()} kN`;
+        document.getElementById('lbl-height').textContent = `${state.height_m.toFixed(1)} m`;
+        document.getElementById('lbl-diameter').textContent = `${state.diameter_mm} mm`;
+        document.getElementById('lbl-zchannel').textContent = `${state.zChannelPct} %`;
+        document.getElementById('lbl-heads').textContent = `${state.heads} Head${state.heads > 1 ? 's' : ''}`;
+        document.getElementById('lbl-temp').textContent = `${state.temp_c} °C`;
+        document.getElementById('lbl-trans-zones').textContent =
+          m.zoneCount > 0 ? `${m.zoneCount} TRANSITION STATES` : 'TRANSITION OFF';
+
+        // KPI Cards
+        document.getElementById('kpi-cap').textContent = `${m.govCap.toLocaleString()} kN`;
+        document.getElementById('kpi-tiers-sub').textContent =
+          `W1: ${m.W1_cap.toLocaleString()} | W2: ${m.W2_cap.toLocaleString()} | W3: ${m.W3_cap.toLocaleString()} kN`;
+
+        const tierBadge = document.getElementById('badge-tier');
+        tierBadge.className = 'badge';
+        if (m.activeTier === 1) {
+          tierBadge.classList.add('badge-t1');
+          tierBadge.textContent = 'TIER 1 CORE ACTIVE';
+        } else if (m.activeTier === 2) {
+          tierBadge.classList.add('badge-t2');
+          tierBadge.textContent = 'TIER 2 Z-RING ENGAGED';
+        } else {
+          tierBadge.classList.add('badge-t3');
+          tierBadge.textContent = 'TIER 3 FULL FLANGE LOCKED';
+        }
+
+        const fosEl = document.getElementById('kpi-fos');
+        fosEl.textContent = `${m.fos.toFixed(2)}× FoS`;
+        fosEl.style.color = m.fos < 1.5 ? 'var(--rose)' : m.fos < 2.0 ? 'var(--amber)' : '#fff';
+
+        const bBadge = document.getElementById('badge-buckling');
+        bBadge.className = 'badge';
+        if (m.fos >= 2.0) {
+          bBadge.classList.add('badge-safe');
+          bBadge.textContent = 'SAFE // LATERALLY LOCKED';
+        } else if (m.fos >= 1.0) {
+          bBadge.classList.add('badge-warn');
+          bBadge.textContent = 'MARGINAL // BOOST Z-CHANNEL';
+        } else {
+          bBadge.classList.add('badge-warn');
+          bBadge.textContent = 'BUCKLING WARNING';
+        }
+
+        document.getElementById('kpi-pcr-sub').textContent =
+          `P_cr: ${m.P_cr_kn.toLocaleString()} kN | K_eff: ${m.K_eff} | λ: ${m.slenderness}`;
+
+        document.getElementById('kpi-life').textContent = `${m.lifeYrs} Years`;
+        document.getElementById('kpi-creep-sub').textContent =
+          `50-Yr Creep: ${m.creep50Pct}% | Axial δ: ${m.delta_mm} mm`;
+
+        document.getElementById('kpi-time').textContent = `${m.swarmHrs} hrs`;
+        document.getElementById('kpi-speedup-sub').textContent =
+          `${m.speedup}× speedup vs 1-head (${m.singleHrs} hrs)`;
+
+        // Detailed Cards
+        document.getElementById('lbl-variant-code').textContent = v.code;
+        document.getElementById('det-mat').textContent = v.materialName;
+        document.getElementById('det-pcr').textContent = `${m.P_cr_kn.toLocaleString()} kN`;
+        document.getElementById('det-ei').textContent = `${m.EI_MN_m2} MN·m²`;
+        document.getElementById('det-ga').textContent = `${m.GA_MN} MN`;
+        document.getElementById('det-slender').textContent = `λ = ${m.slenderness} | δ = ${m.delta_mm} mm`;
+        document.getElementById('det-variant-note').textContent = v.note;
+
+        document.getElementById('lbl-env-tag').textContent = v.marine ? 'MARINE CHLORIDE SHIELD' : 'ROT & CREEP RESISTANT';
+        document.getElementById('det-life').textContent = `${m.lifeYrs} Years`;
+        document.getElementById('det-creep').textContent = `${m.creep50Pct} % (50-Yr Sustained)`;
+        document.getElementById('det-env-factor').textContent = `${m.envRetentionPct}% Retention @ ${state.temp_c} °C`;
+        document.getElementById('det-vs-concrete').textContent = v.marine
+          ? '+55 Yrs (Zero Rebar Spalling)'
+          : '+35 Yrs (No Moisture Rot/Corrosion)';
+
+        document.getElementById('det-screw-name').textContent = SCREWS[state.screw].label;
+        document.getElementById('det-pullout').textContent = `${m.pullOut_kn} kN / fastener`;
+        document.getElementById('det-shear').textContent = `${m.lateralShear_kn} kN / fastener`;
+        document.getElementById('det-bosses').textContent = `${m.bossCount} Solid Z-Boss Channels`;
+
+        document.getElementById('det-print').textContent = `${m.swarmHrs} hrs (${m.speedup}× vs 1-Head)`;
+        document.getElementById('det-nodes').textContent = `${m.transNodes} Nodes × ${m.zoneCount} Elevation Bands`;
+
+        drawCrossSection();
+        drawElevationProfile();
+      }
+
+      function applyVariant(key) {
+        const v = VARIANTS[key];
+        if (!v) return;
+
+        state.variant = key;
+        state.gridN = v.gridN;
+        state.load_kn = v.load_kn;
+        state.height_m = v.height_m;
+        state.diameter_mm = v.diameter_mm;
+        state.heads = v.heads;
+        state.transMode = v.transMode;
+        state.zChannelPct = v.zChannelPct;
+        state.temp_c = v.temp_c;
+
+        const inpLoad = document.getElementById('inp-load');
+        inpLoad.min = v.loadMin;
+        inpLoad.max = v.loadMax;
+        inpLoad.step = v.loadStep;
+        inpLoad.value = v.load_kn;
+
+        const inpHeight = document.getElementById('inp-height');
+        inpHeight.min = v.heightMin;
+        inpHeight.max = v.heightMax;
+        inpHeight.value = v.height_m;
+
+        const inpDiam = document.getElementById('inp-diameter');
+        inpDiam.min = v.diamMin;
+        inpDiam.max = v.diamMax;
+        inpDiam.value = v.diameter_mm;
+
+        document.getElementById('inp-trans-mode').value = v.transMode;
+        document.getElementById('inp-zchannel').value = v.zChannelPct;
+        document.getElementById('inp-temp').value = v.temp_c;
+
+        document.querySelectorAll('.variant-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.variant === key);
+        });
+
+        document.querySelectorAll('#head-btn-group .pill-btn').forEach((btn) => {
+          btn.classList.toggle('active', parseInt(btn.dataset.heads, 10) === v.heads);
+        });
+
+        startAnimation();
+        updateSimulation();
+      }
+
+      // =======================================================================
+      // 8. SWARMFORM SPIRAL ANIMATION LOOP
+      // =======================================================================
+      function startAnimation() {
+        state.animProgress = 0.02;
+        state.animPlaying = true;
+        state.lastTs = performance.now();
+        document.getElementById('btn-anim-toggle').textContent = 'Pause Spiral';
+        requestAnimationFrame(tickAnimation);
+      }
+
+      function tickAnimation(ts) {
+        if (!state.animPlaying) return;
+        const dt = Math.min(0.1, (ts - state.lastTs) / 1000);
+        state.lastTs = ts;
+
+        const speed = 0.35 + Math.log2(state.heads + 1) * 0.16;
+        state.animProgress = Math.min(1.0, state.animProgress + dt * speed);
+        document.getElementById('lbl-spiral-pct').textContent =
+          `SPIRAL: ${Math.round(state.animProgress * 100)}%`;
+
+        drawCrossSection();
+
+        if (state.animProgress < 1.0) {
+          requestAnimationFrame(tickAnimation);
+        } else {
+          state.animPlaying = false;
+          document.getElementById('btn-anim-toggle').textContent = 'Play Spiral';
+        }
+      }
+
+      // =======================================================================
+      // 9. EVENT LISTENERS
+      // =======================================================================
+      document.querySelectorAll('.variant-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyVariant(btn.dataset.variant));
+      });
+
+      document.getElementById('inp-load').addEventListener('input', (e) => {
+        state.load_kn = parseFloat(e.target.value);
+        updateSimulation();
+      });
+
+      document.getElementById('inp-height').addEventListener('input', (e) => {
+        state.height_m = parseFloat(e.target.value);
+        updateSimulation();
+      });
+
+      document.getElementById('inp-diameter').addEventListener('input', (e) => {
+        state.diameter_mm = parseInt(e.target.value, 10);
+        updateSimulation();
+      });
+
+      document.getElementById('inp-trans-mode').addEventListener('change', (e) => {
+        state.transMode = e.target.value;
+        updateSimulation();
+      });
+
+      document.getElementById('inp-zchannel').addEventListener('input', (e) => {
+        state.zChannelPct = parseInt(e.target.value, 10);
+        updateSimulation();
+      });
+
+      document.querySelectorAll('#head-btn-group .pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.heads = parseInt(btn.dataset.heads, 10);
+          document.querySelectorAll('#head-btn-group .pill-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          updateSimulation();
+        });
+      });
+
+      document.getElementById('btn-anim-toggle').addEventListener('click', () => {
+        if (state.animPlaying) {
+          state.animPlaying = false;
+          document.getElementById('btn-anim-toggle').textContent = 'Play Spiral';
+        } else {
+          if (state.animProgress >= 1.0) state.animProgress = 0.02;
+          state.animPlaying = true;
+          state.lastTs = performance.now();
+          document.getElementById('btn-anim-toggle').textContent = 'Pause Spiral';
+          requestAnimationFrame(tickAnimation);
+        }
+      });
+
+      document.getElementById('btn-anim-replay').addEventListener('click', startAnimation);
+
+      document.getElementById('inp-screw').addEventListener('change', (e) => {
+        state.screw = e.target.value;
+        updateSimulation();
+      });
+
+      document.getElementById('inp-temp').addEventListener('input', (e) => {
+        state.temp_c = parseInt(e.target.value, 10);
+        updateSimulation();
+      });
+
+      document.getElementById('btn-dl-scad').addEventListener('click', () => {
+        downloadFile(`strongcolumn_${state.variant}_${state.gridN}x${state.gridN}.scad`, buildOpenScad(), 'text/plain;charset=utf-8');
+      });
+
+      document.getElementById('btn-dl-json').addEventListener('click', () => {
+        const report = JSON.stringify(
+          {
+            project: 'StrongColumn',
+            variant: VARIANTS[state.variant].title,
+            parameters: {
+              grid: `${state.gridN}x${state.gridN}`,
+              applied_load_kn: state.load_kn,
+              height_m: state.height_m,
+              diameter_mm: state.diameter_mm,
+              transition_mode: state.transMode,
+              z_stress_channeling_pct: state.zChannelPct,
+              swarmform_heads: state.heads,
+              fastener: SCREWS[state.screw].label,
+              temp_c: state.temp_c
+            },
+            metrics: state.metrics
+          },
+          null,
+          2
+        );
+        downloadFile(`strongcolumn_${state.variant}_report.json`, report, 'application/json;charset=utf-8');
+      });
+
+      window.addEventListener('resize', () => {
+        drawCrossSection();
+        drawElevationProfile();
+      });
+
+      // Initialize default variant cleanly
+      applyVariant('residential');
+    });
+  </script>
+</body>
+</html>

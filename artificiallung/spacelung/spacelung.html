@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpaceLung — Differential Electro-Swing MZMO &amp; Closed-Loop ECLSS Simulator</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: #0b1222;
+    --panel-alt: #101a30;
+    --border: #1e2f52;
+    --cyan: #00e5ff;
+    --purple: #a855f7;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --text: #e6eefc;
+    --muted: #8fa6cc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+    padding: 14px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, #091326 0%, #171738 100%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    font-size: 1.32rem;
+    letter-spacing: 0.4px;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header p {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .badge {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+    font-size: 0.7rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .grid-main {
+    display: grid;
+    grid-template-columns: 345px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1060px) {
+    .grid-main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .card h2 {
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--cyan);
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 5px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 11px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    flex: 1;
+    min-width: 80px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.active {
+    background: rgba(0, 229, 255, 0.15);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  .btn-purple.active {
+    background: rgba(168, 85, 247, 0.22);
+    border-color: var(--purple);
+    color: #fff;
+  }
+  .btn-amber.active {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--amber);
+    color: #fff;
+  }
+  .control {
+    margin-bottom: 9px;
+  }
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .control label span.val {
+    color: var(--cyan);
+    font-family: 'Consolas', monospace;
+    font-weight: 600;
+  }
+  input[type="range"], select {
+    width: 100%;
+    accent-color: var(--cyan);
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .kpi .label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .kpi .number {
+    font-size: 1.12rem;
+    font-weight: 700;
+    font-family: 'Consolas', monospace;
+    color: #fff;
+    margin-top: 2px;
+  }
+  .kpi .sub {
+    font-size: 0.7rem;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+  .status-box {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.8rem;
+    margin-bottom: 12px;
+  }
+  .status-box.warn {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+  .status-box.crit {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+  .vis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 780px) {
+    .vis-grid { grid-template-columns: 1fr; }
+  }
+  .canvas-box {
+    background: #060a12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .canvas-title {
+    width: 100%;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.71rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .export-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SpaceLung <span class="badge">Mass-Balance &amp; Bias Corrected</span></h1>
+    <p>Closed-Loop Cabin CO₂ Dynamics, Differential Z-Tube Biasing, Wet/Dry Wall Film &amp; Metabolic O₂ Balance</p>
+  </div>
+  <div style="text-align:right; font-size:0.76rem; color:var(--muted);">
+    <div>Steady-State Target: <strong style="color:var(--green);">&le; 2,500 ppm</strong></div>
+    <div>Crew Metabolic Demand: <strong style="color:var(--cyan);">~41.7 g CO₂/hr &amp; ~35.0 g O₂/hr per crew</strong></div>
+  </div>
+</header>
+
+<div class="grid-main">
+  <!-- LEFT CONTROLS -->
+  <div class="card">
+    <h2>1. Loop Clock &amp; Controls</h2>
+    <div class="btn-row">
+      <button class="btn active" id="btnPlay">Pause Loop</button>
+      <button class="btn btn-purple" id="btnStep">+10 Min Step</button>
+      <button class="btn btn-amber" id="btnReset">Reset Cabin</button>
+    </div>
+
+    <h2>2. Electrical Tube-Contrast Mode</h2>
+    <div class="btn-row" id="elecModeGroup">
+      <button class="btn active" data-emode="redox-swing">Redox Swing</button>
+      <button class="btn btn-purple" data-emode="electro-thermal">Joule Desorb</button>
+      <button class="btn btn-amber" data-emode="corona-precip">HV Drift</button>
+    </div>
+
+    <h2>3. Differential Voltage &amp; Duty Split</h2>
+    <div class="control">
+      <label>Capture Z-Tube Bias (V) <span class="val" id="valVCap">-1.80 V</span></label>
+      <input type="range" id="vCap" min="-5.0" max="5.0" step="0.1" value="-1.8">
+    </div>
+
+    <div class="control">
+      <label>Desorb Z-Tube Bias (V) <span class="val" id="valVDes">+2.40 V</span></label>
+      <input type="range" id="vDes" min="-5.0" max="12.0" step="0.1" value="2.4">
+    </div>
+
+    <div class="control">
+      <label>Capture vs. Desorb Z-Tube Share <span class="val" id="valCapShare">65% Cap / 35% Des</span></label>
+      <input type="range" id="capShare" min="25" max="85" step="5" value="65">
+    </div>
+
+    <h2>4. Cabin, Humidity &amp; SwarmForm</h2>
+    <div class="control">
+      <label>Crew Count <span class="val" id="valCrew">4 Crew</span></label>
+      <input type="range" id="crew" min="1" max="12" step="1" value="4">
+    </div>
+
+    <div class="control">
+      <label>Cabin Free Air Volume (m³) <span class="val" id="valCabinVol">85 m³</span></label>
+      <input type="range" id="cabinVol" min="20" max="300" step="5" value="85">
+    </div>
+
+    <div class="control">
+      <label>Recirculation Loop Flow (m³/hr) <span class="val" id="valLoopFlow">260 m³/hr</span></label>
+      <input type="range" id="loopFlow" min="40" max="900" step="20" value="260">
+    </div>
+
+    <div class="control">
+      <label>Tube Relative Humidity (% RH) <span class="val" id="valRh">60% RH</span></label>
+      <input type="range" id="rh" min="5" max="95" step="5" value="60">
+    </div>
+
+    <div class="control">
+      <label>SwarmForm Spiral Twist (turns/m) <span class="val" id="valTwist">6.0 turns/m</span></label>
+      <input type="range" id="twist" min="0" max="16" step="0.5" value="6.0">
+    </div>
+
+    <div class="control">
+      <label>MZMO Lattice Grid <span class="val" id="valGrid">8 × 8 (64 Cells)</span></label>
+      <select id="gridSize">
+        <option value="8" selected>8 × 8 Morton Lattice (64 Cells)</option>
+        <option value="16">16 × 16 Morton Lattice (256 Cells)</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <label>Sabatier + Electrolysis O₂ Cap <span class="val" id="valSabatier">80% Conv</span></label>
+      <input type="range" id="sabatier" min="0" max="95" step="5" value="80">
+    </div>
+
+    <div class="export-bar">
+      <button class="btn" id="btnJson">Export Telemetry (.json)</button>
+    </div>
+  </div>
+
+  <!-- RIGHT TELEMETRY & VISUALIZATIONS -->
+  <div>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Cabin CO₂ Level</div>
+        <div class="number" id="kpiCabinPpm">1,050 ppm</div>
+        <div class="sub" id="kpiEquil">Equil: ~1,040 ppm</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Single-Pass Capture Eff.</div>
+        <div class="number" id="kpiPassEff">42.0%</div>
+        <div class="sub" id="kpiDeltaV">&Delta;V Contrast: 4.20 V</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Net Cabin CO₂ Flux</div>
+        <div class="number" id="kpiNetFlux">0.0 g/hr</div>
+        <div class="sub" id="kpiRemCrew">Rem: 167 | Crew: 167 g/hr</div>
+      </div>
+      <div class="kpi">
+        <div class="label">O₂ Supply vs. Crew Need</div>
+        <div class="number" id="kpiO2Rate">121.2 g/hr</div>
+        <div class="sub" id="kpiO2Need">Crew O₂ need: 140.0 g/hr</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Zero-G Wall Pinning (g)</div>
+        <div class="number" id="kpiPinG">18.4 g</div>
+        <div class="sub" id="kpiRhState">RH: 60% (Wet Film)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Total ECLSS Power &amp; Risk</div>
+        <div class="number" id="kpiTotalW">420 W</div>
+        <div class="sub" id="kpiOzone">Ozone Risk: Low (Safe)</div>
+      </div>
+    </div>
+
+    <div class="status-box" id="statusBox">
+      <strong>Mass-Balance Verified:</strong> Cabin CO₂ converges smoothly toward its steady-state equilibrium set by loop flow, single-pass capture efficiency, and crew metabolic output.
+    </div>
+
+    <div class="vis-grid">
+      <div class="canvas-box">
+        <div class="canvas-title">
+          <span>MZMO Differential Bias &amp; Z-Order Path</span>
+          <span id="biasTag" style="color:var(--cyan);">42 Cap / 22 Des</span>
+        </div>
+        <canvas id="biasCanvas" width="440" height="290"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#00e5ff;"></i>Capture Z-Tube</span>
+          <span><i class="dot" style="background:#a855f7;"></i>Desorb Z-Tube</span>
+          <span><i class="dot" style="background:#3b82f6;"></i>Wall Moisture Film</span>
+          <span><i class="dot" style="background:#f59e0b;"></i>Morton Z-Route</span>
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <div class="canvas-title">
+          <span>Closed-Loop Cabin &amp; Sabatier O₂ Circuit</span>
+          <span id="clockTag" style="color:var(--green);">Elapsed: 0.0 hr</span>
+        </div>
+        <canvas id="loopCanvas" width="440" height="290"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#00e5ff;"></i>Cabin Recirculation</span>
+          <span><i class="dot" style="background:#a855f7;"></i>Desorbed CO₂</span>
+          <span><i class="dot" style="background:#10b981;"></i>O₂ Return</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-box">
+      <div class="canvas-title">
+        <span>Cabin CO₂ Trajectory Over Time (ppm vs. 2,500 ppm Habitability Limit)</span>
+        <span id="trendTag" style="color:var(--cyan);">Converging to Equilibrium</span>
+      </div>
+      <canvas id="trendCanvas" width="900" height="175"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const ELEC_MODES = {
+    'redox-swing': {
+      label: 'Redox Swing',
+      vCapDefault: -1.8,
+      vDesDefault: 2.4,
+      gainPerVolt: 0.085,
+      wattsPerCellVolt: 0.35,
+      ozoneFactor: 0.08
+    },
+    'electro-thermal': {
+      label: 'Joule Desorb',
+      vCapDefault: -0.6,
+      vDesDefault: 5.5,
+      gainPerVolt: 0.065,
+      wattsPerCellVolt: 0.75,
+      ozoneFactor: 0.18
+    },
+    'corona-precip': {
+      label: 'HV Drift',
+      vCapDefault: -4.2,
+      vDesDefault: 9.0,
+      gainPerVolt: 0.075,
+      wattsPerCellVolt: 1.05,
+      ozoneFactor: 0.85
+    }
+  };
+
+  let sim = {
+    version: 'spacelung-v1',
+    running: true,
+    elapsedHr: 0,
+    cabinPpm: 1100,
+    history: [{ hr: 0, ppm: 1100 }],
+    animPhase: 0,
+    emode: 'redox-swing',
+    vCap: -1.8,
+    vDes: 2.4,
+    capShare: 65,
+    crew: 4,
+    cabinVol: 85,
+    loopFlow: 260,
+    rh: 60,
+    twist: 6.0,
+    grid: 8,
+    sabatier: 80
+  };
+
+  function morton2D(x, y) {
+    let z = 0;
+    for (let i = 0; i < 8; i++) {
+      z |= ((x & (1 << i)) << i) | ((y & (1 << i)) << (i + 1));
+    }
+    return z;
+  }
+
+  // g CO2 per (m^3 of air * ppm) at ~25C, 1 atm: 44.01 / 24.465 * 1e-6 = 1.799e-3 g/(m^3*ppm)
+  const G_CO2_PER_M3_PPM = 1.80e-3;
+
+  function calcInstantRates() {
+    const em = ELEC_MODES[sim.emode];
+    const totalCells = sim.grid * sim.grid;
+    const capCells = Math.max(1, Math.round(totalCells * (sim.capShare / 100)));
+    const desCells = Math.max(1, totalCells - capCells);
+
+    const deltaV = Math.abs(sim.vDes - sim.vCap);
+    const rhFactor = 0.65 + 0.55 * Math.exp(-Math.pow((sim.rh - 60) / 35, 2));
+    const twistFactor = 1 + 0.03 * sim.twist;
+
+    const baseEff = 0.16;
+    const elecBoost = Math.min(0.42, deltaV * em.gainPerVolt * (capCells / totalCells));
+    const passEff = Math.min(0.85, Math.max(0.04, (baseEff + elecBoost) * rhFactor * twistFactor));
+
+    const crewCo2GHr = sim.crew * 41.67;
+    const crewO2NeedGHr = sim.crew * 35.0;
+
+    // Rate of CO2 removed from cabin stream at current cabinPpm
+    const removedCo2GHr = sim.loopFlow * sim.cabinPpm * G_CO2_PER_M3_PPM * passEff;
+
+    // Net rate of change of cabin CO2 mass (+ means cabin CO2 rises, - means cabin CO2 drops)
+    const dCabinMassGHr = crewCo2GHr - removedCo2GHr;
+
+    // Steady-state cabin ppm where removedCo2GHr == crewCo2GHr
+    const denom = sim.loopFlow * G_CO2_PER_M3_PPM * passEff;
+    const equilPpm = denom > 1e-9 ? crewCo2GHr / denom : 99999;
+
+    // O2 recovered is bounded by stoichiometry (0.727 * CO2 processed) and crew O2 demand
+    const stoichO2GHr = removedCo2GHr * (sim.sabatier / 100) * 0.727;
+    const o2RecoveredGHr = Math.min(crewO2NeedGHr * 1.15, stoichO2GHr);
+
+    // Zero-G wall pinning acceleration with coil radius ~0.12 m
+    const rCoil = 0.12;
+    const vSwirl = Math.max(1.0, sim.twist * 0.9);
+    const pinG = ((vSwirl * vSwirl) / rCoil) / 9.81;
+
+    const elecW = (capCells * Math.abs(sim.vCap) + desCells * Math.abs(sim.vDes)) * em.wattsPerCellVolt * 0.25;
+    const blowerW = sim.loopFlow * (0.22 + 0.025 * sim.twist * sim.twist);
+    const sabatierW = (o2RecoveredGHr / 1000) * 2200;
+    const totalW = elecW + blowerW + sabatierW;
+
+    const ozoneIndex = deltaV * em.ozoneFactor * (sim.rh / 60);
+    let ozoneLabel = 'Low (Safe)';
+    if (ozoneIndex > 7.5) ozoneLabel = 'High (Arc/O₃)';
+    else if (ozoneIndex > 3.5) ozoneLabel = 'Moderate';
+
+    return {
+      totalCells, capCells, desCells, deltaV, passEff,
+      crewCo2GHr, crewO2NeedGHr, removedCo2GHr, dCabinMassGHr,
+      equilPpm, o2RecoveredGHr, pinG, totalW, ozoneLabel, ozoneIndex
+    };
+  }
+
+  function advanceCabin(dtHr) {
+    const r = calcInstantRates();
+    const dPpm = (r.dCabinMassGHr * dtHr) / (sim.cabinVol * G_CO2_PER_M3_PPM);
+    sim.cabinPpm = Math.max(350, Math.min(10000, sim.cabinPpm + dPpm));
+    sim.elapsedHr += dtHr;
+    sim.history.push({ hr: sim.elapsedHr, ppm: sim.cabinPpm });
+    if (sim.history.length > 160) sim.history.shift();
+  }
+
+  function render(r) {
+    document.getElementById('valVCap').textContent = `${sim.vCap.toFixed(2)} V`;
+    document.getElementById('valVDes').textContent = `${sim.vDes.toFixed(2)} V`;
+    document.getElementById('valCapShare').textContent = `${sim.capShare}% Cap / ${100 - sim.capShare}% Des`;
+    document.getElementById('valCrew').textContent = `${sim.crew} Crew`;
+    document.getElementById('valCabinVol').textContent = `${sim.cabinVol} m³`;
+    document.getElementById('valLoopFlow').textContent = `${sim.loopFlow} m³/hr`;
+    document.getElementById('valRh').textContent = `${sim.rh}% RH`;
+    document.getElementById('valTwist').textContent = `${sim.twist.toFixed(1)} turns/m`;
+    document.getElementById('valGrid').textContent = `${sim.grid} × ${sim.grid} (${r.totalCells} Cells)`;
+    document.getElementById('valSabatier').textContent = `${sim.sabatier}% Conv`;
+
+    document.getElementById('biasTag').textContent = `${r.capCells} Cap / ${r.desCells} Des`;
+    document.getElementById('clockTag').textContent = `Elapsed: ${sim.elapsedHr.toFixed(2)} hr`;
+
+    const ppmInt = Math.round(sim.cabinPpm);
+    const eqInt = Math.round(Math.min(10000, r.equilPpm));
+    const kpiPpm = document.getElementById('kpiCabinPpm');
+    const statusBox = document.getElementById('statusBox');
+
+    kpiPpm.textContent = `${ppmInt.toLocaleString()} ppm`;
+    kpiPpm.style.color = ppmInt <= 2500 ? '#10b981' : (ppmInt <= 5000 ? '#f59e0b' : '#ef4444');
+    document.getElementById('kpiEquil').textContent = `Equil: ${eqInt.toLocaleString()} ppm`;
+
+    if (r.ozoneIndex > 7.5) {
+      statusBox.className = 'status-box crit';
+      statusBox.innerHTML = `<strong>High-Voltage / Ozone Alert:</strong> &Delta;V = ${r.deltaV.toFixed(2)} V at ${sim.rh}% RH poses elevated ozone/arcing risk in closed cabin air. Lower voltage or use Redox Swing.`;
+    } else if (ppmInt <= 2500) {
+      statusBox.className = 'status-box';
+      statusBox.innerHTML = `<strong>Habitability Nominal (${ppmInt.toLocaleString()} ppm):</strong> Steady-state equilibrium is ~${eqInt.toLocaleString()} ppm. Recirculation removes ${r.removedCo2GHr.toFixed(0)} g/hr CO₂ against ${r.crewCo2GHr.toFixed(0)} g/hr crew output.`;
+    } else {
+      statusBox.className = 'status-box warn';
+      statusBox.innerHTML = `<strong>Cabin CO₂ Above 2,500 ppm (${ppmInt.toLocaleString()} ppm):</strong> Equilibrium is ~${eqInt.toLocaleString()} ppm. Increase loop flow, raise capture share/bias, or boost spiral contact to bring steady-state CO₂ down.`;
+    }
+
+    document.getElementById('kpiPassEff').textContent = `${(r.passEff * 100).toFixed(1)}%`;
+    document.getElementById('kpiDeltaV').textContent = `ΔV Contrast: ${r.deltaV.toFixed(2)} V`;
+
+    const fluxSign = r.dCabinMassGHr > 0.5 ? '+' : (r.dCabinMassGHr < -0.5 ? '' : '±');
+    document.getElementById('kpiNetFlux').textContent = `${fluxSign}${r.dCabinMassGHr.toFixed(1)} g/hr`;
+    document.getElementById('kpiRemCrew').textContent = `Rem: ${r.removedCo2GHr.toFixed(0)} | Crew: ${r.crewCo2GHr.toFixed(0)} g/hr`;
+
+    document.getElementById('kpiO2Rate').textContent = `${r.o2RecoveredGHr.toFixed(1)} g/hr`;
+    document.getElementById('kpiO2Need').textContent = `Crew O₂ need: ${r.crewO2NeedGHr.toFixed(1)} g/hr`;
+
+    document.getElementById('kpiPinG').textContent = `${r.pinG.toFixed(1)} g`;
+    document.getElementById('kpiRhState').textContent = `RH: ${sim.rh}% (${sim.rh > 35 ? 'Wet Film' : 'Dry Stream'})`;
+
+    document.getElementById('kpiTotalW').textContent = `${Math.round(r.totalW)} W`;
+    document.getElementById('kpiOzone').textContent = `Ozone Risk: ${r.ozoneLabel}`;
+
+    const trendTag = document.getElementById('trendTag');
+    if (Math.abs(sim.cabinPpm - r.equilPpm) < 25) {
+      trendTag.textContent = `At Steady State (~${eqInt.toLocaleString()} ppm)`;
+    } else if (r.dCabinMassGHr < 0) {
+      trendTag.textContent = `Dropping toward ~${eqInt.toLocaleString()} ppm`;
+    } else {
+      trendTag.textContent = `Rising toward ~${eqInt.toLocaleString()} ppm`;
+    }
+
+    drawBiasMap(r);
+    drawLoop(r);
+    drawTrend(r);
+  }
+
+  function drawBiasMap(r) {
+    const c = document.getElementById('biasCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const N = sim.grid;
+    const span = Math.min(W, H) * 0.80;
+    const step = span / N;
+    const x0 = (W - span) / 2;
+    const y0 = (H - span) / 2;
+    const capThreshold = Math.floor((N * N) * (sim.capShare / 100));
+
+    const cells = [];
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        cells.push({ z: morton2D(x, y), x, y });
+      }
+    }
+    cells.sort((a, b) => a.z - b.z);
+
+    // Morton Z-curve path
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    cells.forEach((cell, idx) => {
+      const px = x0 + (cell.x + 0.5) * step;
+      const py = y0 + (cell.y + 0.5) * step;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    cells.forEach((cell, idx) => {
+      const px = x0 + (cell.x + 0.5) * step;
+      const py = y0 + (cell.y + 0.5) * step;
+      const rad = Math.max(2.5, step * 0.34);
+      const isCap = idx < capThreshold;
+
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fillStyle = isCap ? 'rgba(0, 229, 255, 0.42)' : 'rgba(168, 85, 247, 0.42)';
+      ctx.fill();
+
+      ctx.strokeStyle = sim.rh > 35 ? '#3b82f6' : (isCap ? '#00e5ff' : '#a855f7');
+      ctx.lineWidth = sim.rh > 35 ? Math.max(1.2, rad * 0.32) : 1.2;
+      ctx.stroke();
+    });
+  }
+
+  function drawLoop(r) {
+    const c = document.getElementById('loopCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 16, 184, 76);
+    ctx.fillStyle = '#e6eefc';
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.fillText(`CABIN (${sim.crew} Crew | ${sim.cabinVol} m³)`, 30, 36);
+    ctx.fillStyle = '#00e5ff';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`CO₂: ${Math.round(sim.cabinPpm)} ppm | RH: ${sim.rh}%`, 30, 56);
+    ctx.fillStyle = '#8fa6cc';
+    ctx.fillText(`Flow: ${sim.loopFlow} m³/hr`, 30, 76);
+
+    ctx.strokeStyle = '#10b981';
+    ctx.strokeRect(20, 174, 184, 98);
+    ctx.fillStyle = '#10b981';
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.fillText('MZMO ELECTRO-BANK', 30, 194);
+    ctx.fillStyle = '#8fa6cc';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`ΔV: ${r.deltaV.toFixed(2)} V | Eff: ${(r.passEff * 100).toFixed(1)}%`, 30, 214);
+    ctx.fillText(`CO₂ Rem: ${r.removedCo2GHr.toFixed(0)} g/hr`, 30, 234);
+    ctx.fillText(`Crew Gen: ${r.crewCo2GHr.toFixed(0)} g/hr`, 30, 254);
+
+    ctx.strokeStyle = '#a855f7';
+    ctx.strokeRect(244, 96, 178, 112);
+    ctx.fillStyle = '#d8b4fe';
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.fillText('SABATIER + O₂ LOOP', 254, 116);
+    ctx.fillStyle = '#8fa6cc';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`CO₂ -> CH₄ + H₂O`, 254, 138);
+    ctx.fillStyle = '#10b981';
+    ctx.fillText(`O₂ Out: ${r.o2RecoveredGHr.toFixed(1)} g/hr`, 254, 160);
+    ctx.fillStyle = '#8fa6cc';
+    ctx.fillText(`Need: ${r.crewO2NeedGHr.toFixed(1)} g/hr`, 254, 182);
+
+    ctx.strokeStyle = '#00e5ff';
+    ctx.beginPath();
+    ctx.moveTo(75, 92); ctx.lineTo(75, 174);
+    ctx.moveTo(155, 174); ctx.lineTo(155, 92);
+    ctx.stroke();
+
+    const py = 96 + ((Math.sin(sim.animPhase) + 1) * 0.5) * 74;
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath();
+    ctx.arc(75, py, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#a855f7';
+    ctx.beginPath();
+    ctx.moveTo(204, 222); ctx.lineTo(244, 162);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#10b981';
+    ctx.beginPath();
+    ctx.moveTo(244, 112); ctx.lineTo(204, 56);
+    ctx.stroke();
+  }
+
+  function drawTrend(r) {
+    const c = document.getElementById('trendCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 62, padR = 20, padT = 16, padB = 26;
+    const pw = W - padL - padR;
+    const ph = H - padT - padB;
+    const maxPpm = Math.max(3500, ...sim.history.map(h => h.ppm));
+
+    const targetY = padT + ph * (1 - Math.min(1, 2500 / maxPpm));
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padL, targetY);
+    ctx.lineTo(padL + pw, targetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#10b981';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText('2,500 ppm Limit', padL + 8, targetY - 4);
+
+    ctx.strokeStyle = '#273c63';
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, padT + ph);
+    ctx.lineTo(padL + pw, padT + ph);
+    ctx.stroke();
+
+    ctx.fillStyle = '#8fa6cc';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${Math.round(maxPpm).toLocaleString()}`, padL - 7, padT + 10);
+    ctx.fillText('0', padL - 7, padT + ph);
+
+    ctx.textAlign = 'center';
+    const lastHr = sim.history[sim.history.length - 1].hr;
+    ctx.fillText('0.0 hr', padL, H - 7);
+    ctx.fillText(`${Math.max(1, lastHr).toFixed(1)} hr`, padL + pw, H - 7);
+
+    if (sim.history.length > 1) {
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      sim.history.forEach((pt, idx) => {
+        const x = padL + (idx / (sim.history.length - 1)) * pw;
+        const y = padT + ph * (1 - pt.ppm / maxPpm);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  setInterval(() => {
+    sim.animPhase += 0.14;
+    if (sim.running) {
+      advanceCabin(1 / 6);
+    }
+    render(calcInstantRates());
+  }, 350);
+
+  document.getElementById('btnPlay').addEventListener('click', (e) => {
+    sim.running = !sim.running;
+    e.target.classList.toggle('active', sim.running);
+    e.target.textContent = sim.running ? 'Pause Loop' : 'Run Loop';
+  });
+
+  document.getElementById('btnStep').addEventListener('click', () => {
+    sim.running = false;
+    document.getElementById('btnPlay').classList.remove('active');
+    document.getElementById('btnPlay').textContent = 'Run Loop';
+    advanceCabin(1 / 6);
+    render(calcInstantRates());
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    sim.elapsedHr = 0;
+    sim.cabinPpm = 1100;
+    sim.history = [{ hr: 0, ppm: 1100 }];
+    render(calcInstantRates());
+  });
+
+  document.querySelectorAll('#elecModeGroup .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#elecModeGroup .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.emode;
+      const em = ELEC_MODES[mode];
+      sim.emode = mode;
+      sim.vCap = em.vCapDefault;
+      sim.vDes = em.vDesDefault;
+      document.getElementById('vCap').value = sim.vCap;
+      document.getElementById('vDes').value = sim.vDes;
+      render(calcInstantRates());
+    });
+  });
+
+  ['vCap', 'vDes', 'capShare', 'crew', 'cabinVol', 'loopFlow', 'rh', 'twist', 'gridSize', 'sabatier'].forEach(id => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      const v = e.target.value;
+      if (id === 'vCap') sim.vCap = parseFloat(v);
+      if (id === 'vDes') sim.vDes = parseFloat(v);
+      if (id === 'capShare') sim.capShare = parseInt(v, 10);
+      if (id === 'crew') sim.crew = parseInt(v, 10);
+      if (id === 'cabinVol') sim.cabinVol = parseFloat(v);
+      if (id === 'loopFlow') sim.loopFlow = parseFloat(v);
+      if (id === 'rh') sim.rh = parseFloat(v);
+      if (id === 'twist') sim.twist = parseFloat(v);
+      if (id === 'gridSize') sim.grid = parseInt(v, 10);
+      if (id === 'sabatier') sim.sabatier = parseFloat(v);
+      render(calcInstantRates());
+    });
+  });
+
+  document.getElementById('btnJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ project: 'SpaceLung', sim, rates: calcInstantRates(), exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SpaceLung_Telemetry.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  render(calcInstantRates());
+})();
+</script>
+</body>
+</html>
