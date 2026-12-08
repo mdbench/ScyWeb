@@ -39,6 +39,7 @@
 - https://demos.matthewbenchimol.com/ScyWeb/calctale/statistics_test_data/news/REPORT_1777153685173.html
 - https://demos.matthewbenchimol.com/ScyWeb/domweb/DomWeb.html
 - https://demos.matthewbenchimol.com/ScyWeb/domweb/RainDomWeb.html
+- https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/3-Part Blowup-vs-4-Part-EmeraldAxial/3-Part Blowup-vs-4-Part-EmeraldAxial.html
 - https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeraldaxial.html
 - https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeraldwifi/emeraldwifi.html
 - https://demos.matthewbenchimol.com/ScyWeb/game2gamer/attackchess/attackchess.html
@@ -51,6 +52,8 @@
 - https://demos.matthewbenchimol.com/ScyWeb/hivecircuit/hivecircuit_real.html
 - https://demos.matthewbenchimol.com/ScyWeb/hivecircuit/hivesohoelectrical/hivesohoelectrical.html
 - https://demos.matthewbenchimol.com/ScyWeb/index.html
+- https://demos.matthewbenchimol.com/ScyWeb/litm/litm.html
+- https://demos.matthewbenchimol.com/ScyWeb/litm/litm_test.html
 - https://demos.matthewbenchimol.com/ScyWeb/neutronlattice/neutronlattice.html
 - https://demos.matthewbenchimol.com/ScyWeb/quadatom/quadatom.html
 - https://demos.matthewbenchimol.com/ScyWeb/quadatom/quadatom_classical_forces.html
