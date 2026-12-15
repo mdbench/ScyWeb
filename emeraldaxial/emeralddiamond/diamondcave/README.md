@@ -22,8 +22,7 @@ DiamondCave addresses this by combining:
 ## Included Components
 
 * **`diamondcave.html`**: Interactive browser simulation and global coordinate map (`EmeraldDiamond GeoTrace`) featuring campaign topologies, live streaming telemetry, 4D Morton-Z backtrack rays, 2D centroid vs. 4D origin comparison, km error convergence chart, event log, and dark/light theme toggle.
-* **`diamondcave_log_analyzer.py`**: Zero-dependency Python CLI tool that parses **IPFire**, **pfSense**, and **OpenWrt** firewall/system logs (plain text or `.gz`), scores events for spoofed relay hops vs. confirmed C2/leak indicators, runs the 4D Morton-Z origin estimator, and prints or exports a JSON attribution report.
-* **`diamondcave_offline_analyzer.html`**: Self-contained, offline single-file HTML/CSS/JS web app where users can upload or paste IPFire, pfSense, or OpenWrt logs locally in the browser (with zero network calls) to inspect parsed events, filter by source/hop type, and compute the 4D Morton-Z origin estimate.
+* **`log_analyzer.html`**: Self-contained, offline single-file HTML/CSS/JS web app where users can upload or paste IPFire, pfSense, or OpenWrt logs locally in the browser (with zero network calls) to inspect parsed events, filter by source/hop type, and compute the 4D Morton-Z origin estimate.
 
 ---
 
