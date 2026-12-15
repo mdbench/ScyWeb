@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmeraldDiamond GeoTrace — 4D Morton-Z Cyber Attribution & Origin Derivation</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #111315;
+      --panel: #181a1d;
+      --panel-2: #202327;
+      --panel-3: #282c31;
+      --border: #32373e;
+      --text: #f1f3f5;
+      --muted: #9aa1aa;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --mint: #a7f3d0;
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --crimson: #f43f5e;
+      --crimson-dim: rgba(244, 63, 94, 0.16);
+      --cyan: #38bdf8;
+      --canvas-bg: #0c0e10;
+      --land-fill: #1c2127;
+      --land-stroke: #363e47;
+      --grid-line: rgba(54, 62, 71, 0.45);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f6f4;
+      --panel: #ffffff;
+      --panel-2: #eef3f0;
+      --panel-3: #e2ebe6;
+      --border: #c5d6cd;
+      --text: #111815;
+      --muted: #4b5d54;
+      --emerald: #059669;
+      --emerald-bright: #047857;
+      --emerald-dim: rgba(5, 150, 105, 0.12);
+      --mint: #065f46;
+      --amber: #d97706;
+      --amber-dim: rgba(217, 119, 6, 0.12);
+      --crimson: #e11d48;
+      --crimson-dim: rgba(225, 29, 72, 0.12);
+      --cyan: #0284c7;
+      --canvas-bg: #e6eef4;
+      --land-fill: #f8faf9;
+      --land-stroke: #b5c7be;
+      --grid-line: rgba(160, 182, 172, 0.55);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.42;
+    }
+
+    .wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding: 13px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 span.accent {
+      background: linear-gradient(120deg, var(--emerald-bright), var(--mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.81rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.77rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--emerald-bright);
+      font-weight: 600;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 365px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--emerald-bright);
+    }
+
+    .section-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 12px 0;
+    }
+
+    .ctrl { margin-bottom: 10px; }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .ctrl label span.val {
+      color: var(--emerald-bright);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    input[type="range"], select {
+      width: 100%;
+      accent-color: var(--emerald);
+    }
+
+    select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.79rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button.action {
+      cursor: pointer;
+      border: 1px solid var(--emerald);
+      background: var(--emerald-dim);
+      color: var(--emerald-bright);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.81rem;
+    }
+
+    button.action.secondary {
+      border-color: var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    button.action.warn {
+      border-color: var(--amber);
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    button.action:hover { filter: brightness(1.12); }
+
+    .eq-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .eq-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .eq-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .eq-formula {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .eq-sub {
+      font-size: 0.73rem;
+      margin-top: 3px;
+      color: var(--muted);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .kpi .k-label {
+      font-size: 0.67rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi .k-val {
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.89rem;
+      font-weight: 700;
+    }
+
+    .map-container {
+      position: relative;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .canvas-title {
+      font-size: 0.73rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+    }
+
+    #worldMapCanvas {
+      height: 430px;
+      cursor: crosshair;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 13px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .line-swatch {
+      width: 15px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .table-wrap {
+      max-height: 215px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.73rem;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child,
+    th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3) { text-align: left; }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-3);
+      color: var(--emerald-bright);
+    }
+
+    .c-ok { color: var(--emerald-bright); font-weight: 700; }
+    .c-amber { color: var(--amber); font-weight: 700; }
+    .c-crimson { color: var(--crimson); font-weight: 700; }
+    .c-cyan { color: var(--cyan); font-weight: 700; }
+
+    .badge-confirmed {
+      background: var(--crimson-dim);
+      color: var(--crimson);
+      border: 1px solid var(--crimson);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.67rem;
+    }
+
+    .badge-masked {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid var(--amber);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.67rem;
+    }
+
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--panel);
+      border: 1px solid var(--emerald);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.73rem;
+      box-shadow: var(--shadow);
+      display: none;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand-cluster">
+        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="EmeraldDiamond GeoTrace">
+          <polygon points="32,4 52,16 60,32 52,48 32,60 12,48 4,32 12,16" fill="#10b981" fill-opacity="0.16" stroke="#34d399" stroke-width="2.3"/>
+          <polygon points="32,13 45,22 45,42 32,51 19,42 19,22" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="1.6"/>
+          <path d="M46 18 Q30 22 16 38" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="46" cy="18" r="3.5" fill="#f43f5e" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="16" cy="38" r="3.5" fill="#34d399" stroke="#ffffff" stroke-width="1.2"/>
+        </svg>
+        <div>
+          <h1>EMERALD<span class="accent">DIAMOND</span> GEOTRACE</h1>
+          <div class="sub">Spatio-Temporal 4D Morton-Z Cyber Attack Attribution &amp; Multi-Hop Americas Relay Backtracking</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="pill" id="statusPill">T+00.0h &bull; Ready to Stream Coordinated Campaign</div>
+        <button id="themeToggleBtn" class="action secondary" type="button">Switch to Light Mode</button>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- LEFT CONTROL PANEL -->
+      <section class="card">
+        <h2>1. Campaign &amp; Relay Spoofing Model</h2>
+
+        <div class="ctrl">
+          <label for="campaignSelect"><span>Attack Vector &amp; Staging Topology</span><span class="val" id="campaignVal">Multi-Hop Americas</span></label>
+          <select id="campaignSelect">
+            <option value="americas_mesh" selected>Multi-Hop Americas Proxy Mesh (CA / MX / BR / PA / CL &rarr; US)</option>
+            <option value="latam_ring">South/Central American Infrastructure Ring (BR / AR / CO / CR &rarr; US)</option>
+            <option value="arctic_pacific">North American &amp; Caribbean Perimeter Sweep (CA / MX / BS / PR &rarr; US)</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label for="confirmedRate"><span>Confirmed Russia Forensics Ratio</span><span class="val" id="confirmedRateVal">8% (Sparse)</span></label>
+          <input type="range" id="confirmedRate" min="0.03" max="0.25" step="0.01" value="0.08" />
+        </div>
+
+        <div class="ctrl">
+          <label for="totalEvents"><span>Synthetic Telemetry Events (T0 &rarr; T72h)</span><span class="val" id="totalEventsVal">600 events</span></label>
+          <input type="range" id="totalEvents" min="200" max="1500" step="100" value="600" />
+        </div>
+
+        <div class="ctrl">
+          <label for="streamRate"><span>Telemetry Ingestion Speed (events/tick)</span><span class="val" id="streamRateVal">6 events</span></label>
+          <input type="range" id="streamRate" min="1" max="25" step="1" value="6" />
+        </div>
+
+        <hr class="section-divider" />
+        <h2>2. 4D Morton-Z (Lat, Lon, Time, Signature)</h2>
+
+        <div class="ctrl">
+          <label for="mortonNodes"><span>4D Morton-Z Backtrack Rays (N)</span><span class="val" id="mortonNodesVal">24</span></label>
+          <input type="range" id="mortonNodes" min="8" max="40" step="2" value="24" />
+        </div>
+
+        <div class="ctrl">
+          <label for="logLimitK"><span>Logarithmic Temporal Decay Bound (k)</span><span class="val" id="logLimitKVal">10.5</span></label>
+          <input type="range" id="logLimitK" min="1.5" max="24.0" step="0.5" value="10.5" />
+        </div>
+
+        <div class="ctrl">
+          <label for="sigCoupling"><span>Triage Signature Coupling Weight (&lambda;)</span><span class="val" id="sigCouplingVal">0.85</span></label>
+          <input type="range" id="sigCoupling" min="0.1" max="1.0" step="0.05" value="0.85" />
+        </div>
+
+        <div class="ctrl">
+          <label for="lockRadiusKm"><span>Origin Attribution Lock Radius (km)</span><span class="val" id="lockRadiusKmVal">450 km</span></label>
+          <input type="range" id="lockRadiusKm" min="150" max="1200" step="50" value="450" />
+        </div>
+
+        <div class="btn-row">
+          <button id="runBtn" class="action" type="button">Stream Attack Telemetry</button>
+          <button id="stepBtn" class="action secondary" type="button">Step Wave</button>
+          <button id="regenBtn" class="action secondary" type="button">New Synth Campaign</button>
+          <button id="resetBtn" class="action warn" type="button">Reset</button>
+        </div>
+
+        <hr class="section-divider" />
+        <div style="font-size:0.76rem; color:var(--muted); line-height:1.45;">
+          <strong style="color:var(--emerald-bright);">How Spatio-Temporal Attribution Works:</strong><br/>
+          Over 90% of observed packets appear to originate from compromised relay nodes in Canada, Mexico, Brazil, Panama, Colombia, and Argentina before striking US targets. Only ~8% carry direct Russian C2 forensic leaks (hardcoded UTC+3 build timestamps, TTP hash overlap, BGP leak). EmeraldDiamond indexes <code>(Lat, Lon, &Delta;t, TTP_Sig)</code> onto a 4D Morton Z-curve, using those rare confirmed anchors and chronological hop propagation delays to backtrack the true firing vector across the Atlantic/Arctic straight to Moscow/St. Petersburg—while Flat 2D spatial averaging remains trapped in the Americas proxy cloud.
+        </div>
+      </section>
+
+      <!-- RIGHT MAP & TELEMETRY PANEL -->
+      <section class="card">
+        <h2>Global Coordinate Map &amp; Real-Time Origin Convergence</h2>
+
+        <div class="eq-banner">
+          <div class="eq-box">
+            <div class="eq-title" style="color:var(--crimson)">True Command &amp; Control Origin (Ground Truth)</div>
+            <div class="eq-formula" style="color:var(--crimson)" id="trueOriginText">Moscow / St. Petersburg RU (55.75°N, 37.62°E)</div>
+            <div class="eq-sub" id="trueMetaText">Launch T0 = 00.0h | Azimuth Bearing: 314.2° NW</div>
+          </div>
+          <div class="eq-box">
+            <div class="eq-title" style="color:var(--amber)">Flat 2D Geographic Centroid / OLS (Fooled by Relays)</div>
+            <div class="eq-formula" style="color:var(--amber)" id="flatOriginText">Unattributed —</div>
+            <div class="eq-sub" id="flatDistText">Error from Russia C2: — km</div>
+          </div>
+          <div class="eq-box">
+            <div class="eq-title" style="color:var(--emerald-bright)">EmeraldDiamond 4D Morton-Z Derived Origin</div>
+            <div class="eq-formula" style="color:var(--emerald-bright)" id="edOriginText">Unattributed —</div>
+            <div class="eq-sub" id="edDistText">Error from Russia C2: — km | Confidence: 0%</div>
+          </div>
+        </div>
+
+        <div class="kpis" id="kpis"></div>
+
+        <!-- INTERACTIVE VECTOR WORLD MAP -->
+        <div class="map-container">
+          <div class="canvas-title">
+            <span>Equirectangular Global Coordinate Projection &bull; Multi-Hop Americas Relay Propagation</span>
+            <span style="color:var(--emerald-bright)" id="clockOverlay">Campaign Clock: T+00.0h / 72.0h</span>
+          </div>
+          <canvas id="worldMapCanvas" width="1020" height="430"></canvas>
+          <div id="mapTooltip" class="map-tooltip"></div>
+
+          <div class="legend">
+            <span><i class="dot-swatch" style="background:#f43f5e; box-shadow:0 0 6px #f43f5e;"></i>Confirmed Russia C2 Leak (~8% of data)</span>
+            <span><i class="dot-swatch" style="background:#f59e0b;"></i>Spoofed Americas Proxy Hop (CA, MX, BR, PA, CO, AR, CL)</span>
+            <span><i class="dot-swatch" style="background:#38bdf8;"></i>US Critical Infrastructure Target</span>
+            <span><i class="line-swatch" style="background:#34d399;"></i>EmeraldDiamond 4D Backtracked Origin Vector</span>
+            <span><i class="line-swatch" style="background:#f59e0b; border-bottom:2px dashed #f59e0b;"></i>Flat 2D Naive Centroid Trajectory</span>
+          </div>
+        </div>
+
+        <!-- BOTTOM CONVERGENCE CHART & TELEMETRY LOG -->
+        <div class="bottom-grid">
+          <div class="canvas-box" style="background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:10px;">
+            <div class="canvas-title">
+              <span>Origin Distance Error (km) vs. Campaign Time (Hours)</span>
+              <span style="color:var(--emerald-bright)">Convergence Speed</span>
+            </div>
+            <canvas id="convCanvas" style="height:185px;" width="520" height="185"></canvas>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>time</th>
+                  <th>observed hop</th>
+                  <th>attribution</th>
+                  <th>4D err (km)</th>
+                  <th>2D err (km)</th>
+                  <th>RU conf</th>
+                </tr>
+              </thead>
+              <tbody id="eventLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // --- Theme Toggle ---
+    const THEME_KEY = "emeralddiamond_geotrace_theme_v1";
+    let sim = null;
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) btn.textContent = theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      if (sim) renderAll(getCfg());
+    }
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // --- Deterministic PRNG & 4D Morton Z-Order ---
+    const adaptDrift = (est, obs) => (est + obs) * 0.5;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function part1By3_8(n) {
+      n &= 0xff;
+      n = (n | (n << 12)) & 0x000f000f;
+      n = (n | (n << 6))  & 0x03030303;
+      n = (n | (n << 3))  & 0x11111111;
+      return n;
+    }
+
+    function encodeMorton4D(x, y, z, w) {
+      return (
+        part1By3_8(x) |
+        (part1By3_8(y) << 1) |
+        (part1By3_8(z) << 2) |
+        (part1By3_8(w) << 3)
+      ) >>> 0;
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // --- Self-Contained World Continent Polygons (Lon, Lat) for Offline Vector Map ---
+    const CONTINENTS = [
+      // North America
+      [[-168,66],[-162,70],[-140,70],[-125,70],[-95,72],[-82,68],[-78,62],[-64,60],[-55,52],[-60,45],[-70,41],[-76,35],[-81,25],[-83,30],[-90,29],[-97,26],[-97,20],[-87,21],[-84,15],[-78,9],[-82,9],[-92,15],[-105,20],[-114,31],[-118,34],[-124,42],[-125,49],[-136,58],[-150,61],[-162,55],[-166,60]],
+      // Greenland
+      [[-58,60],[-44,60],[-22,70],[-18,81],[-45,83],[-68,76],[-58,68]],
+      // South America
+      [[-78,9],[-72,12],[-61,10],[-50,1],[-35,-6],[-38,-14],[-41,-22],[-48,-28],[-54,-34],[-62,-40],[-67,-54],[-74,-53],[-73,-41],[-71,-30],[-70,-18],[-77,-12],[-81,-4],[-78,2]],
+      // Europe
+      [[-9,37],[-9,43],[-2,48],[2,51],[8,54],[10,58],[5,61],[12,66],[20,69],[28,71],[42,68],[58,69],[60,55],[48,46],[40,44],[29,41],[24,38],[16,38],[12,44],[5,43],[-2,36]],
+      // Russia & Northern Asia
+      [[28,60],[42,68],[60,69],[75,72],[105,77],[135,74],[165,69],[178,66],[162,56],[142,54],[135,44],[122,40],[118,32],[121,23],[108,21],[103,14],[100,19],[92,22],[88,22],[80,8],[72,21],[62,25],[54,26],[48,30],[40,37],[35,42],[40,45],[48,46],[60,55],[45,56],[32,58]],
+      // Africa
+      [[-17,15],[-13,28],[-6,35],[10,37],[25,32],[33,31],[43,12],[51,11],[41,-2],[40,-15],[35,-25],[27,-33],[18,-34],[14,-22],[12,-6],[9,4],[2,6],[-8,5],[-16,11]],
+      // Australia
+      [[114,-22],[122,-16],[131,-12],[136,-13],[142,-11],[149,-21],[153,-28],[150,-37],[141,-38],[136,-35],[129,-32],[115,-34],[113,-26]]
+    ];
+
+    // --- Geographic Nodes: True Russian C2 Origin, Americas Relay Proxies, US Targets ---
+    const TRUE_C2 = {
+      name: "Moscow / St. Petersburg C2 (RU)",
+      country: "Russia",
+      code: "RU",
+      lat: 56.85,
+      lon: 35.92
+    };
+
+    const US_TARGETS = [
+      { name: "Washington D.C. Gov/Net", country: "United States", code: "US", lat: 38.90, lon: -77.04 },
+      { name: "New York Financial IXP", country: "United States", code: "US", lat: 40.71, lon: -74.01 },
+      { name: "Virginia Cloud Corridor", country: "United States", code: "US", lat: 39.04, lon: -77.49 },
+      { name: "Dallas Telecom Backbone", country: "United States", code: "US", lat: 32.78, lon: -96.80 },
+      { name: "San Jose Silicon Core", country: "United States", code: "US", lat: 37.33, lon: -121.89 },
+      { name: "Miami Subsea Cable Landing", country: "United States", code: "US", lat: 25.76, lon: -80.19 }
+    ];
+
+    const RELAY_POOLS = {
+      americas_mesh: [
+        { name: "Toronto Transit ASN", country: "Canada", code: "CA", lat: 43.65, lon: -79.38, tier: 1 },
+        { name: "Montreal Cloud Relay", country: "Canada", code: "CA", lat: 45.50, lon: -73.57, tier: 1 },
+        { name: "Mexico City IXP Proxy", country: "Mexico", code: "MX", lat: 19.43, lon: -99.13, tier: 2 },
+        { name: "Monterrey Border Node", country: "Mexico", code: "MX", lat: 25.68, lon: -100.31, tier: 2 },
+        { name: "Panama Cable Switch", country: "Panama", code: "PA", lat: 8.98, lon: -79.52, tier: 1 },
+        { name: "Bogota Routing Hop", country: "Colombia", code: "CO", lat: 4.71, lon: -74.07, tier: 1 },
+        { name: "Sao Paulo Botnet Hub", country: "Brazil", code: "BR", lat: -23.55, lon: -46.63, tier: 1 },
+        { name: "Buenos Aires VPS Relay", country: "Argentina", code: "AR", lat: -34.60, lon: -58.38, tier: 2 },
+        { name: "Santiago Edge Proxy", country: "Chile", code: "CL", lat: -33.45, lon: -70.66, tier: 2 }
+      ],
+      latam_ring: [
+        { name: "Fortaleza Subsea Hub", country: "Brazil", code: "BR", lat: -3.73, lon: -38.52, tier: 1 },
+        { name: "Sao Paulo Botnet Hub", country: "Brazil", code: "BR", lat: -23.55, lon: -46.63, tier: 1 },
+        { name: "Buenos Aires VPS Relay", country: "Argentina", code: "AR", lat: -34.60, lon: -58.38, tier: 1 },
+        { name: "Bogota Routing Hop", country: "Colombia", code: "CO", lat: 4.71, lon: -74.07, tier: 2 },
+        { name: "San Jose Costa Rica Node", country: "Costa Rica", code: "CR", lat: 9.93, lon: -84.09, tier: 2 },
+        { name: "Lima Pacific Relay", country: "Peru", code: "PE", lat: -12.04, lon: -77.04, tier: 2 }
+      ],
+      arctic_pacific: [
+        { name: "Vancouver Pacific Gateway", country: "Canada", code: "CA", lat: 49.28, lon: -123.12, tier: 1 },
+        { name: "Halifax Atlantic Landing", country: "Canada", code: "CA", lat: 44.65, lon: -63.57, tier: 1 },
+        { name: "Guadalajara Hosting Proxy", country: "Mexico", code: "MX", lat: 20.66, lon: -103.35, tier: 2 },
+        { name: "Nassau Offshore Relay", country: "Bahamas", code: "BS", lat: 25.04, lon: -77.35, tier: 2 },
+        { name: "San Juan Caribbean Hop", country: "Puerto Rico", code: "PR", lat: 18.46, lon: -66.10, tier: 2 }
+      ]
+    };
+
+    // --- Synthetic Spatio-Temporal Cyber Campaign Generator ---
+    let campaignEvents = [];
+    let rng = mulberry32(404919);
+    let timer = null;
+    let seedCounter = 0;
+
+    function generateSyntheticCampaign(seedOffset = 0) {
+      const cfg = getCfg();
+      const localRng = mulberry32(918273 + seedOffset);
+      const relays = RELAY_POOLS[cfg.campaign] || RELAY_POOLS.americas_mesh;
+      const totalN = cfg.totalEvents;
+      const events = [];
+
+      const trueSigBase = 0.84;
+
+      for (let i = 0; i < totalN; i++) {
+        const progress = i / Math.max(1, totalN - 1);
+        const timeHours = Number((progress * 72.0 + localRng() * 0.25).toFixed(2));
+
+        const tier1 = relays.filter(r => r.tier === 1);
+        const pool = progress < 0.38 && tier1.length ? tier1 : relays;
+        const hop1 = pool[Math.floor(localRng() * pool.length)];
+        const hop2 = relays[Math.floor(localRng() * relays.length)];
+        const target = US_TARGETS[Math.floor(localRng() * US_TARGETS.length)];
+
+        const obsLat = hop2.lat + (localRng() - 0.5) * 2.2;
+        const obsLon = hop2.lon + (localRng() - 0.5) * 2.6;
+
+        const leakBoost = hop1.tier === 1 ? 1.25 : 0.75;
+        const isConfirmedRussia = localRng() < (cfg.confirmedRate * leakBoost);
+
+        const ttpSimilarity = Math.max(0.1, Math.min(0.99, trueSigBase + (localRng() - 0.48) * 0.18));
+
+        const dC2_H1 = haversineKm(TRUE_C2.lat, TRUE_C2.lon, hop1.lat, hop1.lon);
+        const dH1_H2 = haversineKm(hop1.lat, hop1.lon, obsLat, obsLon);
+        const dH2_US = haversineKm(obsLat, obsLon, target.lat, target.lon);
+        const rttMs = Math.round((dC2_H1 + dH1_H2 + dH2_US) / 100 + 28 + localRng() * 14);
+
+        events.push({
+          id: i + 1,
+          timeHours,
+          progress,
+          hop1,
+          hop2,
+          obsLat,
+          obsLon,
+          target,
+          isConfirmedRussia,
+          ttpSimilarity,
+          rttMs,
+          apparentCountry: isConfirmedRussia ? "Russia (RU)" : `${hop2.country} (${hop2.code})`,
+          apparentLat: isConfirmedRussia ? TRUE_C2.lat + (localRng() - 0.5) * 1.4 : obsLat,
+          apparentLon: isConfirmedRussia ? TRUE_C2.lon + (localRng() - 0.5) * 1.8 : obsLon
+        });
+      }
+
+      events.sort((a, b) => a.timeHours - b.timeHours);
+      campaignEvents = events;
+      resetSimulation();
+    }
+
+    function getCfg() {
+      const campaign = document.getElementById("campaignSelect").value;
+      const campaignLabels = {
+        americas_mesh: "Multi-Hop Americas",
+        latam_ring: "LATAM Infrastructure Ring",
+        arctic_pacific: "North/Caribbean Perimeter"
+      };
+      const confirmedRate = Number(document.getElementById("confirmedRate").value);
+      const totalEvents = Number(document.getElementById("totalEvents").value);
+      const streamRate = Number(document.getElementById("streamRate").value);
+      const mortonNodes = Number(document.getElementById("mortonNodes").value);
+      const logLimitK = Number(document.getElementById("logLimitK").value);
+      const sigCoupling = Number(document.getElementById("sigCoupling").value);
+      const lockRadiusKm = Number(document.getElementById("lockRadiusKm").value);
+
+      document.getElementById("campaignVal").textContent = campaignLabels[campaign];
+      document.getElementById("confirmedRateVal").textContent = `${Math.round(confirmedRate * 100)}% (Sparse)`;
+      document.getElementById("totalEventsVal").textContent = `${totalEvents.toLocaleString()} events`;
+      document.getElementById("streamRateVal").textContent = `${streamRate} events`;
+      document.getElementById("mortonNodesVal").textContent = String(mortonNodes);
+      document.getElementById("logLimitKVal").textContent = logLimitK.toFixed(1);
+      document.getElementById("sigCouplingVal").textContent = sigCoupling.toFixed(2);
+      document.getElementById("lockRadiusKmVal").textContent = `${lockRadiusKm} km`;
+
+      return { campaign, confirmedRate, totalEvents, streamRate, mortonNodes, logLimitK, sigCoupling, lockRadiusKm };
+    }
+
+    function evaluateOriginLoss4D(observed, candLat, candLon, cfg) {
+      if (observed.length === 0) return Infinity;
+      const logDenom = Math.log(1 + cfg.logLimitK);
+      let loss = 0;
+      let weightSum = 0;
+
+      const confirmed = observed.filter(e => e.isConfirmedRussia);
+      const ruSigMean = confirmed.length
+        ? confirmed.reduce((acc, e) => acc + e.ttpSimilarity, 0) / confirmed.length
+        : 0.84;
+
+      for (const ev of observed) {
+        const uTime = Math.max(0, Math.min(1, ev.timeHours / 72.0));
+        const temporalGain = 0.35 + 1.65 * (Math.log(1 + cfg.logLimitK * (1 - uTime)) / logDenom);
+
+        const sigDelta = Math.abs(ev.ttpSimilarity - ruSigMean);
+        const sigAffinity = Math.exp(-sigDelta * 8.0 * cfg.sigCoupling);
+
+        if (ev.isConfirmedRussia) {
+          const dKm = haversineKm(candLat, candLon, ev.apparentLat, ev.apparentLon);
+          const w = 6.5 * temporalGain;
+          loss += w * (dKm / 1000);
+          weightSum += w;
+        } else {
+          const dHopToTarget = haversineKm(ev.obsLat, ev.obsLon, ev.target.lat, ev.target.lon);
+          const totalImpliedDist = Math.max(dHopToTarget + 1500, (ev.rttMs - 25) * 100);
+          const impliedUpstreamDist = Math.max(1200, totalImpliedDist - dHopToTarget);
+
+          const vLat = ev.obsLat - ev.target.lat;
+          const vLon = ev.obsLon - ev.target.lon;
+          const vNorm = Math.hypot(vLat, vLon) || 1;
+          const degPerKm = 1 / 111.0;
+
+          const projLat = Math.max(-75, Math.min(78, ev.obsLat + (vLat / vNorm) * impliedUpstreamDist * degPerKm * 0.72));
+          let projLon = ev.obsLon + (vLon / vNorm) * impliedUpstreamDist * degPerKm * 0.85;
+          if (projLon > 180) projLon -= 360;
+          if (projLon < -180) projLon += 360;
+
+          const dBacktrack = haversineKm(candLat, candLon, projLat, projLon);
+          const w = sigAffinity * temporalGain * (confirmed.length > 0 ? 1.35 : 0.65);
+          loss += w * (dBacktrack / 1600);
+          weightSum += w;
+        }
+      }
+
+      return loss / Math.max(1e-9, weightSum);
+    }
+
+    function resetSimulation() {
+      stopTimer();
+      rng = mulberry32(404919);
+      sim = {
+        cursor: 0,
+        tick: 0,
+        observed: [],
+        confirmedCount: 0,
+        flatOrigin: { lat: 0, lon: 0 },
+        edOrigin: { lat: 15.0, lon: -45.0 },
+        smoothLat: 15.0,
+        smoothLon: -45.0,
+        apertureDeg: 58.0,
+        temp: 0.45,
+        ruConfidence: 0,
+        lockTimeHours: null,
+        lockEventsCount: null,
+        mortonRays: [],
+        history: [],
+        logRows: []
+      };
+      renderAll(getCfg());
+    }
+
+    function stepCampaign(cfg) {
+      if (sim.cursor >= campaignEvents.length) {
+        stopTimer();
+        return;
+      }
+
+      sim.tick += 1;
+      const end = Math.min(campaignEvents.length, sim.cursor + cfg.streamRate);
+      const batch = campaignEvents.slice(sim.cursor, end);
+      sim.cursor = end;
+
+      for (const ev of batch) {
+        sim.observed.push(ev);
+        if (ev.isConfirmedRussia) sim.confirmedCount += 1;
+      }
+
+      let sumLat = 0, sumLon = 0;
+      for (const ev of sim.observed) {
+        sumLat += ev.apparentLat;
+        sumLon += ev.apparentLon;
+      }
+      sim.flatOrigin = {
+        lat: sumLat / sim.observed.length,
+        lon: sumLon / sim.observed.length
+      };
+
+      const confirmed = sim.observed.filter(e => e.isConfirmedRussia);
+      if (confirmed.length > 0 && sim.confirmedCount === batch.filter(b => b.isConfirmedRussia).length) {
+        const cLast = confirmed[confirmed.length - 1];
+        sim.edOrigin.lat = adaptDrift(sim.edOrigin.lat, cLast.apparentLat);
+        sim.edOrigin.lon = adaptDrift(sim.edOrigin.lon, cLast.apparentLon);
+      }
+
+      let bestLat = sim.edOrigin.lat;
+      let bestLon = sim.edOrigin.lon;
+      let curLoss = evaluateOriginLoss4D(sim.observed, bestLat, bestLon, cfg);
+
+      const rays = [];
+      for (let i = 0; i < cfg.mortonNodes; i++) {
+        const u = (i + 0.5) / cfg.mortonNodes;
+        const angle = (i * 2 * Math.PI) / cfg.mortonNodes + 2.55 * u + sim.tick * 0.28;
+        const zCode = encodeMorton4D(
+          Math.floor(128 + 120 * Math.cos(angle)),
+          Math.floor(128 + 120 * Math.sin(angle)),
+          Math.floor(255 * u),
+          Math.floor(128 + 120 * Math.sin(angle * 1.7))
+        );
+        const zNorm = zCode / 0xffffffff;
+        const rDeg = sim.apertureDeg * (Math.log(1 + cfg.logLimitK * zNorm) / Math.log(1 + cfg.logLimitK));
+
+        const candLat = Math.max(-75, Math.min(78, bestLat + rDeg * Math.sin(angle) * 0.72));
+        let candLon = bestLon + rDeg * Math.cos(angle) * 1.25;
+        if (candLon > 180) candLon -= 360;
+        if (candLon < -180) candLon += 360;
+
+        const candLoss = evaluateOriginLoss4D(sim.observed, candLat, candLon, cfg);
+        let accepted = false;
+        if (candLoss < curLoss || rng() < Math.exp(-(candLoss - curLoss) / Math.max(1e-4, sim.temp))) {
+          curLoss = candLoss;
+          bestLat = candLat;
+          bestLon = candLon;
+          accepted = true;
+        }
+        rays.push({ lat: candLat, lon: candLon, accepted });
+      }
+      sim.mortonRays = rays;
+
+      sim.smoothLat = adaptDrift(sim.smoothLat, bestLat);
+      sim.smoothLon = adaptDrift(sim.smoothLon, bestLon);
+      sim.edOrigin = {
+        lat: 0.76 * bestLat + 0.24 * sim.smoothLat,
+        lon: 0.76 * bestLon + 0.24 * sim.smoothLon
+      };
+
+      const shrinkRate = confirmed.length > 0 ? 0.65 : 0.25;
+      sim.apertureDeg = Math.max(2.2, 58.0 / (1 + shrinkRate * Math.log(1 + sim.tick * 0.7)));
+      sim.temp *= 0.88;
+
+      const err4DKm = haversineKm(sim.edOrigin.lat, sim.edOrigin.lon, TRUE_C2.lat, TRUE_C2.lon);
+      const err2DKm = haversineKm(sim.flatOrigin.lat, sim.flatOrigin.lon, TRUE_C2.lat, TRUE_C2.lon);
+
+      const distScore = Math.max(0, 100 * Math.exp(-err4DKm / 1400));
+      const anchorBoost = Math.min(25, confirmed.length * 6);
+      sim.ruConfidence = Math.min(99.8, Math.round((distScore * 0.82 + anchorBoost) * 10) / 10);
+
+      const latestEv = batch[batch.length - 1];
+      if (sim.lockTimeHours === null && err4DKm <= cfg.lockRadiusKm) {
+        sim.lockTimeHours = latestEv.timeHours;
+        sim.lockEventsCount = sim.observed.length;
+      }
+
+      sim.history.push({
+        timeHours: latestEv.timeHours,
+        err4DKm,
+        err2DKm
+      });
+
+      sim.logRows.push({
+        time: `T+${latestEv.timeHours.toFixed(1)}h`,
+        hop: `${latestEv.hop2.code} → ${latestEv.target.code}`,
+        isRu: latestEv.isConfirmedRussia,
+        err4d: Math.round(err4DKm).toLocaleString(),
+        err2d: Math.round(err2DKm).toLocaleString(),
+        conf: `${sim.ruConfidence.toFixed(1)}%`
+      });
+    }
+
+    // --- Map Projection & Rendering ---
+    function getMapColors() {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      return {
+        isLight,
+        landFill: isLight ? "#f8faf9" : "#1c2127",
+        landStroke: isLight ? "#b5c7be" : "#363e47",
+        grid: isLight ? "rgba(160, 182, 172, 0.45)" : "rgba(54, 62, 71, 0.42)",
+        emerald: isLight ? "#059669" : "#10b981",
+        emeraldBright: isLight ? "#047857" : "#34d399",
+        amber: isLight ? "#d97706" : "#f59e0b",
+        crimson: isLight ? "#e11d48" : "#f43f5e",
+        cyan: isLight ? "#0284c7" : "#38bdf8",
+        muted: isLight ? "#4b5d54" : "#9aa1aa"
+      };
+    }
+
+    function lonToX(lon, w) {
+      return ((lon + 180) / 360) * w;
+    }
+
+    function latToY(lat, h) {
+      const latMin = -62, latMax = 82;
+      const clamped = Math.max(latMin, Math.min(latMax, lat));
+      return h - ((clamped - latMin) / (latMax - latMin)) * h;
+    }
+
+    let renderedMarkers = [];
+
+    function drawWorldMap(cfg) {
+      const canvas = document.getElementById("worldMapCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const C = getMapColors();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+      renderedMarkers = [];
+
+      // 1. Graticule
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      for (let lon = -150; lon <= 150; lon += 30) {
+        const x = lonToX(lon, w);
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let lat = -45; lat <= 75; lat += 15) {
+        const y = latToY(lat, h);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 2. Continents Vector Layer
+      ctx.fillStyle = C.landFill;
+      ctx.strokeStyle = C.landStroke;
+      ctx.lineWidth = 1.2;
+      for (const poly of CONTINENTS) {
+        ctx.beginPath();
+        poly.forEach(([lon, lat], idx) => {
+          const x = lonToX(lon, w);
+          const y = latToY(lat, h);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 3. Observed Multi-Hop Attack Arcs & Coordinates
+      const recentEvents = sim.observed.slice(-140);
+      for (let i = 0; i < recentEvents.length; i++) {
+        const ev = recentEvents[i];
+        const ageAlpha = 0.16 + 0.65 * (i / Math.max(1, recentEvents.length));
+
+        const xH1 = lonToX(ev.hop1.lon, w);
+        const yH1 = latToY(ev.hop1.lat, h);
+        const xH2 = lonToX(ev.obsLon, w);
+        const yH2 = latToY(ev.obsLat, h);
+        const xUS = lonToX(ev.target.lon, w);
+        const yUS = latToY(ev.target.lat, h);
+
+        ctx.strokeStyle = ev.isConfirmedRussia ? C.crimson : C.amber;
+        ctx.globalAlpha = ev.isConfirmedRussia ? 0.72 : ageAlpha * 0.45;
+        ctx.lineWidth = ev.isConfirmedRussia ? 1.6 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(xH2, yH2);
+        const midX = (xH2 + xUS) / 2;
+        const midY = Math.min(yH2, yUS) - 18;
+        ctx.quadraticCurveTo(midX, midY, xUS, yUS);
+        ctx.stroke();
+
+        if (ev.isConfirmedRussia) {
+          const xRU = lonToX(ev.apparentLon, w);
+          const yRU = latToY(ev.apparentLat, h);
+          ctx.strokeStyle = C.crimson;
+          ctx.globalAlpha = 0.65;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xRU, yRU);
+          ctx.quadraticCurveTo((xRU + xH1) / 2, Math.min(yRU, yH1) - 36, xH1, yH1);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // 4. Plot All Observed Coordinate Points
+      for (const ev of sim.observed) {
+        const px = lonToX(ev.apparentLon, w);
+        const py = latToY(ev.apparentLat, h);
+        ctx.fillStyle = ev.isConfirmedRussia ? C.crimson : C.amber;
+        ctx.globalAlpha = ev.isConfirmedRussia ? 0.95 : 0.55;
+        ctx.beginPath();
+        ctx.arc(px, py, ev.isConfirmedRussia ? 4.3 : 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (ev.isConfirmedRussia) {
+          renderedMarkers.push({
+            x: px, y: py,
+            label: `CONFIRMED RU LEAK (${ev.timeHours.toFixed(1)}h): ${ev.hop1.country} -> ${ev.target.name} | TTP ${(ev.ttpSimilarity * 100).toFixed(0)}%`
+          });
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // 5. US Targets
+      for (const t of US_TARGETS) {
+        const tx = lonToX(t.lon, w);
+        const ty = latToY(t.lat, h);
+        ctx.fillStyle = C.cyan;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        renderedMarkers.push({ x: tx, y: ty, label: `US Target: ${t.name}` });
+      }
+
+      // 6. True Russia C2 Ground Truth Beacon
+      const ruX = lonToX(TRUE_C2.lon, w);
+      const ruY = latToY(TRUE_C2.lat, h);
+      ctx.strokeStyle = C.crimson;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ruX, ruY, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = C.crimson;
+      ctx.beginPath();
+      ctx.arc(ruX, ruY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "bold 11px ui-monospace, monospace";
+      ctx.fillText("TRUE C2: RUSSIA", ruX + 13, ruY + 4);
+      renderedMarkers.push({ x: ruX, y: ruY, label: `${TRUE_C2.name} (${TRUE_C2.lat}°N, ${TRUE_C2.lon}°E)` });
+
+      // 7. Flat 2D Centroid Estimate vs EmeraldDiamond 4D Derived Origin
+      if (sim.observed.length > 0) {
+        const fX = lonToX(sim.flatOrigin.lon, w);
+        const fY = latToY(sim.flatOrigin.lat, h);
+        ctx.fillStyle = C.amber;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.rect(fX - 5, fY - 5, 10, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = "bold 10px ui-monospace, monospace";
+        ctx.fillText("2D OLS Est (Fooled)", fX + 8, fY + 3);
+
+        for (const r of sim.mortonRays) {
+          const rx = lonToX(r.lon, w);
+          const ry = latToY(r.lat, h);
+          ctx.fillStyle = r.accepted ? C.emeraldBright : "rgba(52, 211, 153, 0.25)";
+          ctx.beginPath();
+          ctx.arc(rx, ry, r.accepted ? 2.6 : 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const edX = lonToX(sim.edOrigin.lon, w);
+        const edY = latToY(sim.edOrigin.lat, h);
+
+        const usAnchor = US_TARGETS[0];
+        ctx.strokeStyle = C.emeraldBright;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(lonToX(usAnchor.lon, w), latToY(usAnchor.lat, h));
+        ctx.quadraticCurveTo((lonToX(usAnchor.lon, w) + edX) / 2, Math.min(latToY(usAnchor.lat, h), edY) - 42, edX, edY);
+        ctx.stroke();
+
+        ctx.fillStyle = C.emeraldBright;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(edX, edY - 8);
+        ctx.lineTo(edX + 8, edY);
+        ctx.lineTo(edX, edY + 8);
+        ctx.lineTo(edX - 8, edY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = C.emeraldBright;
+        ctx.font = "bold 11px ui-monospace, monospace";
+        ctx.fillText(`4D DERIVED ORIGIN (${sim.ruConfidence.toFixed(0)}% RU)`, edX + 11, edY - 8);
+      }
+    }
+
+    function drawConvergenceChart(cfg) {
+      const canvas = document.getElementById("convCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const C = getMapColors();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 50, padR = 16, padT = 14, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      ctx.strokeStyle = C.grid;
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      if (sim.history.length < 2) {
+        ctx.fillStyle = C.muted;
+        ctx.font = "11px ui-monospace, monospace";
+        ctx.fillText("Stream telemetry to plot km error vs. time (T0 -> T72h)...", padL + 14, padT + plotH / 2);
+        return;
+      }
+
+      const maxKm = 11000;
+      const toX = (tHours) => padL + (Math.min(72, tHours) / 72) * plotW;
+      const toY = (km) => padT + plotH - (Math.min(maxKm, km) / maxKm) * plotH;
+
+      const lockY = toY(cfg.lockRadiusKm);
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.globalAlpha = 0.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, lockY);
+      ctx.lineTo(padL + plotW, lockY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = C.amber;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      sim.history.forEach((pt, idx) => {
+        const px = toX(pt.timeHours), py = toY(pt.err2DKm);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      sim.history.forEach((pt, idx) => {
+        const px = toX(pt.timeHours), py = toY(pt.err4DKm);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = C.muted;
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.fillText("11k km", 6, padT + 10);
+      ctx.fillText(`Lock ${cfg.lockRadiusKm}km`, 6, lockY - 3);
+      ctx.fillText("0 km", 14, padT + plotH);
+      ctx.fillText("T+0h", padL, h - 7);
+      ctx.fillText("T+36h", padL + plotW * 0.47, h - 7);
+      ctx.fillText("T+72h", padL + plotW - 32, h - 7);
+    }
+
+    function renderAll(cfg) {
+      const obsCount = sim.observed.length;
+      const latestTime = obsCount ? sim.observed[obsCount - 1].timeHours : 0;
+
+      document.getElementById("clockOverlay").textContent =
+        `Campaign Clock: T+${latestTime.toFixed(1)}h / 72.0h`;
+
+      if (obsCount > 0) {
+        const err4D = haversineKm(sim.edOrigin.lat, sim.edOrigin.lon, TRUE_C2.lat, TRUE_C2.lon);
+        const err2D = haversineKm(sim.flatOrigin.lat, sim.flatOrigin.lon, TRUE_C2.lat, TRUE_C2.lon);
+
+        document.getElementById("flatOriginText").textContent =
+          `${sim.flatOrigin.lat.toFixed(2)}°N, ${sim.flatOrigin.lon.toFixed(2)}°E (Americas Proxy Cloud)`;
+        document.getElementById("flatDistText").textContent =
+          `Error from Russia C2: ${Math.round(err2D).toLocaleString()} km`;
+
+        document.getElementById("edOriginText").textContent =
+          `${sim.edOrigin.lat.toFixed(2)}°N, ${sim.edOrigin.lon.toFixed(2)}°E`;
+        document.getElementById("edDistText").textContent =
+          `Error from Russia C2: ${Math.round(err4D).toLocaleString()} km | Russia Confidence: ${sim.ruConfidence.toFixed(1)}%`;
+
+        document.getElementById("statusPill").textContent =
+          `T+${latestTime.toFixed(1)}h | Events: ${obsCount}/${campaignEvents.length} | Confirmed RU: ${sim.confirmedCount} | 4D Err: ${Math.round(err4D).toLocaleString()} km`;
+      } else {
+        document.getElementById("flatOriginText").textContent = "Unattributed —";
+        document.getElementById("flatDistText").textContent = "Error from Russia C2: — km";
+        document.getElementById("edOriginText").textContent = "Unattributed —";
+        document.getElementById("edDistText").textContent = "Error from Russia C2: — km | Confidence: 0%";
+        document.getElementById("statusPill").textContent = "T+00.0h • Ready to Stream Coordinated Campaign";
+      }
+
+      const last = sim.logRows[sim.logRows.length - 1];
+      const ruShare = obsCount ? ((sim.confirmedCount / obsCount) * 100).toFixed(1) : "0.0";
+      const lockStatus = sim.lockTimeHours !== null
+        ? `T+${sim.lockTimeHours.toFixed(1)}h (${sim.lockEventsCount} ev)`
+        : "Backtracking...";
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="k-label">Events Observed</div><div class="k-val" style="color:var(--emerald-bright)">${obsCount} / ${campaignEvents.length}</div></div>
+        <div class="kpi"><div class="k-label">Confirmed RU Leaks</div><div class="k-val" style="color:var(--crimson)">${sim.confirmedCount} (${ruShare}%)</div></div>
+        <div class="kpi"><div class="k-label">4D Attribution Lock</div><div class="k-val" style="color:var(--emerald-bright)">${lockStatus}</div></div>
+        <div class="kpi"><div class="k-label">4D Origin Error</div><div class="k-val" style="color:var(--emerald-bright)">${last ? last.err4d + " km" : "—"}</div></div>
+        <div class="kpi"><div class="k-label">2D Centroid Error</div><div class="k-val" style="color:var(--amber)">${last ? last.err2d + " km" : "—"}</div></div>
+        <div class="kpi"><div class="k-label">Russia Attribution</div><div class="k-val" style="color:var(--emerald-bright)">${sim.ruConfidence.toFixed(1)}%</div></div>
+      `;
+
+      drawWorldMap(cfg);
+      drawConvergenceChart(cfg);
+
+      const recentRows = sim.logRows.slice(-60).reverse();
+      document.getElementById("eventLogBody").innerHTML = recentRows.map(r => `
+        <tr>
+          <td>${r.time}</td>
+          <td>${r.hop}</td>
+          <td>${r.isRu ? '<span class="badge-confirmed">RU LEAK</span>' : '<span class="badge-masked">PROXY HOP</span>'}</td>
+          <td class="c-ok">${r.err4d}</td>
+          <td class="c-amber">${r.err2d}</td>
+          <td class="c-ok">${r.conf}</td>
+        </tr>
+      `).join("");
+    }
+
+    function stopTimer() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      document.getElementById("runBtn").textContent = "Stream Attack Telemetry";
+    }
+
+    // --- Interactive Map Tooltip ---
+    const mapCanvas = document.getElementById("worldMapCanvas");
+    const tooltip = document.getElementById("mapTooltip");
+    mapCanvas.addEventListener("mousemove", (e) => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let hit = null;
+      for (const m of renderedMarkers) {
+        if (Math.hypot(mx - m.x, my - m.y) < 10) {
+          hit = m;
+          break;
+        }
+      }
+      if (hit) {
+        tooltip.style.display = "block";
+        tooltip.style.left = `${Math.min(rect.width - 280, mx + 12)}px`;
+        tooltip.style.top = `${Math.max(8, my - 28)}px`;
+        tooltip.textContent = hit.label;
+      } else {
+        tooltip.style.display = "none";
+      }
+    });
+    mapCanvas.addEventListener("mouseleave", () => {
+      tooltip.style.display = "none";
+    });
+
+    // --- Event Listeners ---
+    document.getElementById("runBtn").addEventListener("click", () => {
+      if (timer !== null) {
+        stopTimer();
+        return;
+      }
+      document.getElementById("runBtn").textContent = "Pause Stream";
+      timer = setInterval(() => {
+        const cfg = getCfg();
+        stepCampaign(cfg);
+        renderAll(cfg);
+      }, 90);
+    });
+
+    document.getElementById("stepBtn").addEventListener("click", () => {
+      stopTimer();
+      const cfg = getCfg();
+      stepCampaign(cfg);
+      renderAll(cfg);
+    });
+
+    document.getElementById("regenBtn").addEventListener("click", () => {
+      seedCounter += 77;
+      generateSyntheticCampaign(seedCounter);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetSimulation);
+
+    for (const id of ["campaignSelect", "confirmedRate", "totalEvents"]) {
+      document.getElementById(id).addEventListener("change", () => {
+        generateSyntheticCampaign(seedCounter);
+      });
+    }
+
+    for (const id of ["confirmedRate", "totalEvents", "streamRate", "mortonNodes", "logLimitK", "sigCoupling", "lockRadiusKm"]) {
+      document.getElementById(id).addEventListener("input", () => {
+        const cfg = getCfg();
+        if (sim) renderAll(cfg);
+      });
+    }
+
+    // Boot
+    generateSyntheticCampaign(0);
+  </script>
+</body>
+</html>

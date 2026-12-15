@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <radialGradient id="caveBg" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#14181b" />
+      <stop offset="65%" stop-color="#0b0d0f" />
+      <stop offset="100%" stop-color="#050607" />
+    </radialGradient>
+
+    <linearGradient id="rockOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c3238" />
+      <stop offset="50%" stop-color="#1b1f23" />
+      <stop offset="100%" stop-color="#0e1012" />
+    </linearGradient>
+
+    <linearGradient id="rockInner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0a0c0e" />
+      <stop offset="65%" stop-color="#121817" />
+      <stop offset="100%" stop-color="#1a2621" />
+    </linearGradient>
+
+    <linearGradient id="rockHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.35" />
+      <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0.35" />
+    </linearGradient>
+
+    
+    <radialGradient id="fireAura" cx="50%" cy="56%" r="42%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.42" />
+      <stop offset="45%" stop-color="#059669" stop-opacity="0.20" />
+      <stop offset="75%" stop-color="#ea580c" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="flameOuter" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#047857" />
+      <stop offset="35%" stop-color="#10b981" />
+      <stop offset="62%" stop-color="#34d399" />
+      <stop offset="78%" stop-color="#f97316" />
+      <stop offset="91%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+
+    
+    <linearGradient id="flameMid" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="48%" stop-color="#6ee7b7" />
+      <stop offset="74%" stop-color="#fb923c" />
+      <stop offset="90%" stop-color="#f43f5e" />
+      <stop offset="100%" stop-color="#dc2626" />
+    </linearGradient>
+
+    
+    <linearGradient id="flameCore" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#ecfdf5" />
+      <stop offset="50%" stop-color="#34d399" />
+      <stop offset="82%" stop-color="#fdba74" />
+      <stop offset="100%" stop-color="#ef4444" />
+    </linearGradient>
+
+    
+    <linearGradient id="diamondTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ecfdf5" />
+      <stop offset="45%" stop-color="#a7f3d0" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+
+    <linearGradient id="diamondLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6ee7b7" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <linearGradient id="diamondCenter" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="40%" stop-color="#d1fae5" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+
+    <linearGradient id="diamondRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#065f46" />
+    </linearGradient>
+
+    <linearGradient id="diamondLowerLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#064e3b" />
+    </linearGradient>
+
+    <linearGradient id="diamondLowerRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#047857" />
+      <stop offset="100%" stop-color="#022c22" />
+    </linearGradient>
+
+    
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <clipPath id="caveClip">
+      <polygon points="96,432 82,315 112,202 184,126 256,104 328,126 400,202 430,315 416,432" />
+    </clipPath>
+  </defs>
+
+  
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#caveBg)" stroke="#262b30" stroke-width="4" />
+
+  
+  <g clip-path="url(#caveClip)">
+    <rect x="60" y="90" width="392" height="360" fill="url(#rockInner)" />
+    <ellipse cx="256" cy="295" rx="185" ry="170" fill="url(#fireAura)" />
+
+    
+    <polygon points="150,115 168,176 184,118" fill="#13171a" />
+    <polygon points="212,102 225,154 238,104" fill="#171c20" />
+    <polygon points="276,104 291,162 306,108" fill="#13171a" />
+    <polygon points="334,120 348,168 364,132" fill="#171c20" />
+
+    
+    <polygon points="75,432 130,378 205,368 307,368 382,378 437,432" fill="#161b1e" />
+    <polygon points="158,382 204,358 308,358 354,382 325,405 187,405" fill="#1f2729" stroke="#2f3b3d" stroke-width="1.5" />
+
+    
+    <g filter="url(#glow)">
+      <path d="M 256 368
+               C 182 368, 146 314, 162 252
+               C 168 228, 184 214, 182 186
+               C 198 202, 204 220, 204 234
+               C 198 190, 218 148, 240 124
+               C 236 154, 246 174, 256 186
+               C 254 150, 270 118, 286 102
+               C 282 138, 294 162, 292 192
+               C 306 174, 316 156, 316 138
+               C 334 168, 332 206, 322 232
+               C 336 216, 346 198, 346 180
+               C 368 224, 362 308, 316 346
+               C 298 361, 278 368, 256 368 Z" fill="url(#flameOuter)" />
+    </g>
+
+    
+    <path d="M 256 364
+             C 198 364, 172 318, 184 268
+             C 190 244, 204 228, 202 204
+             C 214 218, 218 236, 218 248
+             C 216 208, 232 172, 250 148
+             C 248 176, 258 194, 266 204
+             C 268 172, 282 146, 296 132
+             C 292 164, 304 188, 300 216
+             C 312 200, 322 186, 322 170
+             C 338 206, 336 276, 304 328
+             C 290 350, 274 364, 256 364 Z" fill="url(#flameMid)" opacity="0.92" />
+
+    
+    <circle cx="186" cy="164" r="3.5" fill="#ef4444" />
+    <circle cx="222" cy="128" r="2.8" fill="#f97316" />
+    <circle cx="268" cy="94" r="3.2" fill="#dc2626" />
+    <circle cx="312" cy="118" r="3.6" fill="#ef4444" />
+    <circle cx="342" cy="158" r="2.6" fill="#f97316" />
+    <circle cx="246" cy="108" r="2.2" fill="#fb923c" />
+
+    
+    <g id="diamond" transform="translate(0, 12)">
+      <polygon points="256,192 314,242 256,334 198,242" fill="none" stroke="#a7f3d0" stroke-width="2.5" opacity="0.75" />
+      <polygon points="228,214 284,214 274,242 238,242" fill="url(#diamondTop)" />
+      <polygon points="256,192 284,214 228,214" fill="#ffffff" opacity="0.92" />
+      <polygon points="256,192 228,214 198,242 238,242" fill="url(#diamondLeft)" />
+      <polygon points="256,192 314,242 274,242 284,214" fill="url(#diamondRight)" />
+      <polygon points="238,242 274,242 256,334" fill="url(#diamondCenter)" />
+      <polygon points="198,242 238,242 256,334" fill="url(#diamondLowerLeft)" />
+      <polygon points="274,242 314,242 256,334" fill="url(#diamondLowerRight)" />
+      <polyline points="198,242 314,242" fill="none" stroke="#ecfdf5" stroke-width="1.4" opacity="0.85" />
+      <polyline points="228,214 238,242 256,334 274,242 284,214" fill="none" stroke="#ecfdf5" stroke-width="1.2" opacity="0.75" />
+      <polyline points="228,214 284,214" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9" />
+      <path d="M 232 208 L 235 217 L 244 220 L 235 223 L 232 232 L 229 223 L 220 220 L 229 217 Z" fill="#ffffff" opacity="0.95" />
+    </g>
+
+    
+    <path d="M 212 356
+             C 202 332, 208 308, 222 292
+             C 220 312, 228 324, 238 332
+             C 236 310, 248 294, 258 284
+             C 256 304, 266 318, 274 326
+             C 276 308, 286 298, 294 290
+             C 304 312, 302 338, 292 356 Z" fill="url(#flameCore)" opacity="0.82" />
+  </g>
+
+  
+  <polygon points="44,448 44,196 102,118 184,68 256,56 256,104 184,126 112,202 82,315 96,432 135,448" fill="url(#rockOuter)" stroke="#374151" stroke-width="2" />
+  <polygon points="468,448 468,196 410,118 328,68 256,56 256,104 328,126 400,202 430,315 416,432 377,448" fill="url(#rockOuter)" stroke="#374151" stroke-width="2" />
+  <polygon points="44,196 102,118 112,202 82,315" fill="#23282d" opacity="0.7" />
+  <polygon points="102,118 184,68 184,126 112,202" fill="#2d343b" opacity="0.6" />
+  <polygon points="184,68 256,56 256,104 184,126" fill="#353d45" opacity="0.55" />
+  <polygon points="468,196 410,118 400,202 430,315" fill="#171b1e" opacity="0.75" />
+  <polygon points="410,118 328,68 328,126 400,202" fill="#20252a" opacity="0.65" />
+
+  
+  <polyline points="96,432 82,315 112,202 184,126 256,104 328,126 400,202 430,315 416,432" fill="none" stroke="url(#rockHighlight)" stroke-width="3" />
+
+  
+  <polygon points="44,448 96,424 416,424 468,448 448,468 64,468" fill="#14171a" stroke="#2f363d" stroke-width="2" />
+</svg>

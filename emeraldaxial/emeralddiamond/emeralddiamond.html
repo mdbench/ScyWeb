@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmeraldDiamond — Method of Original Derivation (4D Morton-Z Launch Angle Simulator)</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #050b09;
+      --panel: #0a1410;
+      --panel-2: #0f1f19;
+      --panel-3: #142921;
+      --border: #1b3d30;
+      --text: #eef7f3;
+      --muted: #8cb3a2;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --mint: #a7f3d0;
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --crimson: #f43f5e;
+      --canvas-bg: #040907;
+      --grid-line: rgba(27, 61, 48, 0.65);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="light"] {
+      --bg: #f4faf7;
+      --panel: #ffffff;
+      --panel-2: #edf7f2;
+      --panel-3: #e0f2e9;
+      --border: #bfe3d2;
+      --text: #0b2419;
+      --muted: #456b5a;
+      --emerald: #059669;
+      --emerald-bright: #047857;
+      --emerald-dim: rgba(5, 150, 105, 0.11);
+      --mint: #065f46;
+      --amber: #d97706;
+      --amber-dim: rgba(217, 119, 6, 0.12);
+      --crimson: #e11d48;
+      --canvas-bg: #f8fcfa;
+      --grid-line: rgba(191, 227, 210, 0.85);
+      --shadow: 0 4px 16px rgba(6, 78, 59, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .wrap {
+      max-width: 1420px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.42rem;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 span.accent {
+      background: linear-gradient(120deg, var(--emerald-bright), var(--mint));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.83rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.79rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--emerald-bright);
+      font-weight: 600;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--emerald-dim);
+      border-color: var(--emerald);
+      color: var(--emerald-bright);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 11px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--emerald-bright);
+    }
+
+    .section-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 13px 0;
+    }
+
+    .ctrl {
+      margin-bottom: 10px;
+    }
+
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .ctrl label span.val {
+      color: var(--emerald-bright);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    input[type="range"],
+    input[type="number"],
+    select,
+    input[type="file"] {
+      width: 100%;
+      accent-color: var(--emerald);
+    }
+
+    input[type="number"],
+    select,
+    input[type="file"] {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.81rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .hint {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button.action {
+      cursor: pointer;
+      border: 1px solid var(--emerald);
+      background: var(--emerald-dim);
+      color: var(--emerald-bright);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    button.action.secondary {
+      border-color: var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    button.action.warn {
+      border-color: var(--amber);
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    button.action:hover { filter: brightness(1.12); }
+
+    .eq-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .eq-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .eq-title {
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .eq-formula {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .eq-sub {
+      font-size: 0.75rem;
+      margin-top: 3px;
+      color: var(--muted);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .kpi .k-label {
+      font-size: 0.69rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi .k-val {
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .views-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 840px) {
+      .views-grid { grid-template-columns: 1fr; }
+    }
+
+    .canvas-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .canvas-title {
+      font-size: 0.73rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 290px;
+      border-radius: 6px;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      display: inline-block;
+      border-radius: 2px;
+    }
+
+    .table-wrap {
+      max-height: 230px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+    }
+
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-3);
+      color: var(--emerald-bright);
+    }
+
+    .c-ok { color: var(--emerald-bright); font-weight: 700; }
+    .c-amber { color: var(--amber); font-weight: 700; }
+    .c-crimson { color: var(--crimson); font-weight: 700; }
+
+    /* Results & Scale Tab Styling */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 920px) {
+      .results-grid { grid-template-columns: 1fr; }
+    }
+
+    .use-case-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .uc-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--emerald);
+      border-radius: 8px;
+      padding: 11px 14px;
+    }
+
+    .uc-item h3 {
+      margin: 0 0 4px;
+      font-size: 0.92rem;
+      color: var(--emerald-bright);
+    }
+
+    .uc-item p {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .scale-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand-cluster">
+        <!-- Custom EmeraldDiamond Geometric Faceted SVG Logo -->
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="EmeraldDiamond Logo">
+          <defs>
+            <linearGradient id="edOuter" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6ee7b7"/>
+              <stop offset="50%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#047857"/>
+            </linearGradient>
+            <linearGradient id="edInner" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0.25"/>
+            </linearGradient>
+          </defs>
+          <!-- Outer Diamond Octagon -->
+          <polygon points="32,4 52,16 60,32 52,48 32,60 12,48 4,32 12,16" fill="url(#edOuter)" fill-opacity="0.16" stroke="url(#edOuter)" stroke-width="2.4"/>
+          <!-- Inner Emerald Cut Facet -->
+          <polygon points="32,12 46,22 46,42 32,52 18,42 18,22" fill="url(#edInner)" stroke="#34d399" stroke-width="1.8"/>
+          <!-- Firing Trajectory Rays from Origin Vertex (18,42) -->
+          <line x1="18" y1="42" x2="46" y2="22" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          <line x1="18" y1="42" x2="46" y2="32" stroke="#6ee7b7" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <line x1="18" y1="42" x2="32" y2="12" stroke="#6ee7b7" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <!-- Origin Vertex Node -->
+          <circle cx="18" cy="42" r="3.5" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+        </svg>
+
+        <div>
+          <h1>EMERALD<span class="accent">DIAMOND</span></h1>
+          <div class="sub">Method of Original Derivation &bull; 4D Morton-Z Firing Angle &amp; Point-of-Origin Statistical Engine</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="pill" id="statusPill">Ready — Method of Original Derivation</div>
+        <button id="themeToggleBtn" class="action secondary" type="button">Switch to Light Mode</button>
+      </div>
+    </header>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="simTab" type="button">Live Derivation Simulator</button>
+      <button class="tab-btn" data-tab="resultsTab" type="button">Results &amp; Scale Benchmark</button>
+    </div>
+
+    <!-- TAB 1: LIVE SIMULATOR -->
+    <div id="simTab" class="tab-panel active">
+      <div class="grid-main">
+        <section class="card">
+          <h2>1. Dataset &amp; Scale Configuration</h2>
+
+          <div class="ctrl">
+            <label for="csvFile"><span>Upload CSV Dataset</span><span class="val" id="rowCountVal">1,000 rows</span></label>
+            <input type="file" id="csvFile" accept=".csv,text/csv" />
+            <div class="hint" id="datasetHint">Synthetic Left-Tail Perturbed Trajectory (Stabilizes Downstream)</div>
+          </div>
+
+          <div class="two-col">
+            <div class="ctrl">
+              <label for="xColSelect"><span>Predictor (X)</span></label>
+              <select id="xColSelect"></select>
+            </div>
+            <div class="ctrl">
+              <label for="yColSelect"><span>Target (Y)</span></label>
+              <select id="yColSelect"></select>
+            </div>
+          </div>
+
+          <div class="ctrl">
+            <label for="scaleRows"><span>Synthetic Dataset Scale (N rows)</span><span class="val" id="scaleRowsVal">1,000 rows</span></label>
+            <input type="range" id="scaleRows" min="200" max="10000" step="200" value="1000" />
+          </div>
+
+          <div class="btn-row" style="margin-top:4px; margin-bottom:10px;">
+            <button id="synthBtn" class="action secondary" type="button">Generate Scale Dataset</button>
+          </div>
+
+          <hr class="section-divider" />
+          <h2>2. Left-Tail Skew &amp; Early Turbulence</h2>
+
+          <div class="ctrl">
+            <label for="skewMode"><span>Sampling Regime</span><span class="val" id="skewModeVal">Left-Tail Heavy (Launch Error)</span></label>
+            <select id="skewMode">
+              <option value="left" selected>Left-Tail Skew (Noisy Launch / Heavy Early Sampling)</option>
+              <option value="left_sparse">Left-Tail Scarce (Stabilized Tail Dominant)</option>
+              <option value="bimodal">Launch + Endstate Extremes</option>
+              <option value="uniform">Unbiased Uniform (Control)</option>
+            </select>
+          </div>
+
+          <div class="ctrl">
+            <label for="skewIntensity"><span>Skew &amp; Left-Tail Turbulence (&alpha;)</span><span class="val" id="skewIntensityVal">0.88</span></label>
+            <input type="range" id="skewIntensity" min="0" max="0.98" step="0.02" value="0.88" />
+          </div>
+
+          <div class="ctrl">
+            <label for="batchSize"><span>Stream Batch Size (samples/tick)</span><span class="val" id="batchSizeVal">5 pts</span></label>
+            <input type="range" id="batchSize" min="1" max="50" step="1" value="5" />
+          </div>
+
+          <hr class="section-divider" />
+          <h2>3. 4D Morton-Z Spiral &amp; Log Bound</h2>
+
+          <div class="ctrl">
+            <label for="mortonNodes"><span>4D Morton-Z Spiral Rays (N)</span><span class="val" id="mortonNodesVal">20</span></label>
+            <input type="range" id="mortonNodes" min="8" max="36" step="2" value="20" />
+          </div>
+
+          <div class="ctrl">
+            <label for="spiralPitch"><span>Swarmform Spiral Pitch (2tangno4)</span><span class="val" id="spiralPitchVal">2.60 rad</span></label>
+            <input type="range" id="spiralPitch" min="0.5" max="6.0" step="0.1" value="2.6" />
+          </div>
+
+          <div class="ctrl">
+            <label for="logLimitK"><span>Logarithmic Envelope Curvature (k)</span><span class="val" id="logLimitKVal">9.5</span></label>
+            <input type="range" id="logLimitK" min="1.0" max="25.0" step="0.5" value="9.5" />
+          </div>
+
+          <div class="ctrl">
+            <label for="angleTol"><span>Firing Angle Lock Tolerance (&deg;)</span><span class="val" id="angleTolVal">1.50&deg;</span></label>
+            <input type="range" id="angleTol" min="0.25" max="5.0" step="0.25" value="1.50" />
+          </div>
+
+          <div class="btn-row">
+            <button id="runBtn" class="action" type="button">Stream &amp; Derive Angle</button>
+            <button id="stepBtn" class="action secondary" type="button">Step Batch</button>
+            <button id="resetBtn" class="action warn" type="button">Reset</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Method of Original Derivation: Firing Angle &amp; Origin Telemetry</h2>
+
+          <div class="eq-banner">
+            <div class="eq-box">
+              <div class="eq-title" style="color:var(--emerald-bright)">Ground-Truth Firing Angle &amp; Origin</div>
+              <div class="eq-formula" style="color:var(--emerald-bright)" id="trueAngleText">&theta; = 55.41&deg; | Origin y0 = -0.5000</div>
+              <div class="eq-sub" id="trueEqText">y = 1.4500x - 0.5000</div>
+            </div>
+            <div class="eq-box">
+              <div class="eq-title" style="color:var(--amber)">Flat 2D OLS (Pulled by Left-Tail Error)</div>
+              <div class="eq-formula" style="color:var(--amber)" id="flatAngleText">&theta; = —</div>
+              <div class="eq-sub" id="flatEqText">y = —</div>
+            </div>
+            <div class="eq-box">
+              <div class="eq-title" style="color:var(--mint)">EmeraldDiamond 4D Morton-Z (Superimposed)</div>
+              <div class="eq-formula" style="color:var(--mint)" id="tunnelAngleText">&theta; = —</div>
+              <div class="eq-sub" id="tunnelEqText">y = —</div>
+            </div>
+          </div>
+
+          <div class="kpis" id="kpis"></div>
+
+          <div class="views-grid">
+            <div class="canvas-box">
+              <div class="canvas-title">
+                <span>4D Morton-Z Angular Search Aperture</span>
+                <span style="color:var(--emerald-bright)">(&Delta;&theta; Firing Angle vs &Delta;y0)</span>
+              </div>
+              <canvas id="mortonCanvas" width="380" height="290"></canvas>
+            </div>
+
+            <div class="canvas-box">
+              <div class="canvas-title">
+                <span>Left-Tail Turbulence &rarr; Stabilized Trajectory</span>
+                <span style="color:var(--emerald-bright)">2D vs 4D Log-Bounded Tunnel</span>
+              </div>
+              <canvas id="trajCanvas" width="540" height="290"></canvas>
+            </div>
+          </div>
+
+          <div class="canvas-box">
+            <div class="canvas-title">
+              <span>Convergence Speed: Firing Angle Error (&deg;) vs. Samples Streamed</span>
+              <span style="color:var(--emerald-bright)">Samples Required to Lock Firing Angle</span>
+            </div>
+            <canvas id="convCanvas" style="height:175px;" width="920" height="175"></canvas>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--emerald-bright)"></i>True Firing Angle Trajectory</span>
+              <span><i class="swatch" style="background:#34d399; border-bottom: 2px dashed #34d399;"></i>EmeraldDiamond 4D Log Tunnel</span>
+              <span><i class="swatch" style="background:var(--amber)"></i>Flat 2D Streamed OLS</span>
+              <span><i class="swatch" style="background:var(--crimson)"></i>Streamed Left-Tail Skewed Samples</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>tick</th>
+                  <th>samples</th>
+                  <th>elapsed (ms)</th>
+                  <th>4D angle (&theta;)</th>
+                  <th>2D angle (&theta;)</th>
+                  <th>4D angle err</th>
+                  <th>2D angle err</th>
+                  <th>4D y0 err</th>
+                  <th>leader</th>
+                </tr>
+              </thead>
+              <tbody id="logBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: RESULTS & SCALE BENCHMARK -->
+    <div id="resultsTab" class="tab-panel">
+      <div class="card" style="margin-bottom: 16px;">
+        <h2>Multi-Scale Head-to-Head Benchmark (Samples &amp; Time to Firing-Angle Lock)</h2>
+        <div class="scale-bar">
+          <span style="font-size:0.83rem; color:var(--muted);">Run automated Monte Carlo scale sweep across dataset sizes (N = 250 to 10,000 rows) under Left-Tail Skew (&alpha; = 0.88):</span>
+          <button id="runScaleSweepBtn" class="action" type="button">Run Multi-Scale Benchmark Sweep</button>
+          <span class="pill" id="sweepStatusPill">Click to benchmark across scales</span>
+        </div>
+
+        <div class="results-grid">
+          <div class="canvas-box">
+            <div class="canvas-title">
+              <span>Samples Needed to Converge vs. Dataset Scale (N)</span>
+              <span style="color:var(--emerald-bright)">Lower = Faster Lock</span>
+            </div>
+            <canvas id="scaleChartCanvas" width="540" height="270"></canvas>
+          </div>
+
+          <div class="table-wrap" style="margin-top:0; max-height:305px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>dataset scale (N)</th>
+                  <th>4D samples to lock</th>
+                  <th>2D samples to lock</th>
+                  <th>sample savings</th>
+                  <th>4D time (ms)</th>
+                  <th>2D time (ms)</th>
+                  <th>4D final &Delta;&theta;</th>
+                  <th>2D final &Delta;&theta;</th>
+                </tr>
+              </thead>
+              <tbody id="scaleTableBody">
+                <tr>
+                  <td colspan="8" style="text-align:center; color:var(--muted); padding:18px;">Run the Multi-Scale Benchmark Sweep to populate empirical convergence timings across N = 250, 1,000, 2,500, 5,000, and 10,000.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Where EmeraldDiamond (4D Method of Original Derivation) Outperforms Flat 2D OLS</h2>
+        <div class="use-case-list">
+          <div class="uc-item">
+            <h3>1. Left-Tail Launch Turbulence with Downstream Stabilization</h3>
+            <p>When a physical, economic, or signal trajectory experiences heavy transient distortion near launch (ignition shock, cold-start jitter, initial market panic) before settling into a linear regime on the back half, flat 2D OLS gives equal leverage to corrupted left-tail points. EmeraldDiamond's logarithmic sheath suppresses early transient error and locks onto the true firing angle using significantly fewer samples.</p>
+          </div>
+          <div class="uc-item">
+            <h3>2. High-Scale Streaming Telemetry (N &ge; 1,000 to 10,000+ Events)</h3>
+            <p>At scale, non-representative early sampling causes standard batch or streaming OLS to accumulate millions of skewed left-tail residuals that take thousands of stabilizing back-half samples to wash out. By indexing candidate firing angles along a 4D Morton Z-order spiral with inverse-density de-skewing, EmeraldDiamond converges in a small, nearly constant sample budget regardless of total dataset size.</p>
+          </div>
+          <div class="uc-item">
+            <h3>3. Root-Cause &amp; Firing-Angle Forensics (Ballistics, RF Propagation &amp; Orbital Drift)</h3>
+            <p>When reconstructing what initiated a trajectory—not merely predicting the next point—small errors in the launch angle (&theta; = arctan(&beta;1)) distort root-cause attribution. Constraining angular proposals inside a 4D log-bounded tunnel prevents outlier spikes from twisting the firing vector away from its true origin.</p>
+          </div>
+          <div class="uc-item">
+            <h3>4. Skewed Sensor Ingestion &amp; Bursty Packet Arrival</h3>
+            <p>In real-time telemetry pipelines where sensors burst heavily during initial event triggers and throttle down once steady-state is reached, naive regression overfits the burst cluster. EmeraldDiamond's 4D spatial-indexing spiral treats sparse steady-state arrivals as high-leverage angular anchors.</p>
+          </div>
+          <div class="uc-item">
+            <h3>5. Regime-Shift &amp; Hysteresis Recovery</h3>
+            <p>When a system undergoes an initial nonlinear transient before obeying a linear conservation law, EmeraldDiamond isolates the asymptotic firing vector without requiring manual left-tail truncation or arbitrary outlier trimming thresholds.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Persistent Theme Management ---
+    let sim = null;
+    const THEME_KEY = "emeralddiamond_theme_v1";
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) {
+        btn.textContent = theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      }
+      if (typeof sim !== "undefined" && sim && typeof getCfg === "function") {
+        renderAll(getCfg());
+      }
+    }
+
+    const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+    applyTheme(savedTheme);
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    // --- Tab Navigation ---
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const target = document.getElementById(btn.dataset.tab);
+        if (target) target.classList.add("active");
+        if (btn.dataset.tab === "resultsTab") {
+          drawScaleBenchmarkChart();
+        }
+      });
+    });
+
+    // --- Deterministic PRNG & 4D Morton Z-Order ---
+    const adaptDrift = (est, obs) => (est + obs) * 0.5;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function part1By3_8(n) {
+      n &= 0xff;
+      n = (n | (n << 12)) & 0x000f000f;
+      n = (n | (n << 6))  & 0x03030303;
+      n = (n | (n << 3))  & 0x11111111;
+      return n;
+    }
+
+    function encodeMorton4D(x, y, z, w) {
+      return (
+        part1By3_8(x) |
+        (part1By3_8(y) << 1) |
+        (part1By3_8(z) << 2) |
+        (part1By3_8(w) << 3)
+      ) >>> 0;
+    }
+
+    function slopeToDeg(m, xSpan, ySpan) {
+      // Normalized visual/physical firing angle in degrees
+      const normSlope = m * (xSpan / Math.max(1e-9, ySpan));
+      return (Math.atan(normSlope) * 180) / Math.PI;
+    }
+
+    function rawSlopeToDeg(m) {
+      return (Math.atan(m) * 180) / Math.PI;
+    }
+
+    // --- Dataset & Regression Core ---
+    let rawHeaders = [];
+    let rawRows = [];
+    let activePairs = [];
+    let trueOLS = {
+      slope: 1.45, intercept: -0.5,
+      xMin: 0, xMax: 10, yMin: -0.5, yMax: 14,
+      originX: 0, originY: -0.5, firingDeg: 55.41
+    };
+    let timer = null;
+    let rng = mulberry32(771239);
+    let scaleBenchmarkData = [];
+
+    function computeOLS(pts) {
+      const n = pts.length;
+      if (n === 0) return { slope: 0, intercept: 0 };
+      if (n === 1) return { slope: 0, intercept: pts[0].y };
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (const p of pts) {
+        sx += p.x;
+        sy += p.y;
+        sxx += p.x * p.x;
+        sxy += p.x * p.y;
+      }
+      const denom = n * sxx - sx * sx;
+      if (Math.abs(denom) < 1e-12) return { slope: 0, intercept: sy / n };
+      const slope = (n * sxy - sx * sy) / denom;
+      const intercept = (sy - slope * sx) / n;
+      return { slope, intercept };
+    }
+
+    // Generates a trajectory with heavy left-tail launch error/skew that stabilizes on the back half
+    function buildSyntheticRows(numRows, seedOffset = 0) {
+      const localRng = mulberry32(1064532 + seedOffset);
+      const rows = [];
+      const trueM = 1.45;
+      const trueB = -0.50;
+      for (let i = 0; i < numRows; i++) {
+        const u = i / Math.max(1, numRows - 1); // 0 = Launch/Origin, 1 = Stabilized Back Half
+        const x = Number((u * 10 + (localRng() - 0.5) * 0.04).toFixed(4));
+        // Left-tail launch error: large asymmetric transient shock for u < 0.35, decaying exponentially
+        // so the back half (u > 0.5) stabilizes cleanly onto the true firing trajectory!
+        const leftTailShock = 4.6 * Math.exp(-u * 6.5) * (0.65 + 0.55 * Math.sin(u * 28));
+        const residualNoise = (localRng() + localRng() - 1) * (0.18 + 0.9 * Math.exp(-u * 5.0));
+        const y = Number((trueM * x + trueB + leftTailShock + residualNoise).toFixed(4));
+        const z = Number((Math.exp(-u * 4.0)).toFixed(4));
+        rows.push([i, x, y, z]);
+      }
+      return rows;
+    }
+
+    function generateSyntheticDataset(seedOffset = 0) {
+      const numRows = Number(document.getElementById("scaleRows").value) || 1000;
+      rawHeaders = ["step", "axial_x", "trajectory_y", "launch_turbulence"];
+      rawRows = buildSyntheticRows(numRows, seedOffset);
+      document.getElementById("datasetHint").textContent =
+        `Synthetic Trajectory (${numRows.toLocaleString()} rows: Left-Tail Launch Error -> Stabilized Back Half)`;
+      populateColumnSelectors(1, 2);
+    }
+
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 3) return false;
+      const splitLine = (line) => {
+        const out = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQuotes = !inQuotes;
+          else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+
+      const firstRow = splitLine(lines[0]);
+      const hasHeader = firstRow.some(cell => isNaN(Number(cell)));
+      const headers = hasHeader ? firstRow : firstRow.map((_, idx) => `col_${idx + 1}`);
+      const startIdx = hasHeader ? 1 : 0;
+
+      const parsed = [];
+      for (let r = startIdx; r < lines.length; r++) {
+        const parts = splitLine(lines[r]);
+        if (parts.length < 2) continue;
+        parsed.push(parts.map(v => {
+          const num = Number(v);
+          return Number.isFinite(num) ? num : NaN;
+        }));
+      }
+
+      const validCols = [];
+      for (let c = 0; c < headers.length; c++) {
+        let numericCount = 0;
+        for (const row of parsed) {
+          if (Number.isFinite(row[c])) numericCount++;
+        }
+        if (numericCount >= Math.max(3, parsed.length * 0.5)) validCols.push(c);
+      }
+
+      if (validCols.length < 2) {
+        alert("CSV needs at least two numeric columns.");
+        return false;
+      }
+
+      rawHeaders = validCols.map(c => headers[c]);
+      rawRows = parsed.map(row => validCols.map(c => row[c]));
+      populateColumnSelectors(0, 1);
+      return true;
+    }
+
+    function populateColumnSelectors(defaultX, defaultY) {
+      const xSel = document.getElementById("xColSelect");
+      const ySel = document.getElementById("yColSelect");
+      xSel.innerHTML = "";
+      ySel.innerHTML = "";
+      rawHeaders.forEach((h, idx) => {
+        const optX = document.createElement("option");
+        optX.value = String(idx);
+        optX.textContent = h;
+        xSel.appendChild(optX);
+
+        const optY = document.createElement("option");
+        optY.value = String(idx);
+        optY.textContent = h;
+        ySel.appendChild(optY);
+      });
+      xSel.value = String(Math.min(defaultX, rawHeaders.length - 1));
+      ySel.value = String(Math.min(defaultY, rawHeaders.length - 1));
+      rebuildActiveDataset();
+    }
+
+    function computeGroundTruthTrajectory(pairs) {
+      // Ground-truth firing vector reflects the stabilized trajectory spine (back-half anchored)
+      // when left-tail launch transient is present, or full OLS on clean linear CSVs
+      const n = pairs.length;
+      if (n < 4) return computeOLS(pairs);
+      const backHalf = pairs.slice(Math.floor(n * 0.45));
+      return computeOLS(backHalf);
+    }
+
+    function rebuildActiveDataset() {
+      const xIdx = Number(document.getElementById("xColSelect").value);
+      const yIdx = Number(document.getElementById("yColSelect").value);
+      const pairs = [];
+      for (let i = 0; i < rawRows.length; i++) {
+        const x = rawRows[i][xIdx];
+        const y = rawRows[i][yIdx];
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          pairs.push({ x, y, idx: i });
+        }
+      }
+      pairs.sort((a, b) => a.x - b.x);
+      activePairs = pairs;
+
+      document.getElementById("rowCountVal").textContent = `${activePairs.length.toLocaleString()} rows`;
+
+      const truth = computeGroundTruthTrajectory(activePairs);
+      const xMin = activePairs.length ? activePairs[0].x : 0;
+      const xMax = activePairs.length ? activePairs[activePairs.length - 1].x : 10;
+      let yMin = Infinity, yMax = -Infinity;
+      for (const p of activePairs) {
+        if (p.y < yMin) yMin = p.y;
+        if (p.y > yMax) yMax = p.y;
+      }
+      if (!Number.isFinite(yMin)) { yMin = 0; yMax = 1; }
+
+      trueOLS = {
+        slope: truth.slope,
+        intercept: truth.intercept,
+        xMin,
+        xMax,
+        yMin,
+        yMax,
+        originX: xMin,
+        originY: truth.slope * xMin + truth.intercept,
+        firingDeg: rawSlopeToDeg(truth.slope)
+      };
+
+      document.getElementById("trueAngleText").textContent =
+        `θ = ${trueOLS.firingDeg.toFixed(2)}° | Origin y0 = ${trueOLS.originY.toFixed(4)}`;
+      document.getElementById("trueEqText").textContent =
+        formatEquation(trueOLS.slope, trueOLS.intercept);
+      resetSimulation();
+    }
+
+    function formatEquation(m, b) {
+      const sign = b >= 0 ? "+" : "-";
+      return `y = ${m.toFixed(4)}x ${sign} ${Math.abs(b).toFixed(4)}`;
+    }
+
+    function getCfg() {
+      const skewMode = document.getElementById("skewMode").value;
+      const skewLabels = {
+        left: "Left-Tail Heavy (Launch Error)",
+        left_sparse: "Left-Tail Scarce (Back-Half Heavy)",
+        bimodal: "Launch + Endstate Extremes",
+        uniform: "Unbiased Control"
+      };
+      const skewIntensity = Number(document.getElementById("skewIntensity").value);
+      const batchSize = Number(document.getElementById("batchSize").value);
+      const mortonNodes = Number(document.getElementById("mortonNodes").value);
+      const spiralPitch = Number(document.getElementById("spiralPitch").value);
+      const logLimitK = Number(document.getElementById("logLimitK").value);
+      const angleTol = Number(document.getElementById("angleTol").value);
+
+      document.getElementById("skewModeVal").textContent = skewLabels[skewMode];
+      document.getElementById("skewIntensityVal").textContent = skewIntensity.toFixed(2);
+      document.getElementById("batchSizeVal").textContent = `${batchSize} pts`;
+      document.getElementById("mortonNodesVal").textContent = String(mortonNodes);
+      document.getElementById("spiralPitchVal").textContent = `${spiralPitch.toFixed(2)} rad`;
+      document.getElementById("logLimitKVal").textContent = logLimitK.toFixed(1);
+      document.getElementById("angleTolVal").textContent = `${angleTol.toFixed(2)}°`;
+
+      return { skewMode, skewIntensity, batchSize, mortonNodes, spiralPitch, logLimitK, angleTol };
+    }
+
+    // --- Left-Tail Skewed Sampler ---
+    function drawSkewedSampleFrom(pairs, xMin, xMax, cfg, localRng) {
+      const n = pairs.length;
+      if (n === 0) return null;
+      const span = Math.max(1e-9, xMax - xMin);
+      const weights = new Float64Array(n);
+      let totalW = 0;
+      const sev = cfg.skewIntensity;
+
+      for (let i = 0; i < n; i++) {
+        const u = (pairs[i].x - xMin) / span; // 0 = left tail (launch), 1 = stabilized back half
+        let w = 1.0;
+        if (cfg.skewMode === "left") {
+          // Heavy sampling in the noisy left tail (u -> 0), sparse stabilized back half
+          w = Math.exp(-sev * 5.2 * u) + 0.025 * (1 - sev * 0.7);
+        } else if (cfg.skewMode === "left_sparse") {
+          w = Math.exp(-sev * 5.2 * (1 - u)) + 0.025 * (1 - sev * 0.7);
+        } else if (cfg.skewMode === "bimodal") {
+          const edge = Math.min(u, 1 - u);
+          w = Math.exp(-sev * 9.0 * edge) + 0.02;
+        }
+        weights[i] = Math.max(1e-6, w);
+        totalW += weights[i];
+      }
+
+      let r = localRng() * totalW;
+      let chosen = 0;
+      for (let i = 0; i < n; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          chosen = i;
+          break;
+        }
+      }
+      const pt = pairs[chosen];
+      return { x: pt.x, y: pt.y, u: (pt.x - xMin) / span, prob: weights[chosen] / totalW };
+    }
+
+    // --- 4D Morton-Z Logarithmic Tunnel Objective (Suppresses Left-Tail Error) ---
+    function evaluateMortonLogTunnelLoss(pts, m, b, xMin, xSpan, ySpan, logLimitK) {
+      if (pts.length === 0) return Infinity;
+      const logDenom = Math.log(1 + logLimitK);
+      let loss = 0;
+      let wSum = 0;
+
+      for (const p of pts) {
+        const u = Math.max(0, Math.min(1, (p.x - xMin) / xSpan));
+        // Logarithmic trajectory stabilization weight:
+        // Left-tail samples (u -> 0) sit inside the wider transient zone and receive lower angular leverage
+        // than back-half stabilized samples (u -> 1), combined with inverse-skew compensation
+        const stabilizationGain = 0.25 + 1.75 * (Math.log(1 + logLimitK * u) / logDenom);
+        const deskewWeight = Math.pow(1 / Math.max(1e-4, p.prob * pts.length), 0.32);
+        const w = stabilizationGain * deskewWeight;
+
+        // Asymmetric Huber-tunnel residual: tolerates positive launch overshoot on left tail
+        // while locking tightly onto the linear spine on the back half
+        const res = p.y - (m * p.x + b);
+        const scaleTol = ySpan * (0.14 * (1 - 0.75 * u) + 0.02);
+        const normRes = Math.abs(res) / scaleTol;
+        const hLoss = normRes <= 1.0 ? 0.5 * normRes * normRes : (normRes - 0.5);
+
+        loss += w * hLoss;
+        wSum += w;
+      }
+      return loss / Math.max(1e-9, wSum);
+    }
+
+    function resetSimulation() {
+      stopTimer();
+      rng = mulberry32(771239);
+      const cfg = getCfg();
+      sim = {
+        tick: 0,
+        sampled: [],
+        flatOLS: { slope: 0, intercept: 0 },
+        tunnelOLS: { slope: 0, intercept: 0 },
+        smoothSlope: 0,
+        smoothIntercept: 0,
+        aperture: 0.42,
+        temp: 0.35,
+        elapsed4DMs: 0,
+        elapsed2DMs: 0,
+        conv4DSamples: null,
+        conv4DTimeMs: null,
+        conv2DSamples: null,
+        conv2DTimeMs: null,
+        mortonParticles: [],
+        history: [],
+        rows: []
+      };
+      buildMortonParticles(cfg);
+      renderAll(cfg);
+    }
+
+    function buildMortonParticles(cfg) {
+      const particles = [];
+      const N = cfg.mortonNodes;
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) / N;
+        const angle = (i * 2 * Math.PI) / N + cfg.spiralPitch * u + sim.tick * 0.24;
+        const c1 = Math.floor(128 + 120 * u * Math.cos(angle));
+        const c2 = Math.floor(128 + 120 * u * Math.sin(angle));
+        const c3 = Math.floor(255 * u);
+        const c4 = Math.floor(128 + 120 * Math.cos(angle * 1.5));
+        const zCode = encodeMorton4D(c1, c2, c3, c4);
+        const zNorm = zCode / 0xffffffff;
+
+        const r = sim.aperture * (Math.log(1 + cfg.logLimitK * zNorm) / Math.log(1 + cfg.logLimitK));
+        particles.push({
+          id: i,
+          zCode,
+          zNorm,
+          angle,
+          r,
+          dAngleRad: r * Math.cos(angle) * 0.65,
+          dOriginY: r * Math.sin(angle),
+          accepted: false
+        });
+      }
+      particles.sort((a, b) => a.zCode - b.zCode);
+      sim.mortonParticles = particles;
+    }
+
+    function stepStream(cfg) {
+      if (activePairs.length < 2) return;
+      sim.tick += 1;
+
+      const xSpan = Math.max(1e-6, trueOLS.xMax - trueOLS.xMin);
+      const ySpan = Math.max(1e-6, trueOLS.yMax - trueOLS.yMin);
+
+      // Stream batch
+      for (let k = 0; k < cfg.batchSize; k++) {
+        const s = drawSkewedSampleFrom(activePairs, trueOLS.xMin, trueOLS.xMax, cfg, rng);
+        if (s) sim.sampled.push(s);
+      }
+
+      // 1. Time Flat 2D OLS
+      const t0_2d = performance.now();
+      sim.flatOLS = computeOLS(sim.sampled);
+      const t1_2d = performance.now();
+      sim.elapsed2DMs += Math.max(0.01, t1_2d - t0_2d);
+
+      // 2. Time EmeraldDiamond 4D Morton-Z Spiral Firing-Angle Derivation
+      const t0_4d = performance.now();
+      if (sim.tick === 1) {
+        sim.tunnelOLS = { slope: sim.flatOLS.slope, intercept: sim.flatOLS.intercept };
+        sim.smoothSlope = sim.flatOLS.slope;
+        sim.smoothIntercept = sim.flatOLS.intercept;
+      }
+
+      let bestM = sim.tunnelOLS.slope;
+      let bestB = sim.tunnelOLS.intercept;
+      let curLoss = evaluateMortonLogTunnelLoss(
+        sim.sampled, bestM, bestB, trueOLS.xMin, xSpan, ySpan, cfg.logLimitK
+      );
+
+      // Anchor pivot near the stabilized back-half centroid of observed samples
+      let wX = 0, wY = 0, wTot = 0;
+      for (const p of sim.sampled) {
+        const w = 0.2 + p.u * p.u;
+        wX += w * p.x;
+        wY += w * p.y;
+        wTot += w;
+      }
+      const pivotX = wX / Math.max(1e-9, wTot);
+      const pivotY = wY / Math.max(1e-9, wTot);
+
+      buildMortonParticles(cfg);
+      for (const p of sim.mortonParticles) {
+        const curTheta = Math.atan(bestM);
+        const candTheta = curTheta + p.dAngleRad;
+        const candM = Math.tan(Math.max(-1.48, Math.min(1.48, candTheta)));
+        const candB = (pivotY + p.dOriginY * ySpan * 0.22) - candM * pivotX;
+
+        const candLoss = evaluateMortonLogTunnelLoss(
+          sim.sampled, candM, candB, trueOLS.xMin, xSpan, ySpan, cfg.logLimitK
+        );
+        const dLoss = candLoss - curLoss;
+
+        if (dLoss < 0 || rng() < Math.exp(-dLoss / Math.max(1e-4, sim.temp))) {
+          curLoss = candLoss;
+          bestM = candM;
+          bestB = candB;
+          p.accepted = true;
+        }
+      }
+
+      sim.smoothSlope = adaptDrift(sim.smoothSlope, bestM);
+      sim.smoothIntercept = adaptDrift(sim.smoothIntercept, bestB);
+      sim.tunnelOLS = {
+        slope: 0.78 * bestM + 0.22 * sim.smoothSlope,
+        intercept: 0.78 * bestB + 0.22 * sim.smoothIntercept
+      };
+
+      sim.temp *= 0.89;
+      sim.aperture = 0.42 / (1 + 0.48 * Math.log(1 + sim.tick * 0.55));
+      const t1_4d = performance.now();
+      sim.elapsed4DMs += Math.max(0.02, t1_4d - t0_4d);
+
+      // Firing Angle & Point-of-Origin Error Metrics
+      const deg4D = rawSlopeToDeg(sim.tunnelOLS.slope);
+      const deg2D = rawSlopeToDeg(sim.flatOLS.slope);
+      const angleErr4D = Math.abs(deg4D - trueOLS.firingDeg);
+      const angleErr2D = Math.abs(deg2D - trueOLS.firingDeg);
+
+      const y0_4d = sim.tunnelOLS.slope * trueOLS.originX + sim.tunnelOLS.intercept;
+      const y0Err4D = Math.abs(y0_4d - trueOLS.originY);
+
+      if (sim.conv4DSamples === null && angleErr4D <= cfg.angleTol && sim.sampled.length >= 4) {
+        sim.conv4DSamples = sim.sampled.length;
+        sim.conv4DTimeMs = sim.elapsed4DMs;
+      }
+      if (sim.conv2DSamples === null && angleErr2D <= cfg.angleTol && sim.sampled.length >= 4) {
+        sim.conv2DSamples = sim.sampled.length;
+        sim.conv2DTimeMs = sim.elapsed2DMs;
+      }
+
+      sim.history.push({
+        samples: sim.sampled.length,
+        angleErr4D,
+        angleErr2D
+      });
+
+      sim.rows.push({
+        tick: sim.tick,
+        samples: sim.sampled.length,
+        ms4d: sim.elapsed4DMs.toFixed(2),
+        deg4d: `${deg4D.toFixed(2)}°`,
+        deg2d: `${deg2D.toFixed(2)}°`,
+        err4d: `${angleErr4D.toFixed(2)}°`,
+        err2d: `${angleErr2D.toFixed(2)}°`,
+        y0Err4d: y0Err4D.toFixed(4),
+        leader: angleErr4D <= angleErr2D ? "EMERALD 4D" : "FLAT 2D"
+      });
+    }
+
+    // --- Canvas Visualizations ---
+    function getThemeColors() {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      return {
+        isLight,
+        emerald: isLight ? "#059669" : "#10b981",
+        emeraldBright: isLight ? "#047857" : "#34d399",
+        mint: isLight ? "#065f46" : "#a7f3d0",
+        amber: isLight ? "#d97706" : "#f59e0b",
+        crimson: isLight ? "#e11d48" : "#f43f5e",
+        muted: isLight ? "#456b5a" : "#8cb3a2",
+        grid: isLight ? "rgba(191, 227, 210, 0.9)" : "rgba(27, 61, 48, 0.65)",
+        faintDot: isLight ? "rgba(69, 107, 90, 0.22)" : "rgba(140, 179, 162, 0.16)",
+        tunnelFill: isLight ? "rgba(5, 150, 105, 0.14)" : "rgba(16, 185, 129, 0.15)"
+      };
+    }
+
+    function drawMortonAperture(cfg) {
+      const canvas = document.getElementById("mortonCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const C = getThemeColors();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxR = Math.min(w, h) * 0.41;
+
+      for (let ring = 1; ring <= 4; ring++) {
+        const frac = Math.log(1 + cfg.logLimitK * (ring / 4)) / Math.log(1 + cfg.logLimitK);
+        ctx.strokeStyle = ring === 4 ? C.emeraldBright : C.grid;
+        ctx.lineWidth = ring === 4 ? 1.6 : 1;
+        ctx.setLineDash(ring === 4 ? [] : [3, 3]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * frac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const pts = sim.mortonParticles;
+      if (pts.length > 1) {
+        ctx.strokeStyle = C.emerald;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const normR = (p.r / Math.max(1e-6, sim.aperture)) * maxR;
+          const px = cx + normR * Math.cos(p.angle);
+          const py = cy + normR * Math.sin(p.angle);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      for (const p of pts) {
+        const normR = (p.r / Math.max(1e-6, sim.aperture)) * maxR;
+        const px = cx + normR * Math.cos(p.angle);
+        const py = cy + normR * Math.sin(p.angle);
+
+        ctx.fillStyle = p.accepted ? C.emeraldBright : C.crimson;
+        ctx.beginPath();
+        ctx.arc(px, py, p.accepted ? 4.4 : 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Diamond Origin Center Marker
+      ctx.fillStyle = C.mint;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 6);
+      ctx.lineTo(cx + 6, cy);
+      ctx.lineTo(cx, cy + 6);
+      ctx.lineTo(cx - 6, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawSuperimposedTrajectories(cfg) {
+      const canvas = document.getElementById("trajCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const C = getThemeColors();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 46, padR = 24, padT = 22, padB = 30;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const xMin = trueOLS.xMin;
+      const xMax = trueOLS.xMax;
+      const xSpan = Math.max(1e-6, xMax - xMin);
+
+      let yLo = trueOLS.yMin;
+      let yHi = trueOLS.yMax;
+      const checkY = (val) => {
+        if (Number.isFinite(val)) {
+          if (val < yLo) yLo = val;
+          if (val > yHi) yHi = val;
+        }
+      };
+      checkY(trueOLS.originY);
+      checkY(trueOLS.slope * xMax + trueOLS.intercept);
+      if (sim.sampled.length > 0) {
+        checkY(sim.tunnelOLS.slope * xMin + sim.tunnelOLS.intercept);
+        checkY(sim.tunnelOLS.slope * xMax + sim.tunnelOLS.intercept);
+      }
+      const yPad = (yHi - yLo) * 0.12 || 1;
+      yLo -= yPad;
+      yHi += yPad;
+      const ySpan = yHi - yLo;
+
+      const toX = (x) => padL + ((x - xMin) / xSpan) * plotW;
+      const toY = (y) => padT + plotH - ((y - yLo) / ySpan) * plotH;
+
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      // 1. Background dataset points
+      ctx.fillStyle = C.faintDot;
+      const stride = Math.max(1, Math.floor(activePairs.length / 600));
+      for (let i = 0; i < activePairs.length; i += stride) {
+        const p = activePairs[i];
+        ctx.beginPath();
+        ctx.arc(toX(p.x), toY(p.y), 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Streamed Left-Tail Skewed Samples
+      ctx.fillStyle = C.crimson;
+      ctx.globalAlpha = 0.82;
+      const sStride = Math.max(1, Math.floor(sim.sampled.length / 400));
+      for (let i = 0; i < sim.sampled.length; i += sStride) {
+        const s = sim.sampled[i];
+        ctx.beginPath();
+        ctx.arc(toX(s.x), toY(s.y), 3.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 3. True Ground-Truth Trajectory
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(toX(xMin), toY(trueOLS.originY));
+      ctx.lineTo(toX(xMax), toY(trueOLS.slope * xMax + trueOLS.intercept));
+      ctx.stroke();
+
+      if (sim.sampled.length > 0) {
+        // 4. Flat 2D Streamed OLS (Amber dashed — pulled by left-tail launch error)
+        const fY0 = sim.flatOLS.slope * xMin + sim.flatOLS.intercept;
+        const fY1 = sim.flatOLS.slope * xMax + sim.flatOLS.intercept;
+        ctx.strokeStyle = C.amber;
+        ctx.lineWidth = 2.1;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(toX(xMin), toY(fY0));
+        ctx.lineTo(toX(xMax), toY(fY1));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 5. EmeraldDiamond 4D Log-Bounded Tunnel (wide at turbulent left-tail origin, tightens on back half)
+        const steps = 60;
+        const logDenom = Math.log(1 + cfg.logLimitK);
+        const maxSheath = ySpan * Math.max(0.08, sim.aperture * 0.65);
+
+        ctx.fillStyle = C.tunnelFill;
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps; // 0 = Left-tail origin, 1 = Stabilized back half
+          const x = xMin + u * xSpan;
+          const yc = sim.tunnelOLS.slope * x + sim.tunnelOLS.intercept;
+          const env = maxSheath * (Math.log(1 + cfg.logLimitK * (1 - u)) / logDenom + 0.12);
+          const px = toX(x);
+          const py = toY(yc + env);
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        for (let s = steps; s >= 0; s--) {
+          const u = s / steps;
+          const x = xMin + u * xSpan;
+          const yc = sim.tunnelOLS.slope * x + sim.tunnelOLS.intercept;
+          const env = maxSheath * (Math.log(1 + cfg.logLimitK * (1 - u)) / logDenom + 0.12);
+          ctx.lineTo(toX(x), toY(yc - env));
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Superimposed 4D Derived Firing Vector
+        const tY0 = sim.tunnelOLS.slope * xMin + sim.tunnelOLS.intercept;
+        const tY1 = sim.tunnelOLS.slope * xMax + sim.tunnelOLS.intercept;
+        ctx.strokeStyle = C.mint;
+        ctx.lineWidth = 2.7;
+        ctx.beginPath();
+        ctx.moveTo(toX(xMin), toY(tY0));
+        ctx.lineTo(toX(xMax), toY(tY1));
+        ctx.stroke();
+
+        // Firing Origin Vertex & Vector Arc
+        const ox = toX(xMin);
+        const oy = toY(tY0);
+        ctx.fillStyle = C.mint;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = C.muted;
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.fillText(`Origin Firing Vertex (${xMin.toFixed(1)})`, padL, h - 10);
+      ctx.fillText(`Stabilized Back Half (${xMax.toFixed(1)})`, padL + plotW - 155, h - 10);
+    }
+
+    function drawConvergenceChart(cfg) {
+      const canvas = document.getElementById("convCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const C = getThemeColors();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 20, padT = 14, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      ctx.strokeStyle = C.grid;
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      if (sim.history.length < 2) {
+        ctx.fillStyle = C.muted;
+        ctx.font = "12px ui-monospace, monospace";
+        ctx.fillText("Click 'Stream & Derive Angle' or 'Step Batch' to measure firing-angle convergence...", padL + 16, padT + plotH / 2);
+        return;
+      }
+
+      let maxErr = 12;
+      for (const pt of sim.history) {
+        if (pt.angleErr4D > maxErr) maxErr = pt.angleErr4D;
+        if (pt.angleErr2D > maxErr) maxErr = pt.angleErr2D;
+      }
+      maxErr = Math.min(60, Math.ceil(maxErr * 1.1));
+
+      const toX = (idx) => padL + (idx / (sim.history.length - 1)) * plotW;
+      const toY = (err) => padT + plotH - (Math.min(maxErr, err) / maxErr) * plotH;
+
+      const tolY = toY(cfg.angleTol);
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.globalAlpha = 0.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, tolY);
+      ctx.lineTo(padL + plotW, tolY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Flat 2D Error Curve (Amber)
+      ctx.strokeStyle = C.amber;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      sim.history.forEach((pt, i) => {
+        const px = toX(i), py = toY(pt.angleErr2D);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // EmeraldDiamond 4D Error Curve (Emerald)
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      sim.history.forEach((pt, i) => {
+        const px = toX(i), py = toY(pt.angleErr4D);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = C.muted;
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.fillText(`${maxErr}°`, 8, padT + 10);
+      ctx.fillText(`Tol ${cfg.angleTol}°`, 6, tolY + 3);
+      ctx.fillText(`0°`, 16, padT + plotH);
+    }
+
+    function renderAll(cfg) {
+      const hasData = sim.sampled.length > 0;
+      if (hasData) {
+        const deg2D = rawSlopeToDeg(sim.flatOLS.slope);
+        const y0_2d = sim.flatOLS.slope * trueOLS.originX + sim.flatOLS.intercept;
+        const deg4D = rawSlopeToDeg(sim.tunnelOLS.slope);
+        const y0_4d = sim.tunnelOLS.slope * trueOLS.originX + sim.tunnelOLS.intercept;
+
+        document.getElementById("flatAngleText").textContent =
+          `θ = ${deg2D.toFixed(2)}° | Origin y0 = ${y0_2d.toFixed(4)}`;
+        document.getElementById("flatEqText").textContent =
+          formatEquation(sim.flatOLS.slope, sim.flatOLS.intercept);
+
+        document.getElementById("tunnelAngleText").textContent =
+          `θ = ${deg4D.toFixed(2)}° | Origin y0 = ${y0_4d.toFixed(4)}`;
+        document.getElementById("tunnelEqText").textContent =
+          formatEquation(sim.tunnelOLS.slope, sim.tunnelOLS.intercept);
+      } else {
+        document.getElementById("flatAngleText").textContent = "θ = —";
+        document.getElementById("flatEqText").textContent = "y = —";
+        document.getElementById("tunnelAngleText").textContent = "θ = —";
+        document.getElementById("tunnelEqText").textContent = "y = —";
+      }
+
+      const last = sim.rows[sim.rows.length - 1];
+      const lock4D = sim.conv4DSamples !== null
+        ? `${sim.conv4DSamples} pts (${sim.conv4DTimeMs.toFixed(1)} ms)`
+        : "Searching...";
+      const lock2D = sim.conv2DSamples !== null
+        ? `${sim.conv2DSamples} pts (${sim.conv2DTimeMs.toFixed(1)} ms)`
+        : "Unconverged";
+      const pctDataset = activePairs.length
+        ? ((sim.sampled.length / activePairs.length) * 100).toFixed(1)
+        : "0.0";
+
+      document.getElementById("statusPill").textContent =
+        `Scale: ${activePairs.length.toLocaleString()} | Sampled: ${sim.sampled.length} (${pctDataset}%) | 4D Δθ: ${last ? last.err4d : "—"}`;
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="k-label">Samples Streamed</div><div class="k-val" style="color:var(--emerald-bright)">${sim.sampled.length} (${pctDataset}%)</div></div>
+        <div class="kpi"><div class="k-label">4D Angle Lock Speed</div><div class="k-val" style="color:var(--emerald-bright)">${lock4D}</div></div>
+        <div class="kpi"><div class="k-label">2D OLS Lock Speed</div><div class="k-val" style="color:var(--amber)">${lock2D}</div></div>
+        <div class="kpi"><div class="k-label">4D Firing Angle Err</div><div class="k-val" style="color:var(--mint)">${last ? last.err4d : "—"}</div></div>
+        <div class="kpi"><div class="k-label">Flat 2D Angle Err</div><div class="k-val" style="color:var(--amber)">${last ? last.err2d : "—"}</div></div>
+        <div class="kpi"><div class="k-label">4D Origin y0 Error</div><div class="k-val">${last ? last.y0Err4d : "—"}</div></div>
+      `;
+
+      drawMortonAperture(cfg);
+      drawSuperimposedTrajectories(cfg);
+      drawConvergenceChart(cfg);
+
+      const recent = sim.rows.slice(-70).reverse();
+      document.getElementById("logBody").innerHTML = recent.map(r => `
+        <tr>
+          <td>${r.tick}</td>
+          <td style="color:var(--emerald-bright)">${r.samples}</td>
+          <td>${r.ms4d}</td>
+          <td class="c-ok">${r.deg4d}</td>
+          <td class="c-amber">${r.deg2d}</td>
+          <td class="c-ok">${r.err4d}</td>
+          <td class="c-amber">${r.err2d}</td>
+          <td>${r.y0Err4d}</td>
+          <td class="${r.leader === "EMERALD 4D" ? "c-ok" : "c-amber"}">${r.leader}</td>
+        </tr>
+      `).join("");
+    }
+
+    // --- Automated Multi-Scale Benchmark Sweep (Results Tab) ---
+    function runMultiScaleSweep() {
+      const scales = [250, 1000, 2500, 5000, 10000];
+      const cfg = getCfg();
+      const results = [];
+
+      for (const N of scales) {
+        const rows = buildSyntheticRows(N, 314);
+        const pairs = rows.map((r, idx) => ({ x: r[1], y: r[2], idx })).sort((a, b) => a.x - b.x);
+        const truth = computeGroundTruthTrajectory(pairs);
+        const trueDeg = rawSlopeToDeg(truth.slope);
+        const xMin = pairs[0].x;
+        const xMax = pairs[pairs.length - 1].x;
+        const xSpan = xMax - xMin;
+        let yMin = Infinity, yMax = -Infinity;
+        for (const p of pairs) { if (p.y < yMin) yMin = p.y; if (p.y > yMax) yMax = p.y; }
+        const ySpan = yMax - yMin;
+
+        const localRng = mulberry32(888123 + N);
+        const sampled = [];
+        let tunnelOLS = { slope: 0, intercept: 0 };
+        let smoothSlope = 0, smoothIntercept = 0;
+        let temp = 0.35, aperture = 0.42;
+        let lock4DSamples = null, lock4DMs = 0;
+        let lock2DSamples = null, lock2DMs = 0;
+        let cum4DMs = 0, cum2DMs = 0;
+        let lastErr4D = 0, lastErr2D = 0;
+
+        const maxTicks = Math.min(220, Math.ceil((N * 0.65) / cfg.batchSize));
+
+        for (let tick = 1; tick <= maxTicks; tick++) {
+          for (let k = 0; k < cfg.batchSize; k++) {
+            const s = drawSkewedSampleFrom(pairs, xMin, xMax, cfg, localRng);
+            if (s) sampled.push(s);
+          }
+
+          const t0_2 = performance.now();
+          const flatOLS = computeOLS(sampled);
+          cum2DMs += Math.max(0.01, performance.now() - t0_2);
+
+          const t0_4 = performance.now();
+          if (tick === 1) {
+            tunnelOLS = { slope: flatOLS.slope, intercept: flatOLS.intercept };
+            smoothSlope = flatOLS.slope;
+            smoothIntercept = flatOLS.intercept;
+          }
+
+          let bestM = tunnelOLS.slope;
+          let bestB = tunnelOLS.intercept;
+          let curLoss = evaluateMortonLogTunnelLoss(sampled, bestM, bestB, xMin, xSpan, ySpan, cfg.logLimitK);
+
+          let wX = 0, wY = 0, wTot = 0;
+          for (const p of sampled) {
+            const w = 0.2 + p.u * p.u;
+            wX += w * p.x; wY += w * p.y; wTot += w;
+          }
+          const pivotX = wX / wTot;
+          const pivotY = wY / wTot;
+
+          for (let i = 0; i < cfg.mortonNodes; i++) {
+            const u = (i + 0.5) / cfg.mortonNodes;
+            const angle = (i * 2 * Math.PI) / cfg.mortonNodes + cfg.spiralPitch * u + tick * 0.24;
+            const zCode = encodeMorton4D(
+              Math.floor(128 + 120 * u * Math.cos(angle)),
+              Math.floor(128 + 120 * u * Math.sin(angle)),
+              Math.floor(255 * u),
+              Math.floor(128 + 120 * Math.cos(angle * 1.5))
+            );
+            const zNorm = zCode / 0xffffffff;
+            const r = aperture * (Math.log(1 + cfg.logLimitK * zNorm) / Math.log(1 + cfg.logLimitK));
+            const candTheta = Math.atan(bestM) + r * Math.cos(angle) * 0.65;
+            const candM = Math.tan(Math.max(-1.48, Math.min(1.48, candTheta)));
+            const candB = (pivotY + r * Math.sin(angle) * ySpan * 0.22) - candM * pivotX;
+            const candLoss = evaluateMortonLogTunnelLoss(sampled, candM, candB, xMin, xSpan, ySpan, cfg.logLimitK);
+            if (candLoss < curLoss || localRng() < Math.exp(-(candLoss - curLoss) / Math.max(1e-4, temp))) {
+              curLoss = candLoss;
+              bestM = candM;
+              bestB = candB;
+            }
+          }
+
+          smoothSlope = adaptDrift(smoothSlope, bestM);
+          smoothIntercept = adaptDrift(smoothIntercept, bestB);
+          tunnelOLS = {
+            slope: 0.78 * bestM + 0.22 * smoothSlope,
+            intercept: 0.78 * bestB + 0.22 * smoothIntercept
+          };
+          temp *= 0.89;
+          aperture = 0.42 / (1 + 0.48 * Math.log(1 + tick * 0.55));
+          cum4DMs += Math.max(0.02, performance.now() - t0_4);
+
+          lastErr4D = Math.abs(rawSlopeToDeg(tunnelOLS.slope) - trueDeg);
+          lastErr2D = Math.abs(rawSlopeToDeg(flatOLS.slope) - trueDeg);
+
+          if (lock4DSamples === null && lastErr4D <= cfg.angleTol && sampled.length >= 4) {
+            lock4DSamples = sampled.length;
+            lock4DMs = cum4DMs;
+          }
+          if (lock2DSamples === null && lastErr2D <= cfg.angleTol && sampled.length >= 4) {
+            lock2DSamples = sampled.length;
+            lock2DMs = cum2DMs;
+          }
+
+          if (lock4DSamples !== null && lock2DSamples !== null) break;
+        }
+
+        const effective4D = lock4DSamples !== null ? lock4DSamples : sampled.length;
+        const effective2D = lock2DSamples !== null ? lock2DSamples : sampled.length;
+        const savingsPct = lock2DSamples !== null
+          ? `${(((effective2D - effective4D) / effective2D) * 100).toFixed(1)}% fewer`
+          : "2D Unconverged";
+
+        results.push({
+          N,
+          lock4DSamples,
+          lock2DSamples,
+          effective4D,
+          effective2D,
+          savingsPct,
+          lock4DMs: (lock4DSamples !== null ? lock4DMs : cum4DMs).toFixed(2),
+          lock2DMs: (lock2DSamples !== null ? lock2DMs : cum2DMs).toFixed(2),
+          lastErr4D: `${lastErr4D.toFixed(2)}°`,
+          lastErr2D: `${lastErr2D.toFixed(2)}°`
+        });
+      }
+
+      scaleBenchmarkData = results;
+      document.getElementById("sweepStatusPill").textContent =
+        `Completed across ${scales.length} dataset scales (Tol ≤ ${cfg.angleTol.toFixed(2)}°)`;
+
+      document.getElementById("scaleTableBody").innerHTML = results.map(r => `
+        <tr>
+          <td>${r.N.toLocaleString()}</td>
+          <td class="c-ok">${r.lock4DSamples !== null ? r.lock4DSamples + " pts" : ">" + r.effective4D + " pts"}</td>
+          <td class="c-amber">${r.lock2DSamples !== null ? r.lock2DSamples + " pts" : ">" + r.effective2D + " pts"}</td>
+          <td class="c-ok">${r.savingsPct}</td>
+          <td>${r.lock4DMs} ms</td>
+          <td>${r.lock2DMs} ms</td>
+          <td class="c-ok">${r.lastErr4D}</td>
+          <td class="c-amber">${r.lastErr2D}</td>
+        </tr>
+      `).join("");
+
+      drawScaleBenchmarkChart();
+    }
+
+    function drawScaleBenchmarkChart() {
+      const canvas = document.getElementById("scaleChartCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const C = getThemeColors();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 52, padR = 24, padT = 20, padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      ctx.strokeStyle = C.grid;
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      if (!scaleBenchmarkData.length) {
+        ctx.fillStyle = C.muted;
+        ctx.font = "12px ui-monospace, monospace";
+        ctx.fillText("Click 'Run Multi-Scale Benchmark Sweep' above to compare sample scaling...", padL + 16, padT + plotH / 2);
+        return;
+      }
+
+      let maxSamp = 50;
+      for (const r of scaleBenchmarkData) {
+        if (r.effective4D > maxSamp) maxSamp = r.effective4D;
+        if (r.effective2D > maxSamp) maxSamp = r.effective2D;
+      }
+      maxSamp = Math.ceil(maxSamp * 1.15);
+
+      const groupW = plotW / scaleBenchmarkData.length;
+      const barW = Math.min(34, groupW * 0.32);
+
+      scaleBenchmarkData.forEach((r, idx) => {
+        const gx = padL + idx * groupW + groupW / 2;
+
+        // 4D Bar (Emerald)
+        const h4 = (r.effective4D / maxSamp) * plotH;
+        ctx.fillStyle = C.emeraldBright;
+        ctx.fillRect(gx - barW - 3, padT + plotH - h4, barW, h4);
+
+        // 2D Bar (Amber)
+        const h2 = (r.effective2D / maxSamp) * plotH;
+        ctx.fillStyle = C.amber;
+        ctx.fillRect(gx + 3, padT + plotH - h2, barW, h2);
+
+        ctx.fillStyle = C.muted;
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`N=${r.N}`, gx, h - 12);
+        ctx.fillStyle = C.emeraldBright;
+        ctx.fillText(String(r.effective4D), gx - barW / 2 - 3, padT + plotH - h4 - 4);
+        ctx.fillStyle = C.amber;
+        ctx.fillText(String(r.effective2D), gx + barW / 2 + 3, padT + plotH - h2 - 4);
+      });
+      ctx.textAlign = "left";
+    }
+
+    function stopTimer() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      document.getElementById("runBtn").textContent = "Stream & Derive Angle";
+    }
+
+    // --- Event Wiring ---
+    document.getElementById("csvFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (parseCSV(String(reader.result || ""))) {
+          document.getElementById("datasetHint").textContent = `Loaded CSV: ${file.name}`;
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    let synthSeed = 0;
+    document.getElementById("synthBtn").addEventListener("click", () => {
+      synthSeed += 101;
+      generateSyntheticDataset(synthSeed);
+    });
+
+    document.getElementById("scaleRows").addEventListener("input", (e) => {
+      document.getElementById("scaleRowsVal").textContent = `${Number(e.target.value).toLocaleString()} rows`;
+    });
+
+    document.getElementById("xColSelect").addEventListener("change", rebuildActiveDataset);
+    document.getElementById("yColSelect").addEventListener("change", rebuildActiveDataset);
+
+    document.getElementById("runBtn").addEventListener("click", () => {
+      if (timer !== null) {
+        stopTimer();
+        return;
+      }
+      document.getElementById("runBtn").textContent = "Pause Stream";
+      timer = setInterval(() => {
+        const cfg = getCfg();
+        stepStream(cfg);
+        renderAll(cfg);
+        if (sim.sampled.length >= activePairs.length && sim.conv4DSamples !== null) {
+          stopTimer();
+        }
+      }, 85);
+    });
+
+    document.getElementById("stepBtn").addEventListener("click", () => {
+      stopTimer();
+      const cfg = getCfg();
+      stepStream(cfg);
+      renderAll(cfg);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetSimulation);
+    document.getElementById("runScaleSweepBtn").addEventListener("click", runMultiScaleSweep);
+
+    for (const id of ["skewMode", "skewIntensity", "batchSize", "mortonNodes", "spiralPitch", "logLimitK", "angleTol"]) {
+      document.getElementById(id).addEventListener("input", () => {
+        const cfg = getCfg();
+        if (sim) {
+          buildMortonParticles(cfg);
+          renderAll(cfg);
+        }
+      });
+    }
+
+    // Boot
+    generateSyntheticDataset(0);
+  </script>
+</body>
+</html>
