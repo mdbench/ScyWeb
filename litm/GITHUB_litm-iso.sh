@@ -280,11 +280,18 @@ apt-get update -qq
 apt-get install -y --no-install-recommends \
   systemd-sysv live-boot procps sudo python3 ca-certificates
 
-apt-get install -y -t bookworm-backports \
+apt-get install -y -t bookworm-backports --no-install-recommends \
   linux-image-amd64 linux-headers-amd64 bpftool
 
 apt-get install -y --no-install-recommends \
-  build-essential clang llvm libbpf-dev libelf-dev zlib1g-dev pkg-config stress-ng rt-tests
+  build-essential clang llvm zlib1g-dev pkg-config stress-ng rt-tests
+
+# Align -dev headers with backported libbpf1/libelf1 versions when present;
+# fall back to base bookworm -dev packages only if backports lacks them.
+if ! apt-get install -y -t bookworm-backports --no-install-recommends libbpf-dev libelf-dev; then
+  echo "Warning: backports -dev packages unavailable; attempting base bookworm -dev install." >&2
+  apt-get install -y --no-install-recommends libbpf-dev libelf-dev || true
+fi
 
 BUILD_OK=0
 if /opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh build > /var/log/litm-chroot-build.log 2>&1; then
