@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # litm/GITHUB_litm-iso.sh
-# Standalone GitHub Actions-only builder for a Debian Bookworm Live ISO (amd64)
+# Standalone GitHub Actions-only builder for a Debian 13 (trixie) Live ISO (amd64)
 # with two boot modes only: EEVDF and LITM.
-# - Verifies CONFIG_SCHED_CLASS_EXT on the installed backports kernel pre-ISO
-# - Extracts target kernel BTF (with runner fallback only if target lacks BTF)
+# - Supplies a CONFIG_SCHED_CLASS_EXT=y kernel (prebuilt .deb, trixie-backports, or source build)
+# - Extracts target kernel BTF first (runner /sys/kernel/btf/vmlinux fallback only)
 # - Hard-gates litm_swarm BPF build + struct sched_ext_ops BTF verification
-# - Enforces cfg_map (nr_cpus, reserved_cpus, swarm_twist, skip_thresh_ns)
-# - Sequence-guarded SHM mirror + allowlisted Bayesian-OLS ECC elision
+# - Morton-Z (MZMO) + SwarmForm epoch rotation in cfg_map topology
+# - Verifier-safe SHM mirror reads + allowlisted Bayesian-OLS ECC elision
 # - Signal-safe cleanup on SIGTERM/SIGINT/exit + pre/post stats_map deltas
 # ==============================================================================
 set -euo pipefail
@@ -24,11 +24,15 @@ fi
 
 REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 DTG="${LITM_DTG:-$(date -u +"%Y%m%d-%H%M%SZ")}"
-ISO_OUT="${LITM_ISO_OUT:-${REPO_ROOT}/litm-debian-iso-${DTG}.iso}"
-BUILD_DIR="${LITM_BUILD_DIR:-/tmp/debian_litm_build}"
+ISO_OUT="${LITM_ISO_OUT:-${REPO_ROOT}/litm-debian13-iso-${DTG}.iso}"
+BUILD_DIR="${LITM_BUILD_DIR:-/tmp/debian13_litm_build}"
 CHROOT_DIR="${BUILD_DIR}/chroot"
 ISO_DIR="${BUILD_DIR}/iso"
 GIT_SHA="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD 2>/dev/null || echo "nogit")"
+
+LITM_SCX_DEB_DIR="${LITM_SCX_DEB_DIR:-}"
+LITM_KERNEL_VER="${LITM_KERNEL_VER:-7.3.4}"
+LITM_REQUIRE_SCX="${LITM_REQUIRE_SCX:-1}"
 
 log() { echo "::group::[GITHUB-LITM-ISO] $*"; }
 endlog() { echo "::endgroup::"; }
@@ -44,14 +48,14 @@ log "Checking runner disk space and installing ISO prerequisites"
 df -h
 apt-get update -qq
 apt-get install -y --no-install-recommends \
-  debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools
+  debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools ca-certificates curl
 endlog
 
 rm -rf "$BUILD_DIR"
 mkdir -p "$CHROOT_DIR" "$ISO_DIR/live" "$ISO_DIR/boot/grub"
 
-log "Bootstrapping minimal Debian Bookworm rootfs"
-debootstrap --arch=amd64 --variant=minbase bookworm "$CHROOT_DIR" http://deb.debian.org/debian/
+log "Bootstrapping minimal Debian 13 (trixie) rootfs"
+debootstrap --arch=amd64 --variant=minbase trixie "$CHROOT_DIR" http://deb.debian.org/debian/
 
 mount --bind /dev "$CHROOT_DIR/dev"
 mount --bind /dev/pts "$CHROOT_DIR/dev/pts"
@@ -81,8 +85,8 @@ KVER="$(uname -r)"
 
 check_kconfig_scx() {
   local cfg="/boot/config-${KVER}"
-  [[ -r "$cfg" ]] \vert{}\vert{} cfg="/usr/local/share/litm-boot/config-${KVER}"
-  if [[ -r "$cfg" ]] && grep -qE '^CONFIG_SCHED_CLASS_EXT=(y\vert{}m)' "$cfg"; then
+  [[ -r "$cfg" ]] || cfg="/usr/local/share/litm-boot/config-${KVER}"
+  if [[ -r "$cfg" ]] && grep -qE '^CONFIG_SCHED_CLASS_EXT=(y|m)' "$cfg"; then
     return 0
   fi
   if [[ -r /proc/config.gz ]] && zgrep -qE '^CONFIG_SCHED_CLASS_EXT=(y|m)' /proc/config.gz; then
@@ -135,7 +139,7 @@ if [[ "$(nproc)" -le 2 ]]; then
 fi
 
 echo "ATTACHING: litm_ctrl (LITM)" > "$STATUS_FILE"
-/opt/litm-sched-ext/litm_ctrl --twist 3 --skip-us 140 --reserved-cpus "$RESERVED_CPUS" > /var/log/litm-ctrl.log 2>&1 &
+LIBBPF_LOG_LEVEL=warn /opt/litm-sched-ext/litm_ctrl --twist 3 --skip-us 140 --reserved-cpus "$RESERVED_CPUS" > /var/log/litm-ctrl.log 2>&1 &
 CTRL_PID=$!
 echo "$CTRL_PID" > /run/litm/ctrl.pid
 
@@ -192,7 +196,7 @@ fi
 KVER="$(uname -r)"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 BOOT_VMLINUZ="/boot/vmlinuz-${KVER}"
-[[ -r "$BOOT_VMLINUZ" ]] \vert{}\vert{} BOOT_VMLINUZ="/usr/local/share/litm-boot/vmlinuz-${KVER}"
+[[ -r "$BOOT_VMLINUZ" ]] || BOOT_VMLINUZ="/usr/local/share/litm-boot/vmlinuz-${KVER}"
 if [[ -r "$BOOT_VMLINUZ" ]]; then
   KERNEL_SHA="$(sha256sum "$BOOT_VMLINUZ" | awk '{print $1}')"
 else
@@ -229,7 +233,7 @@ fi
 
 FAIL_REASON_STR="none"
 if [[ "${#FAIL_REASONS[@]}" -gt 0 ]]; then
-  FAIL_REASON_STR="$(IFS='; '; printf '\%s' "${FAIL_REASONS[*]}")"
+  FAIL_REASON_STR="$(IFS='; '; printf '%s' "${FAIL_REASONS[*]}")"
 fi
 
 dump_pinned_json() {
@@ -333,40 +337,87 @@ mv -f "$TMP_OUT" "$OUT_FILE"
 echo "Wrote ${OUT_FILE} (verdict=${VERDICT})"
 DIAG
 chmod +x "$CHROOT_DIR/usr/local/bin/litm-diag"
-printf "git=%s dtg=%s\n" "$GIT_SHA" "$DTG" > "$CHROOT_DIR/etc/litm/build.meta"
+printf "git=%s dtg=%s suite=trixie\n" "$GIT_SHA" "$DTG" > "$CHROOT_DIR/etc/litm/build.meta"
 endlog
 
-log "Installing bookworm-backports kernel, BPF toolchain, and hard-gated LITM"
+if [[ -n "$LITM_SCX_DEB_DIR" && -d "$LITM_SCX_DEB_DIR" ]]; then
+  log "Staging prebuilt CONFIG_SCHED_CLASS_EXT kernel .deb packages"
+  mkdir -p "$CHROOT_DIR/root/scx-debs"
+  cp -f "$LITM_SCX_DEB_DIR"/*.deb "$CHROOT_DIR/root/scx-debs/"
+  endlog
+fi
+
+log "Installing trixie-backports toolchain, sched_ext kernel, and hard-gated LITM"
 cat << 'CHROOT_EOF' > "$CHROOT_DIR/root/setup_chroot.sh"
 #!/usr/bin/env bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-echo "debian-litm" > /etc/hostname
+LITM_KERNEL_VER="${LITM_KERNEL_VER:-7.3.4}"
+LITM_REQUIRE_SCX="${LITM_REQUIRE_SCX:-1}"
+
+echo "debian13-litm" > /etc/hostname
 cat << 'HOSTS' > /etc/hosts
-127.0.0.1 localhost debian-litm
+127.0.0.1 localhost debian13-litm
 ::1       localhost ip6-localhost ip6-loopback
 HOSTS
 
 cat << 'SOURCES' > /etc/apt/sources.list
-deb http://deb.debian.org/debian bookworm main contrib non-free-firmware
-deb http://deb.debian.org/debian bookworm-updates main contrib non-free-firmware
-deb http://security.debian.org/debian-security bookworm-security main contrib non-free-firmware
-deb http://deb.debian.org/debian bookworm-backports main contrib non-free-firmware
+deb http://deb.debian.org/debian trixie main contrib non-free-firmware
+deb http://deb.debian.org/debian trixie-updates main contrib non-free-firmware
+deb http://security.debian.org/debian-security trixie-security main contrib non-free-firmware
+deb http://deb.debian.org/debian trixie-backports main contrib non-free-firmware
 SOURCES
 
 apt-get update -qq
 apt-get install -y --no-install-recommends \
   systemd-sysv live-boot procps sudo python3 ca-certificates \
-  build-essential clang llvm zlib1g-dev pkg-config stress-ng rt-tests
+  build-essential clang llvm zlib1g-dev pkg-config stress-ng rt-tests \
+  bc bison flex libssl-dev libelf-dev dwarves wget xz-utils kmod
 
-apt-get install -y -t bookworm-backports --no-install-recommends \
-  linux-image-amd64 linux-headers-amd64 bpftool libbpf-dev libelf-dev
+apt-get install -y -t trixie-backports --no-install-recommends \
+  bpftool libbpf-dev libelf-dev
+
+if compgen -G "/root/scx-debs/*.deb" >/dev/null; then
+  dpkg -i /root/scx-debs/*.deb || apt-get install -f -y --no-install-recommends
+  rm -rf /root/scx-debs
+else
+  apt-get install -y -t trixie-backports --no-install-recommends \
+    linux-image-amd64 linux-headers-amd64
+  BASE_KVER="$(ls -1 /lib/modules | sort -V | tail -n1)"
+  if [[ ! -r "/boot/config-${BASE_KVER}" ]] || ! grep -qE '^CONFIG_SCHED_CLASS_EXT=(y|m)' "/boot/config-${BASE_KVER}"; then
+    if [[ "$LITM_REQUIRE_SCX" -ne 1 ]]; then
+      echo "WARN: Proceeding without CONFIG_SCHED_CLASS_EXT (LITM_REQUIRE_SCX=${LITM_REQUIRE_SCX})" >&2
+    else
+      KSRC_DIR="/usr/src/litm-kernel"
+      mkdir -p "$KSRC_DIR"
+      MAJOR="${LITM_KERNEL_VER%%.*}"
+      TARBALL="linux-${LITM_KERNEL_VER}.tar.xz"
+      wget -q -O "/tmp/${TARBALL}" "https://cdn.kernel.org/pub/linux/kernel/v${MAJOR}.x/${TARBALL}"
+      tar -xf "/tmp/${TARBALL}" -C "$KSRC_DIR" --strip-components=1
+      rm -f "/tmp/${TARBALL}"
+
+      cp "/boot/config-${BASE_KVER}" "${KSRC_DIR}/.config"
+      "${KSRC_DIR}/scripts/config" --file "${KSRC_DIR}/.config" \
+        --enable CONFIG_SCHED_CLASS_EXT \
+        --enable CONFIG_DEBUG_INFO_BTF \
+        --enable CONFIG_KALLSYMS_ALL \
+        --disable SYSTEM_TRUSTED_KEYS \
+        --disable SYSTEM_REVOCATION_KEYS
+      make -C "$KSRC_DIR" olddefconfig
+      make -C "$KSRC_DIR" -j"$(nproc)" bindeb-pkg
+      dpkg -i /usr/src/linux-image-*.deb /usr/src/linux-headers-*.deb || apt-get install -f -y --no-install-recommends
+      rm -rf "$KSRC_DIR" /usr/src/linux-image-*.deb /usr/src/linux-headers-*.deb /usr/src/linux-libc-dev_*.deb
+    fi
+  fi
+fi
 
 KVER_INSTALLED="$(ls -1 /lib/modules | sort -V | tail -n1)"
-if [[ ! -r "/boot/config-${KVER_INSTALLED}" ]] || ! grep -qE '^CONFIG_SCHED_CLASS_EXT=(y|m)' "/boot/config-${KVER_INSTALLED}"; then
-  echo "ERROR: Installed kernel ${KVER_INSTALLED} lacks CONFIG_SCHED_CLASS_EXT" >&2
-  exit 1
+if [[ "$LITM_REQUIRE_SCX" -eq 1 ]]; then
+  if [[ ! -r "/boot/config-${KVER_INSTALLED}" ]] || ! grep -qE '^CONFIG_SCHED_CLASS_EXT=(y|m)' "/boot/config-${KVER_INSTALLED}"; then
+    echo "ERROR: Installed kernel ${KVER_INSTALLED} lacks CONFIG_SCHED_CLASS_EXT" >&2
+    exit 1
+  fi
 fi
 
 mkdir -p /usr/local/share/litm-boot
@@ -566,6 +617,18 @@ static __always_inline void bump_stat(__u32 idx)
     if (v) (*v)++;
 }
 
+static __always_inline __u32 morton_z_slot(__u32 key, __u32 mod_n)
+{
+    __u32 x = key & 0x0fU;
+    __u32 y = (key >> 4) & 0x0fU;
+    __u32 z = 0;
+    #pragma unroll
+    for (int i = 0; i < 4; i++) {
+        z |= ((x & (1U << i)) << i) | ((y & (1U << i)) << (i + 1));
+    }
+    return mod_n > 0 ? (z % mod_n) : 0;
+}
+
 SEC("struct_ops/litm_select_cpu")
 __s32 BPF_PROG(litm_select_cpu, struct task_struct *p, __s32 prev_cpu, __u64 wake_flags)
 {
@@ -586,32 +649,36 @@ void BPF_PROG(litm_enqueue, struct task_struct *p, __u64 enq_flags)
     struct litm_config *cfg = bpf_map_lookup_elem(&cfg_map, &zero);
     struct litm_shm_mirror *m = bpf_map_lookup_elem(&shm_state_map, &zero);
     __u32 nr_cpus = (cfg && cfg->nr_cpus > 0) ? cfg->nr_cpus : scx_bpf_nr_cpu_ids();
+    if (nr_cpus == 0) nr_cpus = 1;
     __u32 reserved = (cfg && cfg->reserved_cpus < nr_cpus) ? cfg->reserved_cpus : 0U;
     __u32 active_cpus = (nr_cpus > reserved) ? (nr_cpus - reserved) : 1U;
     __u32 twist = cfg ? cfg->swarm_twist : 3U;
     __u64 skip_thresh = (cfg && cfg->skip_thresh_ns > 0) ? cfg->skip_thresh_ns : 140000ULL;
     __u64 fast_slice = (cfg && cfg->fast_slice_ns > 0) ? cfg->fast_slice_ns : SCX_SLICE_DFL;
     __u64 norm_slice = (cfg && cfg->norm_slice_ns > 0) ? cfg->norm_slice_ns : SCX_SLICE_DFL;
-    if (nr_cpus == 0) nr_cpus = 1;
 
-    __u64 seq_start = m ? __atomic_load_n(&m->seq, __ATOMIC_ACQUIRE) : 0ULL;
-    bool valid_mirror = (m && (seq_start & 1ULL) == 0ULL && seq_start > 0ULL);
-    if (valid_mirror) {
-        __u64 offloads = __atomic_load_n(&m->offloads, __ATOMIC_ACQUIRE);
-        __u64 trans = __atomic_load_n(&m->transitions, __ATOMIC_ACQUIRE);
-        __u64 seq_end = __atomic_load_n(&m->seq, __ATOMIC_ACQUIRE);
-        if (seq_end == seq_start) {
-            if (offloads > 0 && (p->scx.slice <= skip_thresh || ((__u32)p->tgid % 8U) == 0U)) {
-                scx_bpf_dispatch(p, DSQ_FAST_SKIP, fast_slice, enq_flags);
-                return;
-            }
-            if (trans > 0 && ((__u32)p->pid % 16U) == 0U) {
-                scx_bpf_dispatch(p, DSQ_BACKUP_CORE, norm_slice, enq_flags);
-                return;
+    if (m) {
+        __u64 seq_start = m->seq;
+        if (seq_start > 0ULL && (seq_start & 1ULL) == 0ULL) {
+            __u64 offloads = m->offloads;
+            __u64 trans = m->transitions;
+            __u64 seq_end = m->seq;
+            if (seq_end == seq_start) {
+                if (offloads > 0 && (p->scx.slice <= skip_thresh || ((__u32)p->tgid % 8U) == 0U)) {
+                    scx_bpf_dispatch(p, DSQ_FAST_SKIP, fast_slice, enq_flags);
+                    return;
+                }
+                if (trans > 0 && ((__u32)p->pid % 16U) == 0U) {
+                    scx_bpf_dispatch(p, DSQ_BACKUP_CORE, norm_slice, enq_flags);
+                    return;
+                }
             }
         }
     }
-    __u32 slot = (((__u32)p->pid ^ (__u32)p->tgid) + twist) % active_cpus;
+
+    __u32 epoch = (__u32)(bpf_ktime_get_ns() >> 20);
+    __u32 z_base = morton_z_slot(((__u32)p->tgid * 17U) ^ (__u32)p->pid, active_cpus);
+    __u32 slot = (z_base + epoch * twist) % active_cpus;
     scx_bpf_dispatch(p, DSQ_NORMAL_BASE + slot, norm_slice, enq_flags);
 }
 
@@ -623,9 +690,9 @@ void BPF_PROG(litm_dispatch, __s32 cpu, struct task_struct *prev)
     __u32 zero = 0;
     struct litm_config *cfg = bpf_map_lookup_elem(&cfg_map, &zero);
     __u32 nr_cpus = (cfg && cfg->nr_cpus > 0) ? cfg->nr_cpus : scx_bpf_nr_cpu_ids();
+    if (nr_cpus == 0) nr_cpus = 1;
     __u32 reserved = (cfg && cfg->reserved_cpus < nr_cpus) ? cfg->reserved_cpus : 0U;
     __u32 active_cpus = (nr_cpus > reserved) ? (nr_cpus - reserved) : 1U;
-    if (nr_cpus == 0) nr_cpus = 1;
 
     if ((__u32)cpu >= active_cpus && reserved > 0U) {
         if (scx_bpf_consume(DSQ_BACKUP_CORE)) { bump_stat(STAT_BACKUP_DSQ); return; }
@@ -926,7 +993,7 @@ cc -O2 -Wall -fPIC -shared "$WORKDIR/litm_lib.c" -lm -lrt -o "$WORKDIR/liblitm.s
 cc -O2 -Wall -pthread "$WORKDIR/litm_ab_bench.c" -I"$WORKDIR" -L"$WORKDIR" -Wl,-rpath,"$WORKDIR" -llitm -lm -lrt -o "$WORKDIR/litm_ab_bench"
 
 BTF_SRC=""
-for cand in "/boot/vmlinux-${KVER_INSTALLED}" "/sys/kernel/btf/vmlinux"; do
+for cand in "/boot/vmlinux-${KVER_INSTALLED}" "/usr/lib/modules/${KVER_INSTALLED}/kernel/vmlinux.btf" "/sys/kernel/btf/vmlinux"; do
   if [[ -r "$cand" ]]; then
     BTF_SRC="$cand"
     break
@@ -972,7 +1039,10 @@ rm -rf /var/lib/apt/lists/* /root/setup_chroot.sh
 CHROOT_EOF
 
 chmod +x "$CHROOT_DIR/root/setup_chroot.sh"
-chroot "$CHROOT_DIR" /root/setup_chroot.sh > /tmp/litm-chroot-build.log 2>&1 || { tail -n 80 /tmp/litm-chroot-build.log >&2; exit 1; }
+chroot "$CHROOT_DIR" env \
+  LITM_KERNEL_VER="$LITM_KERNEL_VER" \
+  LITM_REQUIRE_SCX="$LITM_REQUIRE_SCX" \
+  /root/setup_chroot.sh > /tmp/litm-chroot-build.log 2>&1 || { tail -n 80 /tmp/litm-chroot-build.log >&2; exit 1; }
 cp /tmp/litm-chroot-build.log "$CHROOT_DIR/var/log/litm-chroot-build.log"
 endlog
 
@@ -1004,7 +1074,7 @@ GRUB
 
 mkdir -p "$(dirname "$ISO_OUT")"
 TMP_ISO="${ISO_OUT}.tmp.$$"
-grub-mkrescue -o "$TMP_ISO" "$ISO_DIR" -- -volid "DEBIAN_LITM"
+grub-mkrescue -o "$TMP_ISO" "$ISO_DIR" -- -volid "DEBIAN13_LITM"
 mv -f "$TMP_ISO" "$ISO_OUT"
 sha256sum "$ISO_OUT" > "${ISO_OUT}.sha256"
 endlog
