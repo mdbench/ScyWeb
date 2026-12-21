@@ -41,6 +41,9 @@
 - https://demos.matthewbenchimol.com/ScyWeb/domweb/RainDomWeb.html
 - https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/3-Part Blowup-vs-4-Part-EmeraldAxial/3-Part Blowup-vs-4-Part-EmeraldAxial.html
 - https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeraldaxial.html
+- https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeralddiamond/diamondcave/diamondcave.html
+- https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeralddiamond/diamondcave/log_analyzer.html
+- https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeralddiamond/emeralddiamond.html
 - https://demos.matthewbenchimol.com/ScyWeb/emeraldaxial/emeraldwifi/emeraldwifi.html
 - https://demos.matthewbenchimol.com/ScyWeb/game2gamer/attackchess/attackchess.html
 - https://demos.matthewbenchimol.com/ScyWeb/game2gamer/chesstheory.html
@@ -58,6 +61,9 @@
 - https://demos.matthewbenchimol.com/ScyWeb/quadatom/quadatom.html
 - https://demos.matthewbenchimol.com/ScyWeb/quadatom/quadatom_classical_forces.html
 - https://demos.matthewbenchimol.com/ScyWeb/quadatom/quadatom_forces.html
+- https://demos.matthewbenchimol.com/ScyWeb/rind/hyde/hyde.html
+- https://demos.matthewbenchimol.com/ScyWeb/rind/hyde/hydethis.html
+- https://demos.matthewbenchimol.com/ScyWeb/rind/rind.html
 - https://demos.matthewbenchimol.com/ScyWeb/sdk/ScyWebDatabaseCompressor.html
 - https://demos.matthewbenchimol.com/ScyWeb/sdk/ScyWebSDKDemo.html
 - https://demos.matthewbenchimol.com/ScyWeb/sdk/adocs/ScySDKDocs.html

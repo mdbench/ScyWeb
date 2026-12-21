@@ -1,0 +1,70 @@
+name: Build LITM Debian ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Release notes for this ISO build"
+        required: false
+        default: "Debian Bookworm dual-scheduler ISO (Stock EEVDF vs. LITM mzmo_swarm_ecc)."
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'litm/GITHUB_litm-iso.sh'
+      - 'DISTRO_mzmo_sched.sh'
+      - 'UPDATER_mzmo_sched.sh'
+      - '.github/workflows/litm-iso.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Generate DTG
+        id: dtg
+        run: |
+          DTG=$(date -u +"%Y%m%d-%H%M%SZ")
+          echo "dtg=${DTG}" >> "$GITHUB_OUTPUT"
+          echo "iso=litm-debian-iso-${DTG}.iso" >> "$GITHUB_OUTPUT"
+
+      - name: Build ISO via GITHUB_litm-iso.sh
+        env:
+          LITM_DTG: ${{ steps.dtg.outputs.dtg }}
+          LITM_ISO_OUT: ${{ github.workspace }}/${{ steps.dtg.outputs.iso }}
+        run: |
+          chmod +x litm/GITHUB_litm-iso.sh
+          sudo -E bash litm/GITHUB_litm-iso.sh
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.dtg.outputs.iso }}
+          path: |
+            ${{ steps.dtg.outputs.iso }}
+            ${{ steps.dtg.outputs.iso }}.sha256
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: "litm-${{ steps.dtg.outputs.dtg }}"
+          name: "LITM Debian ISO (${{ steps.dtg.outputs.dtg }})"
+          body: |
+            ${{ github.event.inputs.notes }}
+            Asset: `${{ steps.dtg.outputs.iso }}`
+            Run `sudo litm-diag-suite` inside the live ISO to emit `/var/log/litm/stock-eevdf-*.log`, `/var/log/litm/litm-mzmo-*.log`, and `/var/log/litm/litm-comparison-*.md`.
+          files: |
+            ${{ steps.dtg.outputs.iso }}
+            ${{ steps.dtg.outputs.iso }}.sha256
