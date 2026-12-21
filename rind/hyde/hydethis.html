@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hydethis — Hyde 3D Printer Simulator (One-Piece Romper)</title>
+  <style>
+    :root {
+      --bg: #070607;
+      --panel: #120b0d;
+      --card: #1a1013;
+      --border: #3d1d24;
+      --text: #f7ecee;
+      --muted: #b6949c;
+      --crimson: #e11d48;
+      --crimson-bright: #ff2a55;
+      --orange: #ff6b2b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.14), var(--bg) 55%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 18px;
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.15rem; letter-spacing: 0.02em; }
+    .brand p { font-size: 0.82rem; color: var(--muted); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      align-items: end;
+    }
+
+    .ctrl { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .ctrl label span {
+      color: var(--crimson-bright);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--crimson-bright); cursor: pointer; }
+
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--crimson-bright); color: var(--crimson-bright); }
+    button.primary {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.35), rgba(159, 18, 57, 0.25));
+      border-color: var(--crimson-bright);
+      color: #fff;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 14px;
+    }
+    @media (max-width: 1020px) { .stage { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 42, 85, 0.5);
+      color: var(--crimson-bright);
+      background: var(--card);
+    }
+
+    canvas {
+      width: 100%;
+      border-radius: 10px;
+      background: #050405;
+      border: 1px solid #2b1419;
+      display: block;
+    }
+
+    .telemetry {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .tile .k { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+    .tile .v { font-size: 1rem; font-weight: 700; color: var(--crimson-bright); margin-top: 2px; }
+
+    .gcode {
+      background: #060405;
+      border: 1px solid #2b1419;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      color: #f3c6d0;
+      height: 150px;
+      overflow: hidden;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="hydethis blood orange half logo">
+          <defs>
+            <linearGradient id="boRind" x1="6" y1="24" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff8c2b"/>
+              <stop offset="55%" stop-color="#e84c1e"/>
+              <stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+            <radialGradient id="boCore" cx="50%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#7f1d1d"/>
+              <stop offset="55%" stop-color="#e11d48"/>
+              <stop offset="100%" stop-color="#fb7185"/>
+            </radialGradient>
+            <clipPath id="halfCut">
+              <rect x="0" y="24" width="64" height="40"/>
+            </clipPath>
+          </defs>
+          <circle cx="32" cy="24" r="27" fill="url(#boRind)" clip-path="url(#halfCut)"/>
+          <circle cx="32" cy="24" r="23" fill="#fde68a" opacity="0.92" clip-path="url(#halfCut)"/>
+          <circle cx="32" cy="24" r="20.5" fill="url(#boCore)" clip-path="url(#halfCut)"/>
+          <path d="M4 24 H60" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h1>hydethis <span style="color:#ff2a55; font-weight:500;">// 3D Printer One-Piece Romper Fabricator</span></h1>
+          <p>Live dual-nozzle MZMO+ECC layer-by-layer build of a one-piece romper (dual leg cuffs, inseam join, cinched waist, bodice &amp; shoulder straps).</p>
+        </div>
+      </div>
+      <div class="pill" id="pill-status">PRINTING LAYER 0 / 120</div>
+    </header>
+
+    <section class="controls">
+      <div class="ctrl">
+        <label>Print Progress <span id="lbl-prog">68%</span></label>
+        <input type="range" id="rng-prog" min="0" max="100" value="68" />
+      </div>
+      <div class="ctrl">
+        <label>TPU 85A Flex % <span id="lbl-tpu">55%</span></label>
+        <input type="range" id="rng-tpu" min="0" max="100" value="55" />
+      </div>
+      <div class="ctrl">
+        <label>PA12 Support % <span id="lbl-pa">25%</span></label>
+        <input type="range" id="rng-pa" min="0" max="100" value="25" />
+      </div>
+      <div class="ctrl">
+        <label>Nozzle Speed <span id="lbl-spd">1.0x</span></label>
+        <input type="range" id="rng-spd" min="0.2" max="3" step="0.2" value="1" />
+      </div>
+      <div class="ctrl">
+        <label>Matrix Code Veil <span id="lbl-veil">24%</span></label>
+        <input type="range" id="rng-veil" min="0" max="100" value="24" />
+      </div>
+      <div class="ctrl">
+        <div class="btns">
+          <button class="primary" id="btn-play">Pause</button>
+          <button id="btn-restart">Restart</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="panel">
+        <div class="panel-top">
+          <span>Build Chamber — One-Piece Romper Extrusion</span>
+          <span class="pill" id="pill-nozzle">236°C • MZMO LOCK</span>
+        </div>
+        <canvas id="cvs-printer" width="880" height="580"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top">
+          <span>Extruder Telemetry &amp; G-Code</span>
+          <span class="pill">HYDE.HTML</span>
+        </div>
+        <div class="telemetry">
+          <div class="tile"><div class="k">Layer Height</div><div class="v" id="t-layer">82 / 120</div></div>
+          <div class="tile"><div class="k">Zone Mode</div><div class="v" id="t-zone">BODICE</div></div>
+          <div class="tile"><div class="k">Flow Ratio</div><div class="v" id="t-flow">101%</div></div>
+          <div class="tile"><div class="k">Est. Mass</div><div class="v" id="t-mass">162 g</div></div>
+        </div>
+        <div class="gcode" id="gcode-log"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const cvs = document.getElementById("cvs-printer");
+      const ctx = cvs.getContext("2d");
+
+      const ui = {
+        prog: document.getElementById("rng-prog"),
+        tpu: document.getElementById("rng-tpu"),
+        pa: document.getElementById("rng-pa"),
+        spd: document.getElementById("rng-spd"),
+        veil: document.getElementById("rng-veil"),
+        lblProg: document.getElementById("lbl-prog"),
+        lblTpu: document.getElementById("lbl-tpu"),
+        lblPa: document.getElementById("lbl-pa"),
+        lblSpd: document.getElementById("lbl-spd"),
+        lblVeil: document.getElementById("lbl-veil"),
+        btnPlay: document.getElementById("btn-play"),
+        btnRestart: document.getElementById("btn-restart"),
+        pillStatus: document.getElementById("pill-status"),
+        pillNozzle: document.getElementById("pill-nozzle"),
+        tLayer: document.getElementById("t-layer"),
+        tZone: document.getElementById("t-zone"),
+        tFlow: document.getElementById("t-flow"),
+        tMass: document.getElementById("t-mass"),
+        gcode: document.getElementById("gcode-log")
+      };
+
+      const TOTAL_LAYERS = 120;
+      let progress = 68;
+      let playing = true;
+      let tick = 0;
+
+      const cols = Array.from({ length: 44 }, (_, i) => ({
+        x: i * 20 + 6,
+        y: Math.random() * cvs.height,
+        speed: 1.4 + Math.random() * 2.2
+      }));
+
+      // Returns an array of horizontal spans [xCenterOffset, halfWidth] at normalized height t (0 = leg cuffs, 1 = shoulder straps)
+      function romperSpans(t) {
+        if (t < 0.28) {
+          // Two separate shorts legs converging toward the inseam
+          const k = t / 0.28;
+          const legCenter = 56 - k * 14;
+          const legHW = 46 + k * 8;
+          return [
+            [-legCenter, legHW],
+            [legCenter, legHW]
+          ];
+        }
+        if (t < 0.50) {
+          // Hips tapering up to fitted cinched waist
+          const k = (t - 0.28) / 0.22;
+          return [[0, 96 - k * 34]];
+        }
+        if (t < 0.56) {
+          // Elasticated waistband band
+          return [[0, 62]];
+        }
+        if (t < 0.80) {
+          // Fitted bodice flaring slightly to bust/armholes
+          const k = (t - 0.56) / 0.24;
+          return [[0, 62 + Math.sin(k * Math.PI * 0.65) * 18]];
+        }
+        // Two tank/spaghetti shoulder straps
+        const k = (t - 0.80) / 0.20;
+        const strapCenter = 52 - k * 4;
+        const strapHW = 14 - k * 3;
+        return [
+          [-strapCenter, strapHW],
+          [strapCenter, strapHW]
+        ];
+      }
+
+      function zoneName(t) {
+        if (t < 0.28) return "SHORTS / LEGS";
+        if (t < 0.50) return "HIPS TAPER";
+        if (t < 0.56) return "WAISTBAND";
+        if (t < 0.80) return "BODICE";
+        return "STRAPS";
+      }
+
+      function drawRomper(layerIdx, tpuRatio, paRatio) {
+        const cx = cvs.width * 0.5;
+        const topY = 82;
+        const botY = 510;
+        const height = botY - topY;
+        const activeRatio = layerIdx / TOTAL_LAYERS;
+
+        // Build bed plate
+        ctx.fillStyle = "#181114";
+        ctx.fillRect(cx - 210, botY + 8, 420, 14);
+        ctx.strokeStyle = "#5c222e";
+        ctx.strokeRect(cx - 210, botY + 8, 420, 14);
+
+        // Layer-by-layer romper extrusion (bottom-up from leg cuffs to straps)
+        const maxDrawY = botY - activeRatio * height;
+        const layerStep = 3.5;
+
+        for (let y = botY; y >= maxDrawY; y -= layerStep) {
+          const t = (botY - y) / height;
+          const spans = romperSpans(t);
+          const isWaist = t >= 0.50 && t < 0.56;
+
+          for (const [offset, hw] of spans) {
+            const x0 = cx + offset - hw;
+            const grad = ctx.createLinearGradient(x0, y, x0 + hw * 2, y);
+            grad.addColorStop(0, isWaist ? "#991b1b" : "#7f1d1d");
+            grad.addColorStop(0.35, isWaist ? "#ff6b2b" : "#e11d48");
+            grad.addColorStop(0.55, isWaist ? "#fb7185" : "#ff2a55");
+            grad.addColorStop(1, "#66111c");
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(x0, y - layerStep + 0.5, hw * 2, layerStep - 0.7, 2);
+            ctx.fill();
+
+            if (Math.floor(y) % 14 === 0) {
+              ctx.fillStyle = `rgba(255, 200, 210, ${0.08 + paRatio * 0.14})`;
+              ctx.fillRect(x0 + 4, y - 1, Math.max(0, hw * 2 - 8), 1);
+            }
+          }
+        }
+
+        // Active extruder head(s) on the current layer
+        if (progress > 0 && progress < 100) {
+          const spans = romperSpans(activeRatio);
+          const ny = maxDrawY;
+
+          ctx.strokeStyle = "rgba(244, 63, 94, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 220, ny - 16);
+          ctx.lineTo(cx + 220, ny - 16);
+          ctx.stroke();
+
+          spans.forEach(([offset, hw], idx) => {
+            const sweepX = cx + offset + Math.sin(tick * 0.25 + idx * Math.PI) * (hw * 0.85);
+            ctx.fillStyle = "#ff2a55";
+            ctx.beginPath();
+            ctx.moveTo(sweepX - 8, ny - 22);
+            ctx.lineTo(sweepX + 8, ny - 22);
+            ctx.lineTo(sweepX + 2.5, ny);
+            ctx.lineTo(sweepX - 2.5, ny);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(255, 180, 70, 0.88)";
+            ctx.beginPath();
+            ctx.arc(sweepX, ny + 1, 4 + tpuRatio * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      function drawMatrixVeil(alphaPct) {
+        const a = alphaPct / 100;
+        if (a <= 0.01) return;
+        ctx.save();
+        ctx.font = "12px ui-monospace, monospace";
+        for (const c of cols) {
+          ctx.fillStyle = `rgba(34, 197, 94, ${0.14 * a})`;
+          ctx.fillText("1", c.x, c.y);
+          ctx.fillStyle = `rgba(255, 42, 85, ${0.22 * a})`;
+          ctx.fillText("0", c.x, (c.y + 42) % cvs.height);
+          c.y += c.speed;
+          if (c.y > cvs.height) c.y = -12;
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        tick++;
+        const tpu = +ui.tpu.value;
+        const pa = +ui.pa.value;
+        const veil = +ui.veil.value;
+        const layer = Math.round((progress / 100) * TOTAL_LAYERS);
+        const t = layer / TOTAL_LAYERS;
+
+        ui.lblProg.textContent = `${Math.round(progress)}%`;
+        ui.lblTpu.textContent = `${tpu}%`;
+        ui.lblPa.textContent = `${pa}%`;
+        ui.lblSpd.textContent = `${(+ui.spd.value).toFixed(1)}x`;
+        ui.lblVeil.textContent = `${veil}%`;
+
+        ui.pillStatus.textContent = `PRINTING LAYER ${layer} / ${TOTAL_LAYERS}`;
+        ui.tLayer.textContent = `${layer} / ${TOTAL_LAYERS}`;
+        ui.tZone.textContent = zoneName(t);
+        ui.tFlow.textContent = `${Math.round(92 + (tpu / 100) * 16)}%`;
+        ui.tMass.textContent = `${Math.round(progress * 2.38)} g`;
+        ui.pillNozzle.textContent = `${Math.round(228 + (pa / 100) * 28)}°C • MZMO LOCK`;
+
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        drawMatrixVeil(veil);
+        drawRomper(layer, tpu / 100, pa / 100);
+
+        ui.gcode.textContent = [
+          `; HYDETHIS MZMO+ECC ROMPER STREAM`,
+          `; ZONE: ${zoneName(t)}`,
+          `M104 S${Math.round(228 + (pa / 100) * 28)} ; Hyde blend temp`,
+          `G1 Z${(layer * 0.2).toFixed(2)} F1200`,
+          `M221 S${Math.round(92 + (tpu / 100) * 16)} ; TPU/PA12 flow`,
+          `G1 X${(440 + Math.sin(tick * 0.22) * 58).toFixed(1)} E${(progress * 1.18).toFixed(2)}`
+        ].join("\n");
+      }
+
+      [ui.prog, ui.tpu, ui.pa, ui.spd, ui.veil].forEach(el => {
+        el.addEventListener("input", () => {
+          progress = +ui.prog.value;
+          render();
+        });
+      });
+
+      ui.btnPlay.addEventListener("click", () => {
+        playing = !playing;
+        ui.btnPlay.textContent = playing ? "Pause" : "Resume";
+      });
+
+      ui.btnRestart.addEventListener("click", () => {
+        progress = 0;
+        ui.prog.value = 0;
+        playing = true;
+        ui.btnPlay.textContent = "Pause";
+        render();
+      });
+
+      function loop() {
+        if (playing) {
+          progress += 0.14 * (+ui.spd.value);
+          if (progress > 100) progress = 0;
+          ui.prog.value = progress;
+        }
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

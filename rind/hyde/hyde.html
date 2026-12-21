@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyde — Arbitrary-Blend 3D-Printed Clothing Simulator</title>
+  <style>
+    :root {
+      --bg-main: #0c0707;
+      --bg-panel: #160d0e;
+      --bg-card: #201214;
+      --border: #422226;
+      --text-main: #f8efef;
+      --text-dim: #b9999c;
+      --accent: #e11d48;
+      --accent-2: #ff6b2b;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --slate: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.16), rgba(255, 107, 43, 0.10));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 700; color: #fff; }
+    header p { font-size: 0.84rem; color: var(--text-dim); max-width: 820px; }
+
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .badge.red { color: #fb7185; border-color: rgba(225, 29, 72, 0.5); }
+    .badge.slate { color: var(--text-dim); }
+
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .control-group label span.val {
+      color: #fb7185;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+
+    .blend-bar {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #0d0808;
+      border: 1px solid var(--border);
+      grid-column: 1 / -1;
+    }
+    .seg { height: 100%; transition: width 0.15s ease; }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: #fb7185; }
+    button.primary {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.30), rgba(255, 107, 43, 0.22));
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+    .metric-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .metric-card .title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .metric-card .compare {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .mzmo-num { font-size: 1.02rem; font-weight: 700; color: #fb7185; }
+    .base-num { font-size: 0.86rem; color: var(--slate); }
+    .metric-card .sub { margin-top: 4px; font-size: 0.74rem; color: var(--text-dim); }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1040px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+    .panel-header h2 { font-size: 0.95rem; font-weight: 700; }
+    .tag {
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid rgba(225, 29, 72, 0.45);
+      color: #fb7185;
+    }
+    .tag.slate { color: var(--slate); border-color: var(--border); }
+
+    canvas {
+      width: 100%;
+      border-radius: 8px;
+      background: #090506;
+      border: 1px solid #30181b;
+      display: block;
+    }
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <svg width="50" height="50" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Hyde blood orange half logo" style="flex-shrink:0;">
+          <defs>
+            <linearGradient id="rindOuter" x1="6" y1="22" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff8c2b"/>
+              <stop offset="55%" stop-color="#e84c1e"/>
+              <stop offset="100%" stop-color="#991b1b"/>
+            </linearGradient>
+            <radialGradient id="bloodFlesh" cx="50%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#7f1d1d"/>
+              <stop offset="48%" stop-color="#be123c"/>
+              <stop offset="82%" stop-color="#e11d48"/>
+              <stop offset="100%" stop-color="#fb7185"/>
+            </radialGradient>
+            <clipPath id="halfCut">
+              <rect x="0" y="24" width="64" height="40"/>
+            </clipPath>
+          </defs>
+          <circle cx="32" cy="24" r="28" fill="url(#rindOuter)" clip-path="url(#halfCut)"/>
+          <circle cx="32" cy="24" r="24" fill="#fde68a" opacity="0.92" clip-path="url(#halfCut)"/>
+          <circle cx="32" cy="24" r="21.5" fill="url(#bloodFlesh)" clip-path="url(#halfCut)"/>
+          <g clip-path="url(#halfCut)" stroke="#fde68a" stroke-width="1.4" stroke-opacity="0.72" stroke-linecap="round">
+            <line x1="32" y1="24" x2="10" y2="24"/>
+            <line x1="32" y1="24" x2="13" y2="36"/>
+            <line x1="32" y1="24" x2="22" y2="45"/>
+            <line x1="32" y1="24" x2="32" y2="47"/>
+            <line x1="32" y1="24" x2="42" y2="45"/>
+            <line x1="32" y1="24" x2="51" y2="36"/>
+            <line x1="32" y1="24" x2="54" y2="24"/>
+          </g>
+          <path d="M4 24 H60" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/>
+          <path d="M27.5 24 A4.5 4.5 0 0 0 36.5 24 Z" fill="#fef3c7" opacity="0.88"/>
+        </svg>
+        <div>
+          <h1>Hyde <span style="color:#fb7185; font-weight:500;">— Arbitrary-Blend 3D-Printed Clothing Simulator</span></h1>
+          <p>Adjust any % mix of printable garment polymers and compare a spatially graded <strong>MZMO + SwarmForm + ECC</strong> lattice against a uniform flat-blended print on comfort, abrasion resistance, delamination risk, and wear lifespan.</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge red">Hyde (MZMO + ECC)</span>
+        <span class="badge slate">Auto-Normalized 100% Blend</span>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="control-group">
+        <label>TPU 85A (Flex / Drape) <span class="val" id="val-tpu">45%</span></label>
+        <input type="range" id="rng-tpu" min="0" max="100" value="45" />
+      </div>
+      <div class="control-group">
+        <label>TPE-Silk / Bio-Fiber (Softness) <span class="val" id="val-tpe">25%</span></label>
+        <input type="range" id="rng-tpe" min="0" max="100" value="25" />
+      </div>
+      <div class="control-group">
+        <label>PA12 Nylon (Abrasion / Strength) <span class="val" id="val-pa">20%</span></label>
+        <input type="range" id="rng-pa" min="0" max="100" value="20" />
+      </div>
+      <div class="control-group">
+        <label>Conductive / Micro-Vent Polymer <span class="val" id="val-vent">10%</span></label>
+        <input type="range" id="rng-vent" min="0" max="100" value="10" />
+      </div>
+
+      <div class="control-group">
+        <label>Lattice Architecture</label>
+        <select id="sel-lattice">
+          <option value="auxetic">Auxetic Re-Entrant (High Stretch)</option>
+          <option value="gyroid">Gyroid Knit (Balanced Breathability)</option>
+          <option value="chainmail">Interlocking Chainmail (Zero-Glue Flex)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Thermal / Nozzle Drift <span class="val" id="val-drift">30%</span></label>
+        <input type="range" id="rng-drift" min="0" max="100" value="30" />
+      </div>
+      <div class="control-group">
+        <label>Actions</label>
+        <div class="btn-group">
+          <button class="primary" id="btn-cycle">Flex-Cycle Test</button>
+          <button id="btn-reset">Reset Blend</button>
+        </div>
+      </div>
+
+      <div class="blend-bar" id="blend-bar">
+        <div class="seg" id="seg-tpu" style="background:#e11d48; width:45%"></div>
+        <div class="seg" id="seg-tpe" style="background:#ff6b2b; width:25%"></div>
+        <div class="seg" id="seg-pa" style="background:#991b1b; width:20%"></div>
+        <div class="seg" id="seg-vent" style="background:#f59e0b; width:10%"></div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="title">Est. Garment Lifespan</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-life-mzmo">—</span>
+          <span class="base-num" id="m-life-base">—</span>
+        </div>
+        <div class="sub">Estimated wears before hinge/bond fatigue</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Flex Cycles to Failure</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-flex-mzmo">—</span>
+          <span class="base-num" id="m-flex-base">—</span>
+        </div>
+        <div class="sub">Repeated elbow/knee bend cycles</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Interlayer Bond Safety</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-bond-mzmo">—</span>
+          <span class="base-num" id="m-bond-base">—</span>
+        </div>
+        <div class="sub">Lower delamination risk at blend seams</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Breathability Index</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-air-mzmo">—</span>
+          <span class="base-num" id="m-air-base">—</span>
+        </div>
+        <div class="sub">Open-pore airflow & moisture venting</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Abrasion Resistance</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-abr-mzmo">—</span>
+          <span class="base-num" id="m-abr-base">—</span>
+        </div>
+        <div class="sub">Shoulder/cuff/seat wear score (0–100)</div>
+      </div>
+    </section>
+
+    <section class="sim-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Hyde — MZMO + ECC Spatially Graded Print</h2>
+          <span class="tag" id="tag-mzmo">GRADIENT TAPER</span>
+        </div>
+        <canvas id="cvs-mzmo" width="660" height="270"></canvas>
+        <div class="status-note">Smoothly tapers PA12 to stress edges, TPU/TPE to flex joints, and micro-vent channels across torso zones.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Standard Flat-Blended 3D Print (Uniform Nozzle Mix)</h2>
+          <span class="tag slate" id="tag-base">FIXED MIX</span>
+        </div>
+        <canvas id="cvs-base" width="660" height="270"></canvas>
+        <div class="status-note">Equal blend ratio everywhere creates stiff flex joints and weak delamination hotspots under nozzle drift.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const ui = {
+        tpu: document.getElementById("rng-tpu"),
+        tpe: document.getElementById("rng-tpe"),
+        pa: document.getElementById("rng-pa"),
+        vent: document.getElementById("rng-vent"),
+        valTpu: document.getElementById("val-tpu"),
+        valTpe: document.getElementById("val-tpe"),
+        valPa: document.getElementById("val-pa"),
+        valVent: document.getElementById("val-vent"),
+        segTpu: document.getElementById("seg-tpu"),
+        segTpe: document.getElementById("seg-tpe"),
+        segPa: document.getElementById("seg-pa"),
+        segVent: document.getElementById("seg-vent"),
+        lattice: document.getElementById("sel-lattice"),
+        drift: document.getElementById("rng-drift"),
+        valDrift: document.getElementById("val-drift"),
+        btnCycle: document.getElementById("btn-cycle"),
+        btnReset: document.getElementById("btn-reset"),
+        lifeMzmo: document.getElementById("m-life-mzmo"),
+        lifeBase: document.getElementById("m-life-base"),
+        flexMzmo: document.getElementById("m-flex-mzmo"),
+        flexBase: document.getElementById("m-flex-base"),
+        bondMzmo: document.getElementById("m-bond-mzmo"),
+        bondBase: document.getElementById("m-bond-base"),
+        airMzmo: document.getElementById("m-air-mzmo"),
+        airBase: document.getElementById("m-air-base"),
+        abrMzmo: document.getElementById("m-abr-mzmo"),
+        abrBase: document.getElementById("m-abr-base"),
+        cvsMzmo: document.getElementById("cvs-mzmo"),
+        cvsBase: document.getElementById("cvs-base")
+      };
+
+      const ctxMzmo = ui.cvsMzmo.getContext("2d");
+      const ctxBase = ui.cvsBase.getContext("2d");
+      let cycling = false;
+      let phase = 0;
+
+      function getNormalized() {
+        let rTpu = +ui.tpu.value, rTpe = +ui.tpe.value, rPa = +ui.pa.value, rVent = +ui.vent.value;
+        const sum = rTpu + rTpe + rPa + rVent || 1;
+        return {
+          tpu: rTpu / sum,
+          tpe: rTpe / sum,
+          pa: rPa / sum,
+          vent: rVent / sum
+        };
+      }
+
+      function compute(b) {
+        const drift = +ui.drift.value / 100;
+        const lat = ui.lattice.value;
+        const latFlex = lat === "chainmail" ? 1.35 : lat === "auxetic" ? 1.18 : 1.0;
+        const latAir = lat === "gyroid" ? 1.2 : lat === "chainmail" ? 1.28 : 1.0;
+
+        const mismatch = Math.abs(b.pa - b.tpu) * 0.25 + (b.pa > 0.45 && b.tpe > 0.3 ? 0.18 : 0);
+
+        const bondBase = Math.max(25, Math.min(98, 92 - mismatch * 70 - drift * 34));
+        const bondMzmo = Math.max(45, Math.min(99, 96 - mismatch * 22 - drift * 10));
+
+        const flexBase = Math.round((8500 + b.tpu * 24000 + b.tpe * 11000 - b.pa * 6000) * latFlex * (bondBase / 100));
+        const flexMzmo = Math.round((13000 + b.tpu * 34000 + b.tpe * 15000 + b.pa * 4000) * latFlex * (bondMzmo / 100));
+
+        const wearsBase = Math.max(12, Math.round(flexBase / 260));
+        const wearsMzmo = Math.max(24, Math.round(flexMzmo / 230));
+
+        const airBase = Math.min(99, Math.round((28 + b.vent * 58 + b.tpe * 14) * latAir));
+        const airMzmo = Math.min(99, Math.round((34 + b.vent * 62 + b.tpe * 16) * latAir));
+
+        const abrBase = Math.min(99, Math.round(25 + b.pa * 68 + b.tpu * 18 - drift * 14));
+        const abrMzmo = Math.min(99, Math.round(32 + b.pa * 70 + b.tpu * 20 - drift * 4));
+
+        return { bondBase, bondMzmo, flexBase, flexMzmo, wearsBase, wearsMzmo, airBase, airMzmo, abrBase, abrMzmo, drift };
+      }
+
+      function drawPanel(ctx, w, h, b, stats, isMzmo) {
+        ctx.clearRect(0, 0, w, h);
+        const cols = 16, rows = 6;
+        const padX = 28, padY = 26;
+        const flexAmp = cycling ? Math.sin(phase) * 14 : 0;
+        const gw = w - padX * 2 + flexAmp;
+        const gh = h - padY * 2 - 24;
+        const ox = (w - gw) / 2;
+        const cw = gw / cols, ch = gh / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const edgeBias = (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) ? 1 : 0;
+            const centerBias = 1 - Math.hypot((c - 7.5) / 7.5, (r - 2.5) / 2.5);
+            let ltpu = b.tpu, ltpe = b.tpe, lpa = b.pa, lvent = b.vent;
+
+            if (isMzmo) {
+              lpa = Math.min(1, lpa + edgeBias * 0.25);
+              lvent = Math.min(1, lvent + Math.max(0, centerBias) * 0.2);
+              ltpu = Math.min(1, ltpu + Math.max(0, centerBias) * 0.15);
+            } else {
+              const hot = Math.sin(c * 1.1 + r * 0.9) * stats.drift * 0.35;
+              lpa = Math.max(0, lpa + hot);
+            }
+
+            const s = ltpu + ltpe + lpa + lvent || 1;
+            const R = Math.round((ltpu * 225 + ltpe * 255 + lpa * 153 + lvent * 245) / s);
+            const G = Math.round((ltpu * 29 + ltpe * 107 + lpa * 27 + lvent * 158) / s);
+            const B = Math.round((ltpu * 72 + ltpe * 43 + lpa * 27 + lvent * 11) / s);
+
+            ctx.fillStyle = `rgba(${R}, ${G}, ${B}, ${isMzmo ? 0.62 : 0.42})`;
+            ctx.fillRect(ox + c * cw + 1, padY + r * ch + 1, cw - 2, ch - 2);
+          }
+        }
+
+        ctx.strokeStyle = isMzmo ? "#e11d48" : "#64748b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, padY, gw, gh);
+
+        ctx.fillStyle = "#b9999c";
+        ctx.font = "11px ui-monospace, monospace";
+        const wears = isMzmo ? stats.wearsMzmo : stats.wearsBase;
+        const bond = isMzmo ? stats.bondMzmo : stats.bondBase;
+        ctx.fillText(`Est. Wears: ${wears}  |  Bond Safety: ${bond.toFixed(0)}%  |  Drift: ${(stats.drift * 100).toFixed(0)}%`, 28, h - 14);
+      }
+
+      function render() {
+        const b = getNormalized();
+        const stats = compute(b);
+
+        ui.valTpu.textContent = `${Math.round(b.tpu * 100)}%`;
+        ui.valTpe.textContent = `${Math.round(b.tpe * 100)}%`;
+        ui.valPa.textContent = `${Math.round(b.pa * 100)}%`;
+        ui.valVent.textContent = `${Math.round(b.vent * 100)}%`;
+        ui.valDrift.textContent = `${ui.drift.value}%`;
+
+        ui.segTpu.style.width = `${b.tpu * 100}%`;
+        ui.segTpe.style.width = `${b.tpe * 100}%`;
+        ui.segPa.style.width = `${b.pa * 100}%`;
+        ui.segVent.style.width = `${b.vent * 100}%`;
+
+        ui.lifeMzmo.textContent = `${stats.wearsMzmo} wears`;
+        ui.lifeBase.textContent = `${stats.wearsBase} wears`;
+        ui.flexMzmo.textContent = `${stats.flexMzmo.toLocaleString()} cyc`;
+        ui.flexBase.textContent = `${stats.flexBase.toLocaleString()} cyc`;
+        ui.bondMzmo.textContent = `${stats.bondMzmo.toFixed(0)}%`;
+        ui.bondBase.textContent = `${stats.bondBase.toFixed(0)}%`;
+        ui.airMzmo.textContent = `${stats.airMzmo}/100`;
+        ui.airBase.textContent = `${stats.airBase}/100`;
+        ui.abrMzmo.textContent = `${stats.abrMzmo}/100`;
+        ui.abrBase.textContent = `${stats.abrBase}/100`;
+
+        drawPanel(ctxMzmo, ui.cvsMzmo.width, ui.cvsMzmo.height, b, stats, true);
+        drawPanel(ctxBase, ui.cvsBase.width, ui.cvsBase.height, b, stats, false);
+      }
+
+      [ui.tpu, ui.tpe, ui.pa, ui.vent, ui.drift, ui.lattice].forEach(el => el.addEventListener("input", render));
+      ui.btnCycle.addEventListener("click", () => {
+        cycling = !cycling;
+        ui.btnCycle.textContent = cycling ? "Stop Flex Test" : "Flex-Cycle Test";
+      });
+      ui.btnReset.addEventListener("click", () => {
+        cycling = false;
+        ui.btnCycle.textContent = "Flex-Cycle Test";
+        ui.tpu.value = 45; ui.tpe.value = 25; ui.pa.value = 20; ui.vent.value = 10; ui.drift.value = 30;
+        render();
+      });
+
+      function loop() {
+        if (cycling) { phase += 0.08; render(); }
+        requestAnimationFrame(loop);
+      }
+      render();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

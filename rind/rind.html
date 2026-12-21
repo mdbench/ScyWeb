@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rind — Ultra-Thin Elastomer Comparison vs. Generic Industry-Standard Condom</title>
+  <style>
+    :root {
+      --bg-main: #0a0806;
+      --bg-panel: #14100c;
+      --bg-card: #1d1610;
+      --border: #3a2b1e;
+      --text-main: #f7f1ea;
+      --text-dim: #b5a392;
+      --cyan: #ff7b00;
+      --purple: #94a3b8;
+      --green: #10b981;
+      --amber: #ffb020;
+      --rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(255, 123, 0, 0.14), rgba(255, 176, 32, 0.06));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    header p {
+      font-size: 0.84rem;
+      color: var(--text-dim);
+      max-width: 820px;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .badge.cyan { color: var(--cyan); border-color: rgba(255, 123, 0, 0.45); }
+    .badge.purple { color: var(--purple); border-color: rgba(148, 163, 184, 0.35); }
+
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span.val {
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, rgba(255, 123, 0, 0.28), rgba(255, 176, 32, 0.18));
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    button.warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--amber);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-card .title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .metric-card .compare {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .mzmo-num { font-size: 1.02rem; font-weight: 700; color: var(--cyan); }
+    .durex-num { font-size: 0.88rem; color: var(--purple); }
+
+    .metric-card .sub {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1080px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .panel-header .tag {
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .panel-header .tag.cyan { color: var(--cyan); border-color: rgba(255, 123, 0, 0.45); }
+    .panel-header .tag.purple { color: var(--purple); border-color: rgba(148, 163, 184, 0.35); }
+
+    canvas {
+      width: 100%;
+      border-radius: 8px;
+      background: #080b12;
+      border: 1px solid #1b243b;
+      display: block;
+    }
+
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Rind orange logo" style="flex-shrink:0;">
+          <circle cx="32" cy="35" r="24" fill="url(#rindGrad)" stroke="#ffb020" stroke-width="2"/>
+          <circle cx="32" cy="35" r="18" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <path d="M32 11 C32 6, 36 4, 39 5" stroke="#854d0e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M34 11 C40 6, 48 8, 49 14 C43 16, 37 15, 34 11 Z" fill="#22c55e"/>
+          <path d="M22 24 C25 20, 29 19, 32 19" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>
+          <defs>
+            <radialGradient id="rindGrad" cx="35%" cy="28%" r="72%">
+              <stop offset="0%" stop-color="#ffb020"/>
+              <stop offset="55%" stop-color="#ff7b00"/>
+              <stop offset="100%" stop-color="#c2410c"/>
+            </radialGradient>
+          </defs>
+        </svg>
+        <div>
+          <h1>Rind <span style="color:#ff7b00; font-weight:500;">— Ultra-Thin Elastomer Comparison</span></h1>
+          <p>Interactive hyperelastic stress-strain and wall-thickness uniformity simulator comparing <strong>Rind</strong> (MZMO + SwarmForm + ECC spatial thickness control) against a generic industry-standard condom baseline (representative of widely accepted brands such as Durex, etc.).</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge cyan">Rind (MZMO + ECC)</span>
+        <span class="badge purple">Generic Industry-Standard Condom (e.g., Durex, etc.)</span>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="control-group">
+        <label>Elastomer Material</label>
+        <select id="sel-material">
+          <option value="latex">Natural Rubber Latex (Invisible / Air ~45–50 μm)</option>
+          <option value="polyisoprene">Synthetic Polyisoprene (Real Feel ~50–55 μm)</option>
+          <option value="polyurethane">Extruded Polyurethane (~30–40 μm)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Target Wall Thickness <span class="val" id="val-thick">48 μm</span></label>
+        <input type="range" id="rng-thick" min="25" max="80" step="1" value="48" />
+      </div>
+
+      <div class="control-group">
+        <label>Tensile Strain (Stretch) <span class="val" id="val-strain">240%</span></label>
+        <input type="range" id="rng-strain" min="0" max="750" step="10" value="240" />
+      </div>
+
+      <div class="control-group">
+        <label>Thermal / Viscosity Drift <span class="val" id="val-drift">35%</span></label>
+        <input type="range" id="rng-drift" min="0" max="100" step="5" value="35" />
+      </div>
+
+      <div class="control-group">
+        <label>Simulation Controls</label>
+        <div class="btn-group">
+          <button class="primary" id="btn-cycle">Auto-Stretch Cycle</button>
+          <button class="warn" id="btn-spike">Inject Thinning Spike</button>
+          <button id="btn-reset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="title">Peak Local Thinning (Min Wall)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-min-mzmo">—</span>
+          <span class="durex-num" id="m-min-durex">—</span>
+        </div>
+        <div class="sub">Thinnest spot under current strain</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Wall Variance (±μm)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-var-mzmo">—</span>
+          <span class="durex-num" id="m-var-durex">—</span>
+        </div>
+        <div class="sub">Uniformity across 2D membrane</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Peak Stress Concentration</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-str-mzmo">—</span>
+          <span class="durex-num" id="m-str-durex">—</span>
+        </div>
+        <div class="sub">True stress (MPa) at thinnest zone</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Burst Pressure Margin (kPa)</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-burst-mzmo">—</span>
+          <span class="durex-num" id="m-burst-durex">—</span>
+        </div>
+        <div class="sub">Headroom above ISO 4074 (1.0 kPa)</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="title">Predicted Rupture Strain</div>
+        <div class="compare">
+          <span class="mzmo-num" id="m-rup-mzmo">—</span>
+          <span class="durex-num" id="m-rup-durex">—</span>
+        </div>
+        <div class="sub">Estimated stretch before tear</div>
+      </div>
+    </section>
+
+    <section class="sim-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Rind — Spatial Membrane Control (MZMO + ECC)</h2>
+          <span class="tag cyan" id="tag-mzmo">UNIFORM TENSION</span>
+        </div>
+        <canvas id="cvs-mzmo" width="660" height="290"></canvas>
+        <div class="status-note" id="note-mzmo">Morton-Z spatial grid monitors thickness neighborhoods and rotates cure zones to flatten stress peaks.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Generic Industry-Standard Condom (e.g., Durex, etc.) — Batch Dipping</h2>
+          <span class="tag purple" id="tag-durex">STANDARD VARIANCE</span>
+        </div>
+        <canvas id="cvs-durex" width="660" height="290"></canvas>
+        <div class="status-note" id="note-durex">Localized viscosity/heat variations amplify under high tensile strain into thin stress bands.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Hyperelastic Stress-Strain Curve (MPa vs. Elongation %)</h2>
+        <span class="tag" id="tag-curve">Mooney-Rivlin Approximation</span>
+      </div>
+      <canvas id="cvs-curve" width="1360" height="240"></canvas>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const MATERIALS = {
+        latex: {
+          name: "Natural Rubber Latex",
+          c1: 0.38,
+          c2: 0.14,
+          ruptureStrain: 7.4,
+          baseVar: 0.11,
+          defaultThick: 48
+        },
+        polyisoprene: {
+          name: "Synthetic Polyisoprene",
+          c1: 0.31,
+          c2: 0.11,
+          ruptureStrain: 7.8,
+          baseVar: 0.10,
+          defaultThick: 52
+        },
+        polyurethane: {
+          name: "Extruded Polyurethane",
+          c1: 1.05,
+          c2: 0.32,
+          ruptureStrain: 4.8,
+          baseVar: 0.08,
+          defaultThick: 35
+        }
+      };
+
+      const ui = {
+        material: document.getElementById("sel-material"),
+        thick: document.getElementById("rng-thick"),
+        valThick: document.getElementById("val-thick"),
+        strain: document.getElementById("rng-strain"),
+        valStrain: document.getElementById("val-strain"),
+        drift: document.getElementById("rng-drift"),
+        valDrift: document.getElementById("val-drift"),
+        btnCycle: document.getElementById("btn-cycle"),
+        btnSpike: document.getElementById("btn-spike"),
+        btnReset: document.getElementById("btn-reset"),
+        minMzmo: document.getElementById("m-min-mzmo"),
+        minDurex: document.getElementById("m-min-durex"),
+        varMzmo: document.getElementById("m-var-mzmo"),
+        varDurex: document.getElementById("m-var-durex"),
+        strMzmo: document.getElementById("m-str-mzmo"),
+        strDurex: document.getElementById("m-str-durex"),
+        burstMzmo: document.getElementById("m-burst-mzmo"),
+        burstDurex: document.getElementById("m-burst-durex"),
+        rupMzmo: document.getElementById("m-rup-mzmo"),
+        rupDurex: document.getElementById("m-rup-durex"),
+        tagMzmo: document.getElementById("tag-mzmo"),
+        tagDurex: document.getElementById("tag-durex"),
+        tagCurve: document.getElementById("tag-curve"),
+        noteMzmo: document.getElementById("note-mzmo"),
+        noteDurex: document.getElementById("note-durex"),
+        cvsMzmo: document.getElementById("cvs-mzmo"),
+        cvsDurex: document.getElementById("cvs-durex"),
+        cvsCurve: document.getElementById("cvs-curve")
+      };
+
+      const ctxMzmo = ui.cvsMzmo.getContext("2d");
+      const ctxDurex = ui.cvsDurex.getContext("2d");
+      const ctxCurve = ui.cvsCurve.getContext("2d");
+
+      let autoCycle = false;
+      let cycleDir = 1;
+      let spikePower = 0;
+
+      function mooneyRivlinTrueStress(lambda, mat) {
+        const l = Math.max(1.0, lambda);
+        const eng = 2 * (mat.c1 + mat.c2 / l) * (l - 1 / (l * l));
+        return eng * l;
+      }
+
+      function computeState() {
+        const mat = MATERIALS[ui.material.value];
+        const t0 = parseFloat(ui.thick.value);
+        const strainPct = parseFloat(ui.strain.value);
+        const drift = parseFloat(ui.drift.value) / 100;
+        const lambda = 1 + strainPct / 100;
+
+        const nominalStretchedThick = t0 / Math.sqrt(lambda);
+
+        const durexVarFrac = mat.baseVar + drift * 0.19 + spikePower * 0.24;
+        const mzmoVarFrac = mat.baseVar * 0.34 + drift * 0.055 + spikePower * 0.07;
+
+        const durexVarUm = t0 * durexVarFrac;
+        const mzmoVarUm = t0 * mzmoVarFrac;
+
+        const durexMinThick = Math.max(4, nominalStretchedThick * (1 - durexVarFrac * 1.35));
+        const mzmoMinThick = Math.max(6, nominalStretchedThick * (1 - mzmoVarFrac * 1.15));
+
+        const baseStress = mooneyRivlinTrueStress(lambda, mat);
+        const durexPeakStress = baseStress * (nominalStretchedThick / durexMinThick);
+        const mzmoPeakStress = baseStress * (nominalStretchedThick / mzmoMinThick);
+
+        const durexBurst = Math.max(0.2, 2.6 * (durexMinThick / 24) * (1 - drift * 0.22));
+        const mzmoBurst = Math.max(0.4, 2.6 * (mzmoMinThick / 24) * (1 - drift * 0.07));
+
+        const durexRupturePct = Math.round(mat.ruptureStrain * 100 * (1 - durexVarFrac * 0.85));
+        const mzmoRupturePct = Math.round(mat.ruptureStrain * 100 * (1 - mzmoVarFrac * 0.45));
+
+        return {
+          mat, t0, strainPct, lambda, drift, nominalStretchedThick,
+          durexVarFrac, mzmoVarFrac, durexVarUm, mzmoVarUm,
+          durexMinThick, mzmoMinThick, baseStress,
+          durexPeakStress, mzmoPeakStress,
+          durexBurst, mzmoBurst, durexRupturePct, mzmoRupturePct
+        };
+      }
+
+      function drawMembrane(ctx, w, h, s, isMzmo) {
+        ctx.clearRect(0, 0, w, h);
+
+        const padX = 28;
+        const baseW = w - padX * 2;
+        const stretchFactor = 0.62 + Math.min(0.38, s.strainPct / 1900);
+        const memW = baseW * stretchFactor;
+        const memX = (w - memW) / 2;
+        const memY = 58;
+        const memH = 148;
+
+        const cols = 16;
+        const rows = 6;
+        const cw = memW / cols;
+        const ch = memH / rows;
+        const varFrac = isMzmo ? s.mzmoVarFrac : s.durexVarFrac;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const distFromHotspot = Math.hypot((c - 10.5) / 3.2, (r - 2.5) / 2.2);
+            const localizedThin = Math.exp(-distFromHotspot * distFromHotspot);
+            const wave = Math.sin(c * 0.9 + r * 1.1) * 0.35;
+            const localThinRatio = Math.max(0, Math.min(1, (localizedThin + wave * 0.35) * varFrac * 3.1));
+
+            let fill;
+            if (isMzmo) {
+              const g = Math.round(145 - localThinRatio * 75);
+              const b = Math.round(20 - localThinRatio * 15);
+              fill = `rgba(255, ${g}, ${b}, ${0.28 + localThinRatio * 0.44})`;
+            } else {
+              const red = Math.round(130 + localThinRatio * 100);
+              const green = Math.round(145 - localThinRatio * 85);
+              const blue = Math.round(165 - localThinRatio * 95);
+              fill = `rgba(${red}, ${green}, ${blue}, ${0.28 + localThinRatio * 0.46})`;
+            }
+
+            ctx.fillStyle = fill;
+            ctx.fillRect(memX + c * cw, memY + r * ch, cw - 1, ch - 1);
+          }
+        }
+
+        ctx.strokeStyle = isMzmo ? "#ff7b00" : "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(memX, memY, memW, memH);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px ui-monospace, monospace";
+        ctx.fillText(`← ${(s.strainPct).toFixed(0)}% STRAIN`, 14, memY + memH / 2 + 4);
+        ctx.fillText(`${(s.strainPct).toFixed(0)}% →`, w - 72, memY + memH / 2 + 4);
+
+        const profY = 232;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px ui-monospace, monospace";
+        const minThick = isMzmo ? s.mzmoMinThick : s.durexMinThick;
+        ctx.fillText(
+          `Stretched Wall Profile  |  Nominal: ${s.nominalStretchedThick.toFixed(1)} μm  |  Min Spot: ${minThick.toFixed(1)} μm`,
+          24, profY
+        );
+
+        ctx.beginPath();
+        const barTop = profY + 12;
+        const barH = 26;
+        ctx.fillStyle = "#162036";
+        ctx.fillRect(24, barTop, w - 48, barH);
+
+        ctx.fillStyle = minThick < 14 ? "#f43f5e" : (isMzmo ? "#ff7b00" : "#94a3b8");
+        ctx.beginPath();
+        ctx.moveTo(24, barTop + barH);
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40;
+          const x = 24 + t * (w - 48);
+          const dip = Math.exp(-Math.pow((t - 0.65) / 0.16, 2));
+          const ripple = Math.sin(t * 22) * (isMzmo ? 0.04 : 0.14);
+          const localRatio = Math.max(0.18, Math.min(1, 0.85 - dip * varFrac * 2.2 + ripple * varFrac));
+          ctx.lineTo(x, barTop + barH - localRatio * barH);
+        }
+        ctx.lineTo(w - 24, barTop + barH);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawStressCurve(s) {
+        const w = ui.cvsCurve.width;
+        const h = ui.cvsCurve.height;
+        ctxCurve.clearRect(0, 0, w, h);
+
+        const padL = 58, padR = 24, padT = 22, padB = 34;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+        const maxStrain = 800;
+        const maxStress = 55;
+
+        ctxCurve.strokeStyle = "#1b243b";
+        ctxCurve.lineWidth = 1;
+        for (let i = 0; i <= 5; i++) {
+          const y = padT + (i / 5) * ph;
+          ctxCurve.beginPath();
+          ctxCurve.moveTo(padL, y);
+          ctxCurve.lineTo(w - padR, y);
+          ctxCurve.stroke();
+        }
+
+        ctxCurve.strokeStyle = "#ff7b00";
+        ctxCurve.lineWidth = 2.4;
+        ctxCurve.beginPath();
+        for (let sp = 0; sp <= maxStrain; sp += 10) {
+          const lam = 1 + sp / 100;
+          const stress = mooneyRivlinTrueStress(lam, s.mat) * (1 + s.mzmoVarFrac * 1.15);
+          const x = padL + (sp / maxStrain) * pw;
+          const y = padT + ph - Math.min(1, stress / maxStress) * ph;
+          if (sp === 0) ctxCurve.moveTo(x, y);
+          else ctxCurve.lineTo(x, y);
+        }
+        ctxCurve.stroke();
+
+        ctxCurve.strokeStyle = "#94a3b8";
+        ctxCurve.lineWidth = 2.2;
+        ctxCurve.beginPath();
+        for (let sp = 0; sp <= maxStrain; sp += 10) {
+          const lam = 1 + sp / 100;
+          const stress = mooneyRivlinTrueStress(lam, s.mat) * (1 + s.durexVarFrac * 1.55);
+          const x = padL + (sp / maxStrain) * pw;
+          const y = padT + ph - Math.min(1, stress / maxStress) * ph;
+          if (sp === 0) ctxCurve.moveTo(x, y);
+          else ctxCurve.lineTo(x, y);
+        }
+        ctxCurve.stroke();
+
+        const curX = padL + (s.strainPct / maxStrain) * pw;
+        ctxCurve.strokeStyle = "rgba(245, 158, 11, 0.7)";
+        ctxCurve.setLineDash([4, 4]);
+        ctxCurve.beginPath();
+        ctxCurve.moveTo(curX, padT);
+        ctxCurve.lineTo(curX, padT + ph);
+        ctxCurve.stroke();
+        ctxCurve.setLineDash([]);
+
+        ctxCurve.fillStyle = "#94a3b8";
+        ctxCurve.font = "11px ui-monospace, monospace";
+        ctxCurve.fillText("55 MPa", 8, padT + 4);
+        ctxCurve.fillText("0 MPa", 14, padT + ph + 4);
+        ctxCurve.fillText("0%", padL, h - 10);
+        ctxCurve.fillText("400%", padL + pw * 0.5 - 12, h - 10);
+        ctxCurve.fillText("800% Elongation", w - padR - 105, h - 10);
+        ctxCurve.fillStyle = "#ff7b00";
+        ctxCurve.fillText("— Rind (MZMO + ECC) Peak Stress", padL + 16, padT + 16);
+        ctxCurve.fillStyle = "#94a3b8";
+        ctxCurve.fillText("— Generic (e.g., Durex, etc.) Peak Stress", padL + 250, padT + 16);
+      }
+
+      function render() {
+        const s = computeState();
+
+        ui.valThick.textContent = `${s.t0.toFixed(0)} μm`;
+        ui.valStrain.textContent = `${s.strainPct.toFixed(0)}%`;
+        ui.valDrift.textContent = `${(s.drift * 100).toFixed(0)}%`;
+
+        ui.minMzmo.textContent = `${s.mzmoMinThick.toFixed(1)} μm`;
+        ui.minDurex.textContent = `${s.durexMinThick.toFixed(1)} μm`;
+
+        ui.varMzmo.textContent = `±${s.mzmoVarUm.toFixed(1)} μm`;
+        ui.varDurex.textContent = `±${s.durexVarUm.toFixed(1)} μm`;
+
+        ui.strMzmo.textContent = `${s.mzmoPeakStress.toFixed(1)} MPa`;
+        ui.strDurex.textContent = `${s.durexPeakStress.toFixed(1)} MPa`;
+
+        ui.burstMzmo.textContent = `${s.mzmoBurst.toFixed(2)} kPa`;
+        ui.burstDurex.textContent = `${s.durexBurst.toFixed(2)} kPa`;
+
+        ui.rupMzmo.textContent = `${s.mzmoRupturePct}%`;
+        ui.rupDurex.textContent = `${s.durexRupturePct}%`;
+
+        ui.tagMzmo.textContent = s.mzmoMinThick < 14 ? "ECC RECALIBRATING" : "UNIFORM TENSION";
+        ui.tagDurex.textContent = s.durexMinThick < 14 ? "HIGH TEAR RISK" : "STANDARD VARIANCE";
+        ui.tagCurve.textContent = `${s.mat.name} (Mooney-Rivlin)`;
+
+        drawMembrane(ctxMzmo, ui.cvsMzmo.width, ui.cvsMzmo.height, s, true);
+        drawMembrane(ctxDurex, ui.cvsDurex.width, ui.cvsDurex.height, s, false);
+        drawStressCurve(s);
+      }
+
+      ui.material.addEventListener("change", () => {
+        ui.thick.value = MATERIALS[ui.material.value].defaultThick;
+        render();
+      });
+
+      [ui.thick, ui.strain, ui.drift].forEach((el) => el.addEventListener("input", render));
+
+      ui.btnCycle.addEventListener("click", () => {
+        autoCycle = !autoCycle;
+        ui.btnCycle.textContent = autoCycle ? "Stop Cycle" : "Auto-Stretch Cycle";
+      });
+
+      ui.btnSpike.addEventListener("click", () => {
+        spikePower = 1.0;
+        render();
+      });
+
+      ui.btnReset.addEventListener("click", () => {
+        autoCycle = false;
+        spikePower = 0;
+        ui.btnCycle.textContent = "Auto-Stretch Cycle";
+        ui.thick.value = MATERIALS[ui.material.value].defaultThick;
+        ui.strain.value = 240;
+        ui.drift.value = 35;
+        render();
+      });
+
+      function loop() {
+        let dirty = false;
+        if (spikePower > 0.01) {
+          spikePower *= 0.96;
+          dirty = true;
+        } else if (spikePower !== 0) {
+          spikePower = 0;
+          dirty = true;
+        }
+
+        if (autoCycle) {
+          let val = parseFloat(ui.strain.value) + cycleDir * 4;
+          if (val >= 720) { val = 720; cycleDir = -1; }
+          if (val <= 0) { val = 0; cycleDir = 1; }
+          ui.strain.value = val;
+          dirty = true;
+        }
+
+        if (dirty) render();
+        requestAnimationFrame(loop);
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
