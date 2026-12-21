@@ -6,13 +6,13 @@
 # ==============================================================================
 set -euo pipefail
 
-if [[ "${GITHUB_ACTIONS:-}" != "true" ]]; then
+if [[ "${GITHUB_ACTIONS:-}" != "true" && -z "${GITHUB_RUN_ID:-}" ]]; then
   echo "Error: GITHUB_litm-iso.sh is restricted to GitHub Actions runners." >&2
   exit 1
 fi
 
 if [[ "$EUID" -ne 0 ]]; then
-  echo "Error: run with sudo -E bash litm/GITHUB_litm-iso.sh" >&2
+  echo "Error: run with sudo GITHUB_ACTIONS=true GITHUB_WORKSPACE=\"\$GITHUB_WORKSPACE\" bash litm/GITHUB_litm-iso.sh" >&2
   exit 1
 fi
 
@@ -39,7 +39,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-log "Installing runner ISO prerequisites"
+log "Checking runner disk space and installing ISO prerequisites"
+df -h
 apt-get update -qq
 apt-get install -y --no-install-recommends \
   debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin mtools dosfstools
@@ -90,6 +91,7 @@ elif [[ "$CMDLINE" == *"litm.sched=eevdf"* ]]; then
   MODE="eevdf"
 fi
 
+mkdir -p /etc/litm
 echo "$MODE" > /etc/litm/boot_mode
 STATUS_FILE="/etc/litm/mode_status"
 
@@ -147,28 +149,35 @@ fi
 BENCH="/opt/mzmo-sched-ext/mzmo_ab_bench"
 UPDATER="/opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-PREFLIGHT_WARN="none"
+WARNINGS=()
 
 if [[ "$MODE" == "eevdf" ]]; then
   pkill -x -TERM mzmo_ecc_ctrl 2>/dev/null || true
   rm -f /dev/shm/mzmo_ecc_shm_v1 2>/dev/null || true
   if pgrep -x mzmo_ecc_ctrl >/dev/null 2>&1; then
-    PREFLIGHT_WARN="mzmo_ecc_ctrl still running during EEVDF test"
+    WARNINGS+=("mzmo_ecc_ctrl still running during EEVDF test")
   fi
 else
   if [[ ! -x "$BENCH" ]] && [[ -r /sys/kernel/btf/vmlinux ]]; then
     "$UPDATER" build > /var/log/litm-build.log 2>&1 || true
   fi
   if ! pgrep -x mzmo_ecc_ctrl >/dev/null 2>&1; then
-    PREFLIGHT_WARN="mzmo_ecc_ctrl is NOT running; LITM results may be degraded/unattached"
-    echo "WARNING: ${PREFLIGHT_WARN}" >&2
+    WARNINGS+=("mzmo_ecc_ctrl is NOT running; LITM results may be degraded/unattached")
+    echo "WARNING: ${WARNINGS[-1]}" >&2
   fi
   if [[ ! -e /dev/shm/mzmo_ecc_shm_v1 ]]; then
-    PREFLIGHT_WARN="${PREFLIGHT_WARN}; /dev/shm/mzmo_ecc_shm_v1 missing (SHM ECC fallback)"
+    WARNINGS+=("/dev/shm/mzmo_ecc_shm_v1 missing (SHM ECC fallback)")
     BENCH_FLAG="0"
   fi
 fi
 
+if [[ "${#WARNINGS[@]}" -eq 0 ]]; then
+  PREFLIGHT_WARN="none"
+else
+  PREFLIGHT_WARN="$(IFS='; '; echo "${WARNINGS[*]}")"
+fi
+
+TMP_OUT="${OUT_FILE}.tmp.$$"
 {
   echo "# ${LABEL} Scheduler Diagnostic Report"
   echo ""
@@ -247,7 +256,8 @@ PY
     echo "mzmo_ab_bench binary not present in this build."
   fi
   echo '```'
-} > "$OUT_FILE"
+} > "$TMP_OUT"
+mv -f "$TMP_OUT" "$OUT_FILE"
 
 echo "Wrote ${OUT_FILE}"
 DIAG
@@ -278,12 +288,15 @@ apt-get install -y --no-install-recommends \
 
 BUILD_OK=0
 if /opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh build > /var/log/litm-chroot-build.log 2>&1; then
-  BUILD_OK=1
+  if [[ -x /opt/mzmo-sched-ext/mzmo_ecc_ctrl && -x /opt/mzmo-sched-ext/mzmo_ab_bench && -f /opt/mzmo-sched-ext/libmzmo_ecc.so ]]; then
+    BUILD_OK=1
+  fi
 fi
 
 if [[ -f /opt/mzmo-sched-ext/libmzmo_ecc.so ]]; then
   cp /opt/mzmo-sched-ext/libmzmo_ecc.so /usr/local/lib/
   cp /opt/mzmo-sched-ext/mzmo_ecc.h /usr/local/include/
+  echo "/usr/local/lib" > /etc/ld.so.conf.d/mzmo-ecc.conf
   ldconfig
   ln -sf /opt/mzmo-sched-ext/mzmo_ecc_ctrl /usr/local/bin/mzmo-sched
   ln -sf /opt/mzmo-sched-ext/mzmo_ab_bench /usr/local/bin/mzmo-bench
@@ -307,8 +320,7 @@ UNIT
 systemctl enable litm-sched.service
 echo "root:litm" | chpasswd
 
-# Keep compiler/BPF toolchain if chroot BTF build did not produce binaries so boot fallback can compile
-if [[ "$BUILD_OK" -eq 1 && -x /opt/mzmo-sched-ext/mzmo_ecc_ctrl && -x /opt/mzmo-sched-ext/mzmo_ab_bench ]]; then
+if [[ "$BUILD_OK" -eq 1 ]]; then
   apt-get purge -y --auto-remove build-essential clang llvm libbpf-dev libelf-dev zlib1g-dev pkg-config 2>/dev/null || true
 fi
 apt-get clean
@@ -346,6 +358,8 @@ menuentry "EEVDF" {
 GRUB
 
 mkdir -p "$(dirname "$ISO_OUT")"
-grub-mkrescue -o "$ISO_OUT" "$ISO_DIR" -- -volid "DEBIAN_LITM"
+TMP_ISO="${ISO_OUT}.tmp.$$"
+grub-mkrescue -o "$TMP_ISO" "$ISO_DIR" -- -volid "DEBIAN_LITM"
+mv -f "$TMP_ISO" "$ISO_OUT"
 sha256sum "$ISO_OUT" > "${ISO_OUT}.sha256"
 endlog
