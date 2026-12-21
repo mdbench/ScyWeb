@@ -6,13 +6,11 @@ on:
       notes:
         description: "Release notes for this ISO build"
         required: false
-        default: "Debian Bookworm dual-scheduler ISO (Stock EEVDF vs. LITM mzmo_swarm_ecc)."
+        default: "Debian Bookworm dual-scheduler ISO (GRUB: LITM vs. EEVDF)."
   push:
     branches: [ main, master ]
     paths:
-      - 'litm/GITHUB_litm-iso.sh'
-      - 'DISTRO_mzmo_sched.sh'
-      - 'UPDATER_mzmo_sched.sh'
+      - 'litm/**'
       - '.github/workflows/litm-iso.yml'
 
 permissions:
@@ -45,7 +43,13 @@ jobs:
           LITM_ISO_OUT: ${{ github.workspace }}/${{ steps.dtg.outputs.iso }}
         run: |
           chmod +x litm/GITHUB_litm-iso.sh
-          sudo -E bash litm/GITHUB_litm-iso.sh
+          sudo \
+            GITHUB_ACTIONS=true \
+            GITHUB_RUN_ID="${GITHUB_RUN_ID}" \
+            GITHUB_WORKSPACE="${GITHUB_WORKSPACE}" \
+            LITM_DTG="${LITM_DTG}" \
+            LITM_ISO_OUT="${LITM_ISO_OUT}" \
+            bash litm/GITHUB_litm-iso.sh
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
@@ -62,9 +66,9 @@ jobs:
           tag_name: "litm-${{ steps.dtg.outputs.dtg }}"
           name: "LITM Debian ISO (${{ steps.dtg.outputs.dtg }})"
           body: |
-            ${{ github.event.inputs.notes }}
+            ${{ inputs.notes }}
             Asset: `${{ steps.dtg.outputs.iso }}`
-            Run `sudo litm-diag-suite` inside the live ISO to emit `/var/log/litm/stock-eevdf-*.log`, `/var/log/litm/litm-mzmo-*.log`, and `/var/log/litm/litm-comparison-*.md`.
+            Boot GRUB **LITM** or **EEVDF**, then run `sudo litm-diag` to overwrite `/litm.log.md` or `/eevdf.log.md`.
           files: |
             ${{ steps.dtg.outputs.iso }}
             ${{ steps.dtg.outputs.iso }}.sha256
