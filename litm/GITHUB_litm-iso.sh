@@ -58,14 +58,35 @@ mount -t proc proc "$CHROOT_DIR/proc"
 mount -t sysfs sysfs "$CHROOT_DIR/sys"
 endlog
 
-log "Staging UPDATER_mzmo_sched.sh, optional DISTRO fallback, and /usr/local/bin/litm-diag"
+log "Staging UPDATER_mzmo_sched.sh, BPF prototype patch, and /usr/local/bin/litm-diag"
 mkdir -p "$CHROOT_DIR/opt/mzmo-sched-ext" "$CHROOT_DIR/usr/local/bin" "$CHROOT_DIR/etc/litm"
 cp "$UPDATER_SRC" "$CHROOT_DIR/opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh"
 chmod +x "$CHROOT_DIR/opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh"
 
+patch_bpf_ksym() {
+  local target="$1"
+  [[ -f "$target" ]] || return 0
+  python3 - "$target" << 'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8", errors="replace").read()
+updated = re.sub(
+    r"extern\s+void\s+scx_bpf_create_dsq\s*\(\s*__u64\s+dsq_id\s*,\s*__s32\s+node\s*\)\s*__ksym\s*;",
+    "extern __s32 scx_bpf_create_dsq(__u64 dsq_id, __s32 node) __ksym __weak;",
+    text,
+)
+if updated != text:
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(updated)
+PY
+}
+
+patch_bpf_ksym "$CHROOT_DIR/opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh"
+
 if [[ -f "$DISTRO_SRC" ]]; then
   cp "$DISTRO_SRC" "$CHROOT_DIR/opt/mzmo-sched-ext/DISTRO_mzmo_sched.sh"
-  python3 - "$DISTRO_SRC" "$CHROOT_DIR/opt/mzmo-sched-ext/build_mzmo_local.sh" << 'PY'
+  patch_bpf_ksym "$CHROOT_DIR/opt/mzmo-sched-ext/DISTRO_mzmo_sched.sh"
+  python3 - "$CHROOT_DIR/opt/mzmo-sched-ext/DISTRO_mzmo_sched.sh" "$CHROOT_DIR/opt/mzmo-sched-ext/build_mzmo_local.sh" << 'PY'
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
 txt = open(src, encoding="utf-8", errors="replace").read()
@@ -101,14 +122,13 @@ if [[ "$MODE" == "eevdf" ]]; then
   sysctl -q -w kernel.sched_autogroup_enabled=1 2>/dev/null || true
   sysctl -q -w kernel.sched_migration_cost_ns=500000 2>/dev/null || true
   echo "OK: baseline EEVDF enforced (sched_ext controller stopped)" > "$STATUS_FILE"
-  echo "[EEVDF] Enforced baseline EEVDF mode (sched_ext controller stopped)."
   exit 0
 fi
 
 sysctl -q -w kernel.sched_autogroup_enabled=0 2>/dev/null || true
 sysctl -q -w kernel.sched_migration_cost_ns=50000 2>/dev/null || true
 
-if [[ ! -x /opt/mzmo-sched-ext/mzmo_ecc_ctrl ]] && [[ -r /sys/kernel/btf/vmlinux ]]; then
+if [[ ! -x /opt/mzmo-sched-ext/mzmo_ecc_ctrl ]] && [[ -r /sys/kernel/btf/vmlinux ]] && [[ -d /sys/kernel/sched_ext ]]; then
   /opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh build > /var/log/litm-build.log 2>&1 || true
 fi
 
@@ -117,8 +137,7 @@ if [[ -x /opt/mzmo-sched-ext/mzmo_ecc_ctrl ]] && [[ -d /sys/kernel/sched_ext ]];
   exec /opt/mzmo-sched-ext/mzmo_ecc_ctrl --twist 3 --skip-us 140
 fi
 
-echo "DEGRADED: sched_ext or mzmo_ecc_ctrl unavailable; kernel fallback active" > "$STATUS_FILE"
-echo "[LITM] Warning: sched_ext or mzmo_ecc_ctrl unavailable; staying on kernel fallback."
+echo "DEGRADED: /sys/kernel/sched_ext missing or mzmo_ecc_ctrl not built; stock kernel active" > "$STATUS_FILE"
 sleep infinity
 MODE_HOOK
 chmod +x "$CHROOT_DIR/usr/local/bin/litm-boot-mode"
@@ -147,9 +166,10 @@ else
 fi
 
 BENCH="/opt/mzmo-sched-ext/mzmo_ab_bench"
-UPDATER="/opt/mzmo-sched-ext/UPDATER_mzmo_sched.sh"
 NOW_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 WARNINGS=()
+SCX_PRESENT="no"
+[[ -d /sys/kernel/sched_ext ]] && SCX_PRESENT="yes"
 
 if [[ "$MODE" == "eevdf" ]]; then
   pkill -x -TERM mzmo_ecc_ctrl 2>/dev/null || true
@@ -158,12 +178,11 @@ if [[ "$MODE" == "eevdf" ]]; then
     WARNINGS+=("mzmo_ecc_ctrl still running during EEVDF test")
   fi
 else
-  if [[ ! -x "$BENCH" ]] && [[ -r /sys/kernel/btf/vmlinux ]]; then
-    "$UPDATER" build > /var/log/litm-build.log 2>&1 || true
+  if [[ "$SCX_PRESENT" != "yes" ]]; then
+    WARNINGS+=("/sys/kernel/sched_ext missing on booted kernel")
   fi
   if ! pgrep -x mzmo_ecc_ctrl >/dev/null 2>&1; then
-    WARNINGS+=("mzmo_ecc_ctrl is NOT running; LITM results may be degraded/unattached")
-    echo "WARNING: ${WARNINGS[-1]}" >&2
+    WARNINGS+=("mzmo_ecc_ctrl is NOT running; LITM results are unattached/fallback")
   fi
   if [[ ! -e /dev/shm/mzmo_ecc_shm_v1 ]]; then
     WARNINGS+=("/dev/shm/mzmo_ecc_shm_v1 missing (SHM ECC fallback)")
@@ -171,9 +190,8 @@ else
   fi
 fi
 
-if [[ "${#WARNINGS[@]}" -eq 0 ]]; then
-  PREFLIGHT_WARN="none"
-else
+PREFLIGHT_WARN="none"
+if [[ "${#WARNINGS[@]}" -gt 0 ]]; then
   PREFLIGHT_WARN="$(IFS='; '; echo "${WARNINGS[*]}")"
 fi
 
@@ -184,6 +202,7 @@ TMP_OUT="${OUT_FILE}.tmp.$$"
   echo "- Timestamp (UTC): \`${NOW_UTC}\`"
   echo "- Boot Mode: \`${MODE}\`"
   echo "- Mode Status: \`$(cat /etc/litm/mode_status 2>/dev/null || echo "unknown")\`"
+  echo "- sched_ext Present: \`${SCX_PRESENT}\`"
   echo "- Preflight Warning: \`${PREFLIGHT_WARN}\`"
   echo "- Kernel: \`$(uname -r)\`"
   echo "- Cmdline: \`${CMDLINE}\`"
@@ -256,10 +275,17 @@ PY
     echo "mzmo_ab_bench binary not present in this build."
   fi
   echo '```'
+  if [[ "$PREFLIGHT_WARN" != "none" ]]; then
+    echo ""
+    echo "## Build / Service Log Tail"
+    echo '```text'
+    tail -n 30 /var/log/litm-build.log /var/log/litm-chroot-build.log 2>/dev/null || true
+    echo '```'
+  fi
 } > "$TMP_OUT"
 mv -f "$TMP_OUT" "$OUT_FILE"
 
-echo "Wrote ${OUT_FILE}"
+echo "Wrote ${OUT_FILE} (view with: cat ${OUT_FILE})"
 DIAG
 chmod +x "$CHROOT_DIR/usr/local/bin/litm-diag"
 endlog
@@ -271,6 +297,11 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 echo "debian-litm" > /etc/hostname
+cat << 'HOSTS' > /etc/hosts
+127.0.0.1 localhost debian-litm
+::1       localhost ip6-localhost ip6-loopback
+HOSTS
+
 cat << 'SOURCES' > /etc/apt/sources.list
 deb http://deb.debian.org/debian bookworm main contrib non-free-firmware
 deb http://deb.debian.org/debian bookworm-backports main contrib non-free-firmware
@@ -286,8 +317,6 @@ apt-get install -y -t bookworm-backports --no-install-recommends \
 apt-get install -y --no-install-recommends \
   build-essential clang llvm zlib1g-dev pkg-config stress-ng rt-tests
 
-# Align -dev headers with backported libbpf1/libelf1 versions when present;
-# fall back to base bookworm -dev packages only if backports lacks them.
 if ! apt-get install -y -t bookworm-backports --no-install-recommends libbpf-dev libelf-dev; then
   echo "Warning: backports -dev packages unavailable; attempting base bookworm -dev install." >&2
   apt-get install -y --no-install-recommends libbpf-dev libelf-dev || true
