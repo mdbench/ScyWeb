@@ -1,0 +1,2209 @@
+{
+  "app": "ChessAttack",
+  "version": 1,
+  "exportedAt": "2026-12-26T06:23:41.032Z",
+  "trainerCompletedCount": 0,
+  "games": [
+    {
+      "id": "ca_1798265850770_jd8l3",
+      "timestamp": 1798265850770,
+      "mode": "simulation",
+      "gmEngineMode": "hybrid",
+      "playerColor": "w",
+      "opponentLabel": "Sim: SF Lvl 8 vs MZMO [Kasparov's Immortal (1999)]",
+      "sfLevel": 8,
+      "result": "loss",
+      "reason": "Checkmate! MZMO Defender beat Stockfish",
+      "initialBoard": [
+        [
+          null,
+          null,
+          null,
+          {
+            "color": "b",
+            "type": "r"
+          },
+          null,
+          {
+            "color": "b",
+            "type": "r"
+          },
+          null,
+          null
+        ],
+        [
+          null,
+          {
+            "color": "b",
+            "type": "p"
+          },
+          null,
+          null,
+          {
+            "color": "b",
+            "type": "b"
+          },
+          {
+            "color": "b",
+            "type": "p"
+          },
+          {
+            "color": "b",
+            "type": "p"
+          },
+          {
+            "color": "b",
+            "type": "p"
+          }
+        ],
+        [
+          {
+            "color": "b",
+            "type": "p"
+          },
+          {
+            "color": "b",
+            "type": "k"
+          },
+          {
+            "color": "b",
+            "type": "p"
+          },
+          null,
+          {
+            "color": "b",
+            "type": "p"
+          },
+          null,
+          null,
+          null
+        ],
+        [
+          {
+            "color": "b",
+            "type": "q"
+          },
+          null,
+          null,
+          null,
+          {
+            "color": "w",
+            "type": "p"
+          },
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          {
+            "color": "w",
+            "type": "r"
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          {
+            "color": "w",
+            "type": "p"
+          },
+          {
+            "color": "w",
+            "type": "b"
+          },
+          null,
+          {
+            "color": "w",
+            "type": "n"
+          },
+          null,
+          null
+        ],
+        [
+          {
+            "color": "w",
+            "type": "p"
+          },
+          {
+            "color": "w",
+            "type": "p"
+          },
+          null,
+          null,
+          null,
+          {
+            "color": "w",
+            "type": "p"
+          },
+          {
+            "color": "w",
+            "type": "p"
+          },
+          {
+            "color": "w",
+            "type": "p"
+          }
+        ],
+        [
+          null,
+          {
+            "color": "w",
+            "type": "k"
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      ],
+      "initialTurn": "b",
+      "initialCastling": {
+        "wk": false,
+        "wq": false,
+        "bk": false,
+        "bq": false
+      },
+      "auditSummary": {
+        "adherencePct": 48,
+        "hidingIndexPct": 61,
+        "exactCount": 2,
+        "alignedCount": 1,
+        "divergentCount": 3,
+        "classification": "⚡ HYBRID APPROACH",
+        "tone": "hybrid",
+        "description": "Balanced hybrid strategy (48% adherence): 3 moves stayed hidden in MZMO's lattice while 3 broke structure for direct strikes."
+      },
+      "moves": [
+        {
+          "ply": 1,
+          "side": "b",
+          "san": "c5",
+          "uci": "c6c5",
+          "zTo": 14,
+          "fen": "3r1r2/1p2bppp/pk2p3/q1p1P3/3R4/2PB1N2/PP3PPP/1K6 w - - 0 1",
+          "reason": "MZMO+SF8: Rejected Deficiency vs Rxd8 (-628) (@Z14)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "r"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "r"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              }
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "r"
+              },
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 2,
+            "fromY": 2,
+            "toX": 2,
+            "toY": 3
+          }
+        },
+        {
+          "ply": 2,
+          "side": "w",
+          "san": "Rxd8",
+          "uci": "d4d8",
+          "zTo": 5,
+          "fen": "3R1r2/1p2bppp/pk2p3/q1p1P3/8/2PB1N2/PP3PPP/1K6 b - - 0 1",
+          "reason": "White Stockfish Lvl 8 (d4)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "r"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "r"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              }
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 3,
+            "fromY": 4,
+            "toX": 3,
+            "toY": 0
+          }
+        },
+        {
+          "ply": 3,
+          "side": "b",
+          "san": "Rxd8",
+          "uci": "f8d8",
+          "zTo": 5,
+          "fen": "3r4/1p2bppp/pk2p3/q1p1P3/8/2PB1N2/PP3PPP/1K6 w - - 0 2",
+          "reason": "MZMO+SF8: Rejected Deficiency vs Bxh7 (-563) (@Z5)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "r"
+              },
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              }
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 5,
+            "fromY": 0,
+            "toX": 3,
+            "toY": 0
+          }
+        },
+        {
+          "ply": 4,
+          "side": "w",
+          "san": "Bxh7",
+          "uci": "d3h7",
+          "zTo": 23,
+          "fen": "3r4/1p2bppB/pk2p3/q1p1P3/8/2P2N2/PP3PPP/1K6 b - - 0 2",
+          "reason": "White Stockfish Lvl 8 (d4)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "r"
+              },
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "b"
+              }
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 3,
+            "fromY": 5,
+            "toX": 7,
+            "toY": 1
+          }
+        },
+        {
+          "ply": 5,
+          "side": "b",
+          "san": "Rd5",
+          "uci": "d8d5",
+          "zTo": 15,
+          "fen": "8/1p2bppB/pk2p3/q1prP3/8/2P2N2/PP3PPP/1K6 w - - 1 3",
+          "reason": "MZMO+SF8: Next-Board Safe vs Bg8 (NB=204) (@Z15)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "b"
+              }
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "r"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 3,
+            "fromY": 0,
+            "toX": 3,
+            "toY": 3
+          }
+        },
+        {
+          "ply": 6,
+          "side": "w",
+          "san": "Bg8",
+          "uci": "h7g8",
+          "zTo": 20,
+          "fen": "6B1/1p2bpp1/pk2p3/q1prP3/8/2P2N2/PP3PPP/1K6 b - - 2 3",
+          "reason": "White Stockfish Lvl 8 (d4)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "r"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 7,
+            "fromY": 1,
+            "toX": 6,
+            "toY": 0
+          }
+        },
+        {
+          "ply": 7,
+          "side": "b",
+          "san": "f5",
+          "uci": "f7f5",
+          "zTo": 27,
+          "fen": "6B1/1p2b1p1/pk2p3/q1prPp2/8/2P2N2/PP3PPP/1K6 w - f6 0 4",
+          "reason": "MZMO+SF8: Rejected Deficiency vs Bxe6 (-211) (@Z27)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "r"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 5,
+            "fromY": 1,
+            "toX": 5,
+            "toY": 3
+          }
+        },
+        {
+          "ply": 8,
+          "side": "w",
+          "san": "Bxe6",
+          "uci": "g8e6",
+          "zTo": 24,
+          "fen": "8/1p2b1p1/pk2B3/q1prPp2/8/2P2N2/PP3PPP/1K6 b - - 0 4",
+          "reason": "White Stockfish Lvl 8 (d4)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "r"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 6,
+            "fromY": 0,
+            "toX": 4,
+            "toY": 2
+          }
+        },
+        {
+          "ply": 9,
+          "side": "b",
+          "san": "c4",
+          "uci": "c5c4",
+          "zTo": 36,
+          "fen": "8/1p2b1p1/pk2B3/q2rPp2/2p5/2P2N2/PP3PPP/1K6 w - - 0 5",
+          "reason": "MZMO+SF8: Rejected Deficiency vs Bxd5 (-656) (@Z36)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "b"
+              },
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "r"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 2,
+            "fromY": 3,
+            "toX": 2,
+            "toY": 4
+          }
+        },
+        {
+          "ply": 10,
+          "side": "w",
+          "san": "Bxd5",
+          "uci": "e6d5",
+          "zTo": 15,
+          "fen": "8/1p2b1p1/pk6/q2BPp2/2p5/2P2N2/PP3PPP/1K6 b - - 0 5",
+          "reason": "White Stockfish Lvl 8 (d4)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "b"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 4,
+            "fromY": 2,
+            "toX": 3,
+            "toY": 3
+          }
+        },
+        {
+          "ply": 11,
+          "side": "b",
+          "san": "Qxd5",
+          "uci": "a5d5",
+          "zTo": 15,
+          "fen": "8/1p2b1p1/pk6/3qPp2/2p5/2P2N2/PP3PPP/1K6 w - - 0 6",
+          "reason": "MZMO+SF8: Next-Board Safe vs h3 (NB=456) (@Z15)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "q"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              null
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 0,
+            "fromY": 3,
+            "toX": 3,
+            "toY": 3
+          }
+        },
+        {
+          "ply": 12,
+          "side": "w",
+          "san": "h3",
+          "uci": "h2h3",
+          "zTo": 55,
+          "fen": "8/1p2b1p1/pk6/3qPp2/2p5/2P2N1P/PP3PP1/1K6 b - - 0 6",
+          "reason": "White Stockfish Lvl 8 (d4)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "q"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 7,
+            "fromY": 6,
+            "toX": 7,
+            "toY": 5
+          }
+        },
+        {
+          "ply": 13,
+          "side": "b",
+          "san": "Qd1#",
+          "uci": "d5d1",
+          "zTo": 47,
+          "fen": "8/1p2b1p1/pk6/4Pp2/2p5/2P2N1P/PP3PP1/1K1q4 w - - 1 7",
+          "reason": "MZMO+SF8: MZMO+SF8: Delivering Checkmate (#) (@Z47)",
+          "boardSnapshot": [
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "b"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              {
+                "color": "b",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "k"
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "b",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "n"
+              },
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              }
+            ],
+            [
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null,
+              null,
+              null,
+              {
+                "color": "w",
+                "type": "p"
+              },
+              {
+                "color": "w",
+                "type": "p"
+              },
+              null
+            ],
+            [
+              null,
+              {
+                "color": "w",
+                "type": "k"
+              },
+              null,
+              {
+                "color": "b",
+                "type": "q"
+              },
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "lastMove": {
+            "fromX": 3,
+            "fromY": 3,
+            "toX": 3,
+            "toY": 7
+          }
+        }
+      ]
+    }
+  ]
+}
